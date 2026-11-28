@@ -81,6 +81,8 @@
   .member-count-filters strong { display: block; font-size: 1.25rem; }
   .member-age { font-size: .88rem; color: #534d47; }
   .member-help { padding: .75rem; background: #f6f4ef; border-radius: .55rem; }
+
+.club-tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.club-tasks .club-task{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:18px;border:1px solid #e3d9c8;border-radius:10px;background:#fff8e6;color:#282421;min-height:100px}.club-task strong{font-size:1.5rem}.club-task span{font-size:.95rem}.club-task-section h2{margin-bottom:8px}.club-task-section>p{color:#68635c;margin-bottom:18px}
 </style>
 
 <style>
@@ -108,7 +110,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <button>Entrar</button><p><a href="recuperar-cuenta.html">He olvidado mi contraseña</a></p>
   </form>
   <p id="status" role="status"></p>
-  <section id="panel" hidden>
+  <section id="panel" hidden><section class="surface club-task-section" aria-labelledby="clubTasksTitle"><h2 id="clubTasksTitle">Tareas del club</h2><p>Resumen de nuevas inscripciones y solicitudes. Pulsa una tarea para abrir su lista. Los registros del formulario antiguo se consultan en el archivo.</p><div id="clubTasks" class="club-tasks"></div></section>
     <div class="surface panel-navigation">
       <div class="section-heading">
         <div class="panel-tabs" role="tablist" aria-label="Gestión del club">
@@ -203,7 +205,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
       <summary>Solicitudes de socios 2026/2027</summary>
       <div class="filter-grid">
         <label>Nombre, correo o DNI/NIE completo<input id="memberSearch" type="search" autocomplete="off"></label>
-        <label>Estado<select id="memberState"><option value="pending">Pendientes de validar</option><option value="awaiting">Pendientes de justificante</option><option value="approved">Validadas</option><option value="rejected">Rechazadas</option><option value="">Todos sin archivar</option><option value="archived">Archivadas</option></select></label>
+        <label>Estado<select id="memberState"><option value="pending">Pendientes de validar</option><option value="awaiting">Pendientes de justificante</option><option value="approved">Validadas</option><option value="card_issue">Carnés pendientes de envío o comprobación</option><option value="rejected">Rechazadas</option><option value="">Todos sin archivar</option><option value="archived">Archivadas</option></select></label>
         <label>Trámite<select id="memberKind"><option value="">Altas y renovaciones</option><option value="new">Alta</option><option value="renew">Renovación</option></select></label>
       </div>
       <div class="actions" style="margin-top:1rem">
@@ -242,7 +244,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
   </section>
 </main>
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
-<script src="panel.js?v=160" defer></script>
+<script src="panel.js?v=166-160" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 </html>
 

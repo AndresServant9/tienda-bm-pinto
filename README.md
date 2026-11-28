@@ -217,3 +217,33 @@ Las inscripciones compartidas conservan sus importes conjuntos, sin multiplicarl
 por jugador. El botón Actualizar cuotas consulta el estado vigente. Los justificantes
 del archivo anterior se abren en Drive; no se inventan saldos ni ingresos conciliados.
 Actualización visual sin SQL ni cambios de permisos o datos.
+
+## Mi club, tareas y calendario — rama de desarrollo (166)
+
+Esta entrega se prepara en `desarrollo/mi-club-y-calendario`, sin modificar main.
+`mi-club.html` reúne fichas autorizadas, importes sin duplicar inscripciones de
+hermanos, pedidos y solicitudes. Un administrador consulta sus datos personales
+en el resumen; las fichas de todo el club permanecen en el panel de gestión.
+El panel añade tareas con contadores y accesos a listas filtradas, incluido el
+filtro de carnés pendientes de envío o comprobación.
+
+Cada cuota pendiente con importe positivo y vencimiento permite abrir Google
+Calendar para confirmar el evento o descargar iCalendar. Se pueden exportar juntas
+las cuotas de una inscripción. Las copias no se sincronizan con pagos o cambios
+posteriores. El archivo propone un aviso 7 días antes; el cliente de calendario
+puede modificarlo o pedir confirmación. No hay OAuth, permisos sobre calendarios,
+credenciales nuevas, suscripción pública ni acceso a calendarios privados.
+
+Por decisión del club, las cuotas de las inscripciones anteriores siguen
+controlándose en Excel; no se importan ni se concilian en este cambio.
+
+Vista previa: `/vista-previa`. En los subdominios de preview de este proyecto,
+`functions/_middleware.js` inyecta la demostración antes de los scripts de cuenta.
+`vista-previa.js` reemplaza las peticiones a Supabase con personas ficticias y
+rechaza operaciones no previstas. No hay envíos ni escritura en Supabase.
+Este middleware de demostración debe retirarse antes de integrar en main;
+la demostración nunca debe instalarse como datos reales de producción.
+En local: `npm run dev:preview` → http://127.0.0.1:8150/vista-previa.
+Cuentas: familia@example.test o admin@example.test, contraseña PruebaLocal123!
+Comprobaciones básicas: `npm run test:calendar` y `npm run test:profile`.
+Las pruebas de uso en móviles y del guardado en el calendario las realiza el club.

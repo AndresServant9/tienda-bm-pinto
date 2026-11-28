@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),calendar=require('../calendario-cuotas.js');
+const p={status:'pending',amount:160,due_on:'2027-12-24',schedule:'standard',installment:3},event=calendar.eventFor('reg',p,2);
+assert.equal(event.end,'2027-12-25');assert.equal(event.title,'Pago 2 · Club Balonmano Pinto');
+for(const bad of [{...p,status:'confirmed'},{...p,status:'in_review'},{...p,amount:0},{...p,amount:-1},{...p,amount:'invalido'},{...p,due_on:null},{...p,due_on:'2027-02-29'},{...p,due_on:'2027-13-01'}])assert.equal(calendar.eventFor('reg',bad,1),null);
+const rows=[{id:'reg',payments:{installments:[{...p,amount:0},p]}},{registration_id:'reg',payments:{installments:[p]}}];assert.equal(calendar.eventsFor(rows).length,1,'no duplica la inscripción de varios hermanos');assert.equal(calendar.eventsFor([{id:'reg',payments:{agreement_pending:true,installments:[p]}}]).length,0);
+assert.equal(calendar.eventFor('reg',{...p,due_on:'2028-02-29'},1).end,'2028-03-01');assert.equal(calendar.eventFor('reg',{...p,due_on:'2027-12-31'},1).end,'2028-01-01');
+const text=calendar.ics([{...event,title:'Cuota\r\nATTENDEE:intruso',description:'Importe; dato, ñ '+('á'.repeat(80))}],new Date('2026-11-28T12:00:00Z'));
+assert.ok(text.includes('DTSTART;VALUE=DATE:20271224\r\nDTEND;VALUE=DATE:20271225'));assert.ok(text.includes('CLASS:PRIVATE'));assert.ok(text.includes('TRIGGER:-P7D'));assert.ok(!text.includes('\r\nATTENDEE:'));for(const line of text.split('\r\n'))assert.ok(Buffer.byteLength(line,'utf8')<=75,'líneas ICS de hasta 75 octetos');
+const url=new URL(calendar.googleURL(event));assert.equal(url.origin,'https://calendar.google.com');assert.equal(url.searchParams.get('dates'),'20271224/20271225');assert.ok(!url.search.includes('access_token'));
+console.log('PASS: calendario pendiente, fechas reales, año bisiesto, fin de año, hermanos sin duplicados, formato ICS, escape de líneas, aviso y enlace Google sin credenciales.');

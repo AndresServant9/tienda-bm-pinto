@@ -304,6 +304,7 @@ function registrationDetails(row) {
 }
 
 function render() {
+  renderTaskOverview();
   const filtered = filteredRegistrations();
   get('exportRegistrations').disabled = filtered.length === 0;
   get('exportPlayers').disabled = filtered.length === 0;
@@ -615,6 +616,21 @@ async function load() {
   render();
 }
 
+function cardNeedsReview(row){return !row.archived_at&&!row.rejected_at&&Boolean(row.approved_at)&&row.card_state!=='sent';}
+function renderTaskOverview(){
+ const target=get('clubTasks');if(!target)return;target.replaceChildren();
+ function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count===null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);}
+ const registrationTask=(state='',due='',account='')=>{selectPanel('registrationsPane');clearRegistrationFilters();get('paymentState').value=state;get('dueFilter').value=due;get('accountFilter').value=account;get('registrationList').open=true;resetPageAndRender();get('registrationList').scrollIntoView({block:'start',behavior:'smooth'});};
+ const memberTask=state=>{selectPanel('membersPane');get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;memberDocumentIds=null;if(memberLoaded)renderMembers();};
+ const hasFlags=rows.every(row=>row.paymentFlags);
+ task(hasFlags?rows.filter(row=>Number(row.paymentFlags?.in_review)>0).length:null,'Inscripciones con justificantes en revisión',()=>registrationTask('in_review'));
+ task(hasFlags?rows.filter(row=>row.paymentFlags?.installments?.some(p=>matchesDueFilter(p,'overdue'))).length:null,'Inscripciones con cuotas vencidas',()=>registrationTask('','overdue'));
+ task(memberLoaded?memberRows.filter(row=>membershipState(row)==='pending').length:null,'Socios por validar',()=>memberTask('pending'));
+ task(memberLoaded?memberRows.filter(row=>membershipState(row)==='awaiting').length:null,'Socios pendientes de justificante',()=>memberTask('awaiting'));
+ task(memberLoaded?memberRows.filter(cardNeedsReview).length:null,'Carnés pendientes de envío o comprobación',()=>memberTask('card_issue'));
+ task(rows.some(row=>typeof row.accountLinked==='boolean')?rows.filter(row=>row.accountLinked===false).length:null,'Inscripciones sin cuenta vinculada',()=>registrationTask('','','unlinked'));
+}
+
 get('login').addEventListener('submit', async event => {
   event.preventDefault(); const form=event.currentTarget,button=form.querySelector('button');button.disabled=true;
   try { await window.ClubAuth.signIn(form.elements.email.value,form.elements.password.value); }
@@ -862,11 +878,12 @@ function filteredMembers() {
   const state = get('memberState').value;
   const kind = get('memberKind').value;
   const byDocument = Boolean(memberDocumentQuery());
-  return memberRows.filter(row => (state ? membershipState(row) === state : !row.archived_at) && (!kind || row.kind === kind) &&
+  return memberRows.filter(row => (state ? state==='card_issue'?cardNeedsReview(row):membershipState(row) === state : !row.archived_at) && (!kind || row.kind === kind) &&
     (byDocument ? memberDocumentIds?.has(row.id) : !query ||
       searchableName([row.profile?.fullName, row.profile?.email].filter(Boolean).join(' ')).includes(query)));
 }
 function renderMembers() {
+  renderTaskOverview();
   if (memberActionBusy) return;
   const session = token;
   const status = get('membershipRequestStatus');
@@ -1216,7 +1233,7 @@ async function applyPanelSession(session) {
   if(current!==accessRevision)return;
   if(!admin){get('status').textContent='Tu cuenta no tiene permisos de administración.';return;}
   token=session.access_token;
-  try { await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent=''; }
+  try { await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';void loadMembers(); }
   catch { if(current===accessRevision)get('status').textContent='No se pudo cargar el panel. Pulsa Actualizar o vuelve a abrirlo.'; }
 }
 window.ClubAuth.subscribe(applyPanelSession);

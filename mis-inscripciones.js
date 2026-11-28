@@ -107,6 +107,8 @@ function enrollment(row, rejections) {
       line.append(receiptForm(row.id, payment));
     }
     if (payment.receipt_received_at) line.append(' ', downloadReceipt(row.id, payment));
+    const event=window.ClubCalendar?.eventFor(row.id,payment,paymentNumber);
+    if(event)line.append(window.ClubCalendar.controls([event]));
     list.append(line);
   }
   if (account.mode === 'demand' && Number(account.pending) > 0) {
@@ -115,6 +117,8 @@ function enrollment(row, rejections) {
     list.append(balance);
   }
   card.append(list);
+  const events=window.ClubCalendar?.eventsFor([row]);
+  if(events?.length>1)card.append(window.ClubCalendar.controls(events));
   return card;
 }
 
