@@ -11,7 +11,7 @@
  let generation=0,lastAccount,activePlayer,archive,isClubAdmin=false;
  function fields(target,values){const dl=node('dl');for(const [name,value]of values){if(value===undefined||value===null||value==='')continue;dl.append(node('dt',name),node('dd',String(value)));}target.append(dl);}
  function card(id,title){const section=get(id);section.replaceChildren(node('h2',title));return section;}
- function clear(){for(const id of ['playerData','playerFamily','playerPayments','playerOrders','playerMemberships','familyRosterEntries'])get(id).replaceChildren();for(const id of ['playerData','playerSections','playerTabs','sourceLink','familyRoster'])get(id).hidden=true;get('playerTitle').textContent='Ficha del jugador';get('playerSubtitle').textContent='';get('playerAvatar').textContent='BP';get('familyAccountEmail').value='';archive=null;activePlayer=null;}
+ function clear(){for(const id of ['playerTimeline','playerData','playerFamily','playerPayments','playerOrders','playerMemberships','familyRosterEntries'])get(id).replaceChildren();for(const id of ['playerData','playerSections','playerTabs','sourceLink','familyRoster'])get(id).hidden=true;get('playerTitle').textContent='Ficha del jugador';get('playerSubtitle').textContent='';get('playerAvatar').textContent='BP';get('familyAccountEmail').value='';archive=null;activePlayer=null;}
  function title(name,subtitle=''){get('playerTitle').textContent=name;get('playerAvatar').textContent=name.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();get('playerSubtitle').textContent=subtitle;}
  function minorBirth(birth){if(!/^\d{4}-\d{2}-\d{2}$/.test(birth||''))return false;const now=new Date(),limit=new Date(now.getFullYear()-18,now.getMonth(),now.getDate());return new Date(birth+'T00:00:00')>limit;}
  function profileDetails(profile,name,birth,minor=minorBirth(birth)){
@@ -122,6 +122,7 @@
   if(!data.orders.length)orders.append(node('p',minor?'No hay pedidos vinculados a los correos confirmados de esta familia.':'No hay pedidos vinculados a los correos confirmados del jugador.','player-empty'));
   for(const o of data.orders){const article=node('article');article.append(node('h3',o.reference),node('p',[o.recipient,dates(o.created_at),state[o.payment_status]||o.payment_status].join(' · ')),node('p',euro.format(o.total_cents/100),'player-money'));const details=node('details');details.append(node('summary','Ver prendas'));for(const l of o.lines)details.append(node('p',[l.garment,l.size,l.quantity+' ud.',l.printed_name,l.printed_number&&'Dorsal '+l.printed_number].filter(Boolean).join(' · ')));article.append(details);orders.append(article);}
   renderMemberships(data,minor);
+  if(window.ClubGestiones&&get('playerTimeline')){const current=generation;void window.ClubGestiones.timeline(get('playerTimeline'),data,()=>current===generation);}
   get('playerSections').hidden=false;get('playerTabs').hidden=false;
  }
  async function loadDossier(id,current){const data=await rpc('bm_pinto_player_dossier',{p_player_id:id});if(current!==generation)return;render(data);}

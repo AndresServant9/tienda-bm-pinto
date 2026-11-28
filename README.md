@@ -247,3 +247,31 @@ En local: `npm run dev:preview` → http://127.0.0.1:8150/vista-previa.
 Cuentas: familia@example.test o admin@example.test, contraseña PruebaLocal123!
 Comprobaciones básicas: `npm run test:calendar` y `npm run test:profile`.
 Las pruebas de uso en móviles y del guardado en el calendario las realiza el club.
+
+## Nuevas gestiones (167) — continuar en la misma rama
+
+Renovar desde Mi club recupera los datos autorizados de la ficha, ajusta la
+temporada y las categorías al contexto del servidor y vuelve a comprobar el dorsal.
+No recupera consentimientos ni salud y bloquea la renovación si la temporada no
+está abierta o ya existe inscripción. El administrador sin vínculo familiar no
+puede renovar un menor dentro de su propia cuenta.
+
+Mi club incluye avisos con estado leído/no leído y descarga de carnés validados.
+La ficha incluye cronología de movimientos conocidos y eventos nuevos con actor.
+Revisar datos presenta coincidencias de nombre+nacimiento y contactos pendientes;
+guarda una decisión y nota, sin fusionar, eliminar ni autorizar accesos.
+
+El SQL 167 y la función `supabase/functions/descargar-carne-socio/index.ts` están
+PREPARADOS, NO APLICADOS en Supabase. Activar después de revisión: SQL 167 tras
+164, desplegar descargar-carne-socio con JWT y plantilla privada de la temporada.
+La función no envía correo y valida propiedad de la solicitud antes de generar PDF.
+El número de socio no se asigna en este cambio. Para próximas temporadas hay que
+abrir la campaña y revisar conjuntamente cuotas, privacidad y plantillas oficiales.
+Los actores de cambios antiguos que no consten no se reconstruyen ni se inventan.
+
+La vista previa simula estas funciones con datos ficticios. El PDF de muestra
+indica CARNE FICTICIO - NO VALIDO. Leer avisos y revisar casos se mantiene solo
+en memoria de la demostración. La renovación se puede revisar y simular sin
+registrar datos en Supabase. La producción y el Excel anterior siguen intactos.
+Pruebas básicas: test-gestiones (autorizaciones SQL y separación por cuenta),
+test-profile y test-hub. Pruebas móviles y de uso a cargo del club.

@@ -19,7 +19,7 @@ function madridDate(now = new Date()) {
 }
 function singlePaymentDeadline(now = new Date()) {
   return madridDate(now) <= season.singlePaymentCutoff
-    ? 'con vencimiento el 1 de julio de 2026'
+    ? 'con vencimiento el 1 de julio de ' + season.year
     : 'el día en que envíes la inscripción';
 }
 function categoryFor(date) {
@@ -45,7 +45,7 @@ function calculate(players, member, day = madridDate()) {
     const payments = exempt ? [0,0,0] : [...player.category.installments];
     if (player.hasKit) payments[0] = 0;
     payments[2] -= discount;
-    if (!exempt && day >= '2026-12-01') {
+    if (!exempt && day >= season.year+'-12-01') {
       const month = Number(day.slice(5, 7));
       const tenths = {12: 8, 1: 7, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2}[month] ?? 2;
       const annual = player.category.installments[1] + player.category.installments[2];
@@ -53,7 +53,7 @@ function calculate(players, member, day = madridDate()) {
         ['Juvenil', 'Sénior'].includes(player.category.name) ? 18760 : 6516;
       const prorated = Math.round(fixed + (annual * 100 - fixed) * tenths / 10) / 100;
       payments.splice(0, 3, Math.max(0, prorated + payments[0] - discount), 0, 0);
-    } else if (day >= '2026-09-15') {
+    } else if (day >= season.year+'-09-15') {
       payments[0] += payments[1];
       payments[1] = 0;
     }
@@ -77,10 +77,14 @@ function scheduledPayments(amounts, deadlines) {
 }
 if (typeof module !== 'undefined') module.exports = {categoryFor, calculate, singlePaymentDeadline, scheduledPayments, isValidIdentifier};
 if (typeof document !== 'undefined') {
+ (async()=>{
+  const renewal=await window.ClubRenewal?.context();
+  if(renewal){const delta=renewal.year-season.year;season.year=renewal.year;season.singlePaymentCutoff=season.year+'-07-01';season.categories.forEach(c=>{if(c.minBirth)c.minBirth+=delta;});const h=document.querySelector('h1');if(h)h.textContent='Renovación '+renewal.season;document.querySelectorAll('small').forEach(el=>{if(el.textContent.includes('1 de julio de 2026'))el.textContent=el.textContent.replace('1 de julio de 2026','1 de julio de '+season.year);});}
+
   const form = document.querySelector('#registration');
   const container = document.querySelector('#players');
   const summary = document.querySelector('#summary');
-  const proratedSeason = madridDate() >= '2026-12-01';
+  const proratedSeason = madridDate() >= season.year+'-12-01';
   document.querySelector('#splitPaymentOption').hidden = proratedSeason;
   document.querySelector('#proratedPaymentNote').hidden = !proratedSeason;
   const reviewStatus = document.querySelector('#reviewStatus');
@@ -626,6 +630,7 @@ if (typeof document !== 'undefined') {
     return field(player, 'playerName');
   }
   addPlayer();
+  if(renewal){window.ClubRenewal.fill(renewal,form,container.firstElementChild);updatePlayer(container.firstElementChild);}
   document.querySelector('#add').onclick = () => {summary.hidden = true; addPlayer().focus();};
   form.addEventListener('input', () => {summary.hidden = true;reviewRevision++;});
   form.addEventListener('change', () => {summary.hidden = true;reviewRevision++;});
@@ -705,14 +710,14 @@ if (typeof document !== 'undefined') {
     const undecided = players.some(player => !player.team);
     const now = new Date();
     const day = madridDate(now);
-    if (day > '2027-06-30') {
+    if (day > (season.year+1)+'-06-30') {
       summary.hidden = true;
-      window.alert('La temporada 2026/2027 ya ha finalizado.');
+      window.alert('La temporada '+season.year+'/'+(season.year+1)+' ya ha finalizado.');
       return;
     }
     const calculated = calculate(players, false, day);
     memberSummary.textContent=[...new Set(membershipMessages)].join(' ');
-    const payment = day >= '2026-12-01' ? 'single' : form.elements.payment.value;
+    const payment = day >= season.year+'-12-01' ? 'single' : form.elements.payment.value;
     const singleDeadline = singlePaymentDeadline(now);
     const deadlines = [day >= season.singlePaymentCutoff ? 'el día de la inscripción' : season.dates[0], ...season.dates.slice(1)];
     const list = document.querySelector('#breakdown');
@@ -807,7 +812,7 @@ if (typeof document !== 'undefined') {
         }}),
       },
       dorsals: players.map(player => player.dorsal),
-      privacy: {version: '2026-2027-v3', acknowledged: form.elements.privacyRead.checked},
+      privacy: {version: season.year+'-'+(season.year+1)+'-v3', acknowledged: form.elements.privacyRead.checked},
       contact: {
         name: form.elements.contact.value.trim(),
         email: form.elements.email.value.trim(),
@@ -842,6 +847,7 @@ if (typeof document !== 'undefined') {
     }catch(error){summary.hidden=true;setStatus(memberStatus,error.message);}
     finally{reviewing=false;reviewButton.disabled=false;}
   };
+ })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';document.querySelector('header').after(note);});
 }
 
 
