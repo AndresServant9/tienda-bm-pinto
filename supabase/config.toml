@@ -1,0 +1,5 @@
+[functions.descargar-carne-socio]
+# La RPC comprueba el JWT del usuario, su correo verificado y la propiedad del
+# carné ANTES de acceder a la plantilla mediante la clave privada del servidor.
+# Compatible con las claves publicables y los nuevos JWT de Supabase.
+verify_jwt = false

@@ -9,11 +9,13 @@ declare n jsonb:=to_jsonb(new);o jsonb;event_name text;begin
  if tg_op='UPDATE' then o:=to_jsonb(old);else o:='{}';end if;
  if tg_table_name='membership_test_requests' then
  event_name:=case when n->>'rejected_at' is distinct from o->>'rejected_at' and n->>'rejected_at' is not null then 'Solicitud de socio rechazada' when n->>'approved_at' is distinct from o->>'approved_at' and n->>'approved_at' is not null then 'Solicitud de socio validada' when n->>'card_state' is distinct from o->>'card_state' then 'Estado de envío del carné actualizado' when tg_op='INSERT' then 'Solicitud de socio recibida' end;
+ elsif tg_table_name='registration_tests' then event_name:='Inscripción recibida';
  elsif tg_table_name='membership_test_child_discounts' then event_name:='Descuento de socio aplicado';
  else event_name:=case when n->>'confirmed_at' is distinct from o->>'confirmed_at' and n->>'confirmed_at' is not null then 'Pago confirmado' when n->>'receipt_received_at' is distinct from o->>'receipt_received_at' and n->>'receipt_received_at' is not null then 'Justificante recibido' else null end;end if;
- if event_name is not null then insert into bm_pinto.app_activity(target_id,target_kind,action,actor_id) values(coalesce((n->>'registration_id')::uuid,(n->>'request_id')::uuid,(n->>'id')::uuid),case when n->>'registration_id' is null then 'membership' else 'registration' end,event_name,auth.uid());end if;return new;
+ if event_name is not null then insert into bm_pinto.app_activity(target_id,target_kind,action,actor_id) values(coalesce((n->>'registration_id')::uuid,(n->>'request_id')::uuid,(n->>'id')::uuid),case when tg_table_name='registration_tests' or n->>'registration_id' is not null then 'registration' else 'membership' end,event_name,auth.uid());end if;return new;
 end;$$;
 do $$begin
+execute 'drop trigger if exists app_activity_167 on bm_pinto.registration_tests';execute 'create trigger app_activity_167 after insert on bm_pinto.registration_tests for each row execute function bm_pinto.record_app_activity()';
 if to_regclass('bm_pinto.registration_test_payment_reviews') is not null then execute 'drop trigger if exists app_activity_167 on bm_pinto.registration_test_payment_reviews';execute 'create trigger app_activity_167 after insert or update on bm_pinto.registration_test_payment_reviews for each row execute function bm_pinto.record_app_activity()';end if;
 if to_regclass('bm_pinto.membership_test_child_discounts') is not null then execute 'drop trigger if exists app_activity_167 on bm_pinto.membership_test_child_discounts';execute 'create trigger app_activity_167 after insert on bm_pinto.membership_test_child_discounts for each row execute function bm_pinto.record_app_activity()';end if;
 end;$$;
@@ -25,7 +27,8 @@ create or replace function public.bm_pinto_player_activity(p_player_id uuid) ret
 declare dossier jsonb;result jsonb;begin
  dossier:=public.bm_pinto_player_dossier(p_player_id); -- La misma autorización que la ficha, antes de consultar nada.
  select coalesce(jsonb_agg(jsonb_build_object('id',a.id,'action',a.action,'at',a.created_at,'actor',case when public.bm_pinto_is_admin() then coalesce(nullif(u.raw_user_meta_data->>'full_name',''),'Administrador del club') else 'Club' end) order by a.created_at desc),'[]') into result
- from bm_pinto.app_activity a left join auth.users u on u.id=a.actor_id where (a.target_kind='registration' and exists(select 1 from bm_pinto.family_registration_players l where l.player_id=p_player_id and l.registration_id=a.target_id)) or (a.target_kind='membership' and exists(select 1 from jsonb_array_elements(dossier->'memberships') m where m->>'id'=a.target_id::text));return result;
+ from bm_pinto.app_activity a left join auth.users u on u.id=a.actor_id where (a.target_kind='registration' and exists(select 1 from bm_pinto.family_registration_players l where l.player_id=p_player_id and l.registration_id=a.target_id)) or (a.target_kind='membership' and exists(select 1 from jsonb_array_elements(dossier->'memberships') m where m->>'id'=a.target_id::text));
+ return result||(select coalesce(jsonb_agg(jsonb_build_object('id','registration:'||t.id,'action','Inscripción recibida','at',t.received_at,'actor','Autor no registrado')),'[]') from bm_pinto.registration_tests t join bm_pinto.family_registration_players l on l.registration_id=t.id where l.player_id=p_player_id and not exists(select 1 from bm_pinto.app_activity a where a.target_id=t.id and a.target_kind='registration' and a.action='Inscripción recibida'));
 end;$$;
 
 create or replace function public.bm_pinto_player_renewal_context(p_player_id uuid) returns jsonb language plpgsql stable security definer set search_path='' as $$
