@@ -1,4 +1,4 @@
-# Integración 167 — pendiente de publicar en producción
+# Integración 167 — activación autorizada
 
 La rama de pruebas y la web pública se mantienen separadas. Los pagos antiguos
 siguen en Excel. No hay envíos de correo ni cargos en este paquete.
@@ -48,4 +48,8 @@ https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys
 SQL reejecutable y aislamiento entre cuentas comprobados en PostgreSQL local;
 integración con la copia restaurada del esquema real comprobada sin modificar
 pedidos ni socios. Calendario, resumen familiar y renovación comprobados en la
-demostración. El SQL y la función nueva todavía no se han activado en producción.
+demostración. SQL 167 y descargar-carne-socio activados en Supabase tras autorización del club.
+Se conservaron 7 pedidos, 74 registros de socios y 3 solicitudes; la temporada
+activa sigue siendo 2026/2027. Se guardó respaldo privado previo en D:.
+La vista previa se conserva en la rama desarrollo/mi-club-y-calendario; sus
+archivos de simulación y middleware se excluyen de la publicación de main.
