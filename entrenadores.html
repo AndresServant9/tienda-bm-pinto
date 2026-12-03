@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área de entrenadores · Balonmano Pinto</title>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="entrenadores.css?v=179">
+<script src="club-auth.js?v=114" defer></script><script src="club-shell.js?v=179" defer></script><script src="entrenadores.js?v=179" defer></script></head><body>
+<main class="coaches-page"><header class="club-header"><img src="escudo.png" alt="Escudo del club"><div><p>Club Balonmano Pinto</p><h1>Área de entrenadores</h1></div></header>
+<p id="coachAccess" role="status">Comprobando acceso…</p><button id="coachLogin" type="button" hidden>Iniciar sesión</button>
+<div id="coachContent" hidden>
+<section class="coach-surface"><div class="coach-heading"><div><h2>Mis equipos y plantillas</h2><p id="coachSeason"></p></div><button id="coachRefresh" class="secondary" type="button">Actualizar</button></div>
+<p>Consulta las plantillas del club. Marca tus equipos favoritos para verlos primero; se guardan en tu cuenta.</p>
+<label class="coach-search">Buscar equipo<input id="coachTeamSearch" type="search" placeholder="Alevín, cadete, femenino…" aria-controls="coachTeams"></label>
+<p id="coachTeamStatus" role="status"></p><div id="coachTeams" class="coach-teams"></div>
+</section>
+<section id="coachRosterSection" class="coach-surface" hidden tabindex="-1"><h2 id="coachRosterTitle"></h2><p id="coachRosterStatus" role="status"></p>
+<p class="coach-help">Esta vista muestra nombre y dorsal. Las fichas familiares, los pagos y los justificantes conservan sus propios permisos.</p>
+<div class="coach-table"><table><thead><tr><th scope="col">Jugador/a</th><th scope="col">Dorsal</th></tr></thead><tbody id="coachRoster"></tbody></table></div>
+<nav class="coach-pagination" aria-label="Páginas de la plantilla"><button id="coachRosterPrevious" class="secondary" type="button" disabled>Anterior</button><span id="coachRosterCount"></span><button id="coachRosterNext" class="secondary" type="button" disabled>Siguiente</button></nav>
+</section></div></main></body></html>
