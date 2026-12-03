@@ -9,6 +9,21 @@ const key = 'sb_publishable_U3568BhgdgCt7ysDU5l1CA_1CenKkjU';
 const currency = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'EUR'});
 let draft;
 let reviewRequestId = crypto.randomUUID();
+const memberDataActions=document.querySelector('#memberDataActions');
+if(memberDataActions && window.ClubAuth){
+  const showActions=session=>{memberDataActions.hidden=!session;};
+  window.ClubAuth.subscribe(showActions);showActions(window.ClubAuth.current());
+  document.querySelector('#useMemberAccount').onclick=()=>{
+    const user=window.ClubAuth.current()?.user;if(!user)return;
+    const data=user.user_metadata||{};
+    profile.elements.fullName.value=data.full_name||data.fullName||'';
+    profile.elements.email.value=user.email||'';
+    profile.elements.phone.value=data.phone||user.phone||'';
+    clearStatus();
+    document.querySelector('#memberDataHelp').textContent='Hemos copiado los datos disponibles de tu cuenta. Revisa los datos y completa el DNI/NIE del socio.';
+    profile.elements.fullName.focus();
+  };
+}
 
 function identifierValue(form) {
   return form.elements.identifier.value.replace(/[\s.-]/g, '').toUpperCase();
@@ -39,7 +54,7 @@ for (const form of [profile, renewal]) {
   form.oninput = clearStatus;
   form.onsubmit = async event => {
     event.preventDefault();
-    const button = form.querySelector('button');
+    const button = form.querySelector('button[type="submit"]');
     if (button.disabled) return;
     const identifier = form.elements.identifier;
     const normalized = identifierValue(form);

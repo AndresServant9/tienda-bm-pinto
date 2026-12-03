@@ -16,7 +16,8 @@
   "test:membership": "node dev/test-membership-state.cjs && node dev/test-membership-profile.cjs",
   "dev:preview": "node dev/preview-server.cjs",
   "test:calendar": "node dev/test-calendar.cjs",
-  "test:gestiones": "node dev/test-gestiones.cjs"
+  "test:gestiones": "node dev/test-gestiones.cjs",
+  "test:ux": "node dev/test-ux.cjs"
  },
  "dependencies": {
   "@electric-sql/pglite": "0.3.14"

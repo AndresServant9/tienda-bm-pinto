@@ -103,7 +103,7 @@ if (typeof document !== 'undefined') {
   }
   function validateDocument(input) {
     const valid = input.disabled || (!input.required && !input.value.trim()) || isValidIdentifier(input.value);
-    const text = valid ? '' : 'DNI/NIE incorrecto. Revisa el número y la letra.';
+    const text = valid ? '' : !input.value.trim() ? 'Introduce el DNI o NIE.' : 'DNI/NIE incorrecto. Revisa el número y la letra.';
     input.setCustomValidity(text);
     input.setAttribute('aria-invalid', String(!valid));
     input.documentError.textContent = text;
@@ -149,6 +149,10 @@ if (typeof document !== 'undefined') {
   }
   function updateFirstReceipt() {
     const amount = firstReceiptAmount(reviewedRegistration);
+    const payNow = document.querySelector('#payNow');
+    if (payNow) payNow.textContent = reviewedRegistration
+      ? 'Importe a transferir ahora · ' + new Intl.NumberFormat('es-ES', {style:'currency',currency:'EUR'}).format(amount) +
+        (amount <= 0 ? ' · No tienes que hacer una transferencia ahora.' : '') : '';
     firstReceiptField.hidden = amount <= 0;
     firstReceiptLabel.textContent = 'Justificante del primer pago (' +
       new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(amount) + ') · PDF, JPG o PNG, máximo 5 MB';
@@ -654,7 +658,8 @@ if (typeof document !== 'undefined') {
       preserved: field(player, 'dorsal').dataset.preserved === 'true',
       birthYear: Number(field(player, 'birth').value.slice(0,4)),
     }));
-    if (dorsalPlayers.some(player => !Number.isInteger(player.number) || player.number < 1 || player.number > 99)) throw Error('Selecciona un dorsal disponible para cada jugador.');
+    const invalidDorsal = dorsalPlayers.findIndex(player => !Number.isInteger(player.number) || player.number < 1 || player.number > 99);
+    if (invalidDorsal >= 0) throw Object.assign(Error('Selecciona un dorsal disponible para cada jugador.'), {field:field(container.children[invalidDorsal],'dorsal')});
     window.ClubDorsals.checkFamily(dorsalPlayers, season.year);
     const lookupResults=new Map();
     async function isMember(identifier){
@@ -831,22 +836,26 @@ if (typeof document !== 'undefined') {
       })),
     };
     const payload = JSON.stringify([testData, details]);
-    if (payload !== reviewedPayload) {
+    const changed = payload !== reviewedPayload;
+    if (changed) {
       reviewedPayload = payload;
       registrationKey = crypto.randomUUID();
     }
     reviewedRegistration = undecided ? null : {id: registrationKey, data: testData, details};
-    firstReceipt.value = '';
+    if (changed) firstReceipt.value = '';
     updateFirstReceipt();
     confirmRegistration.hidden = undecided;
     accountFields.hidden = undecided;
     openMyRegistrations.hidden = true;
     printRegistration.hidden = true;
     summary.hidden = false;
+    form.dispatchEvent(new CustomEvent('club-registration-reviewed'));
     summary.focus();
-    }catch(error){summary.hidden=true;setStatus(memberStatus,error.message);}
+    }catch(error){summary.hidden=true;setStatus(memberStatus,error.message);if(error.field)form.dispatchEvent(new CustomEvent('club-registration-invalid',{detail:{field:error.field}}));}
     finally{reviewing=false;reviewButton.disabled=false;}
   };
+  form.dataset.ready = 'true';
+  document.dispatchEvent(new Event('club-registration-ready'));
  })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';document.querySelector('header').after(note);});
 }
 

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
 <title>Inscripción 2026/2027 · Balonmano Pinto</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=114"><script src="/club-auth.js?v=114" defer></script><script src="/club-shell.js?v=114" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=177"><script src="/club-auth.js?v=114" defer></script><script src="/club-shell.js?v=177" defer></script>
 <link rel="stylesheet" href="transferencias.css?v=104">
 <link rel="stylesheet" href="dorsal-picker.css?v=141">
 <style>
@@ -67,16 +67,16 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <label id="guardianMemberField" hidden><input name="member" type="checkbox" disabled> El Padre/Madre/Tutor ya es socio del club (descuento para los menores inscritos)</label>
 <small>Comprobaremos el DNI en el padrón de esta temporada. Si el Padre/Madre/Tutor es socio, se descuentan 10 € en la cuota deportiva de cada hijo menor, sin límite de hijos. Los mayores de edad deben ser socios ellos mismos.</small>
 </fieldset>
-<fieldset><legend>Forma de pago</legend>
+<div data-registration-step="1"><fieldset><legend>Forma de pago</legend>
 <label><input type="radio" name="payment" value="single" checked> Pago único</label>
 <small>El pago único vence el 1 de julio de 2026. A partir de esa fecha, vence el día en que envíes la inscripción.</small>
 <label id="splitPaymentOption"><input type="radio" name="payment" value="split"> Pago fraccionado</label>
 <small id="proratedPaymentNote" hidden>Desde diciembre se paga al inscribirse. El importe se ajusta al mes de incorporación.</small>
 </fieldset>
 <label><input type="checkbox" name="privacyRead" required> He leído el <a href="privacidad.html" target="_blank" rel="noopener noreferrer">aviso de privacidad</a> y confirmo que inscribo al propio jugador o actúo como Padre/Madre/Tutor con facultad para autorizar su participación.</label>
-<button type="submit">Revisar inscripción</button>
+</div><button type="submit">Revisar inscripción</button>
 </form>
-<section id="summary" hidden tabindex="-1"><h2>Resumen de la inscripción</h2><output id="total"></output><ul id="breakdown"></ul><p id="schedule"></p><p id="membership"></p><div id="transferDetails" hidden></div><p id="reviewStatus" class="form-message" role="status" tabindex="-1"></p>
+<section id="summary" hidden tabindex="-1"><h2>Resumen de la inscripción</h2><output id="total"></output><output id="payNow" class="pay-now" aria-live="polite"></output><ul id="breakdown"></ul><p id="schedule"></p><p id="membership"></p><div id="transferDetails" hidden></div><p id="reviewStatus" class="form-message" role="status" tabindex="-1"></p>
 <fieldset id="registrationAccount">
 <legend>Cuenta del club (obligatoria)</legend>
 <div><h3>Ya tengo cuenta</h3><p>Introduce el correo y la contraseña de tu cuenta del club.</p>
@@ -121,6 +121,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <template id="player">
 <fieldset class="player">
 <legend></legend>
+<div data-player-step="0">
 <div class="grid">
 <label>Nombre completo del jugador<input name="playerName" required></label>
 <label>Fecha de nacimiento<input name="birth" type="date" required></label>
@@ -129,7 +130,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 </div>
 <output class="category" aria-live="polite"></output>
 <div class="dorsal-fields">
-<div>Dorsal de juego<select name="dorsal" disabled hidden aria-hidden="true" aria-describedby="dorsalHelp"><option value="">Indica nacimiento y rama</option></select></div>
+<div>Dorsal de juego<select name="dorsal" required disabled hidden aria-hidden="true" aria-label="Dorsal de juego" aria-describedby="dorsalHelp"><option value="">Indica nacimiento y rama</option></select></div>
 <small id="dorsalHelp">Se comprueban tu categoría y la superior, esta temporada y la siguiente. Benjamín y Prebenjamín comparten numeración entre chicos y chicas. Si ya tienes dorsal y no aparece, contacta con el club.</small>
 <p class="dorsal-status form-message" role="status" aria-live="polite"></p>
 </div>
@@ -145,6 +146,8 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <label class="other-town" hidden>Indica la localidad<input name="otherTown" maxlength="100" disabled></label>
 <label>¿Está empadronado en Pinto?<select name="registeredInPinto" required><option value="">Selecciona</option><option>Sí</option><option>No</option></select></label>
 </div>
+</div>
+<div data-player-step="1">
 <p class="authorization">La ropa de calentamiento se incluye en el pack inicial. Si ya recibiste ese pack, puedes comprar ropa de calentamiento aparte en la tienda. <a href="/" target="_blank" rel="noopener noreferrer">Abrir la tienda del club</a></p>
 <label>¿Ya tiene el pack inicial?<select name="hasKit" required><option value="">Selecciona</option><option value="yes">Sí, ya tiene el pack inicial</option><option value="no">No, necesita el pack de 80 €</option></select></label>
 <div class="kit-fields" hidden><div class="grid">
@@ -164,6 +167,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <div class="authorization"><a href="#authorizationDetails" data-authorization="outings" aria-haspopup="dialog">Actividades fuera del pabellón</a><select aria-label="Actividades fuera del pabellón" name="outings" required><option value="">Selecciona</option><option>Sí</option><option>No</option></select></div>
 <div class="authorization"><a href="#authorizationDetails" data-authorization="transport" aria-haspopup="dialog">Transporte con el equipo</a><select aria-label="Transporte con el equipo" name="transport" required><option value="">Selecciona</option><option>Sí</option><option>No</option></select></div>
 <div class="authorization"><a href="#authorizationDetails" data-authorization="images" aria-haspopup="dialog">Publicación de imágenes</a><select aria-label="Publicación de imágenes" name="images" required><option value="">Selecciona</option><option>Sí</option><option>No</option></select></div>
+</div>
 </div>
 <button type="button" class="secondary remove">Quitar jugador</button>
 </fieldset>
@@ -199,7 +203,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <script src="justificantes.js?v=103" defer></script>
 <script src="dorsales.js?v=140" defer></script>
 <script src="dorsal-picker.js?v=141" defer></script>
-<script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=167-160" defer></script>
+<script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=ux-177" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
 </html>
 
 

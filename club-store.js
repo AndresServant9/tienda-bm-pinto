@@ -36,6 +36,25 @@
   delivery.textContent='Plazo estimado de entrega del proveedor Stratio: 6 semanas.';
   const motto=document.createElement('p');motto.className='club-motto';motto.textContent='#ContigoSomosMasGrandes';
   document.querySelector('.hero>div').append(delivery,motto);
+  const heroActions=document.createElement('div');heroActions.className='club-hero-actions';
+  const catalogLink=document.createElement('a');catalogLink.href='#clubCatalog';catalogLink.textContent='Ver prendas';
+  const memberLink=document.querySelector('.hero a');memberLink.classList.add('club-hero-secondary');
+  memberLink.before(heroActions);heroActions.append(catalogLink,memberLink);
+  const toolbar=document.querySelector('.toolbar');toolbar.id='clubCatalog';
+  const searchLabel=document.createElement('label');searchLabel.className='club-catalog-search';searchLabel.textContent='Buscar una prenda';
+  const search=document.createElement('input');search.type='search';search.placeholder='Camiseta, chándal, portero…';search.setAttribute('aria-controls','grid');searchLabel.append(search);
+  const catalogStatus=document.createElement('p');catalogStatus.className='club-catalog-status';catalogStatus.setAttribute('role','status');catalogStatus.setAttribute('aria-live','polite');
+  toolbar.after(searchLabel,catalogStatus);
+  const normalized=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  function filterCatalog(){
+    const query=normalized(search.value);let count=0;
+    document.querySelectorAll('#grid .card').forEach(card=>{card.hidden=!normalized(card.querySelector('h3')?.textContent||'').includes(query);if(!card.hidden)count++;});
+    catalogStatus.textContent=count?count+' prendas y packs'+(query?' que coinciden con tu búsqueda.':'.'):'No hay prendas que coincidan. Prueba otra búsqueda o categoría.';
+    document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))));
+  }
+  search.addEventListener('input',filterCatalog);
+  new MutationObserver(filterCatalog).observe(document.querySelector('#grid'),{childList:true});filterCatalog();
+  document.querySelectorAll('dialog .close').forEach(button=>button.setAttribute('aria-label','Cerrar ventana'));
   document.getElementById('grid').addEventListener('click',event=>{
     if(event.target.closest('[data-product]')?.dataset.product!=='4')return;
     const variant=document.getElementById('variant');

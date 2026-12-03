@@ -12,6 +12,14 @@ const until=async(condition)=>{const limit=Date.now()+10000;while(!condition()&&
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
  try{
   for(const file of ['dev-guard.js','club-auth.js','dorsales.js','dorsal-picker.js','transferencias.js','justificantes.js','inscripcion.js'])w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+  await until(()=>w.document.querySelector('.player'));
+  w.eval(fs.readFileSync(path.join(root,'inscripcion-pasos.js'),'utf8'));
+  const nextStep=w.document.querySelector('.registration-step-actions button:last-child');
+  nextStep.click();assert.equal(w.document.querySelector('#registrationErrors').hidden,false);
+  assert.equal(w.document.activeElement.name,'playerName');
+  assert.equal(w.document.querySelector('#registrationErrors ul'),null);
+  assert.equal(w.document.querySelector('#registrationErrors').previousElementSibling.name,'playerName');
+  w.document.activeElement.value='Nombre provisional';nextStep.click();assert.equal(w.document.activeElement.name,'birth');
   const player=w.document.querySelector('.player'),field=name=>player.querySelector('[name="'+name+'"]');
   const change=(name,value)=>{field(name).value=value;field(name).dispatchEvent(new w.Event('change',{bubbles:true}));};
   change('playerName','Nuevo de prueba');change('birth','2015-02-01');change('division','male');await until(()=>!field('dorsal').disabled&&field('dorsal').options.length>1);
@@ -27,8 +35,13 @@ const until=async(condition)=>{const limit=Date.now()+10000;while(!condition()&&
   assert.equal(field('dorsal').value,'12');assert.match(player.querySelector('.dorsal-status').textContent,/conserva/);
   field('noPlayerId').checked=true;field('noPlayerId').dispatchEvent(new w.Event('change',{bubbles:true}));change('address','Domicilio ficticio');change('town','Pinto');change('registeredInPinto','Sí');change('hasKit','yes');change('hasHealth','no');for(const name of ['outings','transport','images'])change(name,'No');
   const form=w.document.querySelector('#registration');for(const [name,value]of Object.entries({contact:'Familia de ejemplo',contactIdentifier:'00000000T',email:'familia@example.test',phone:'600000000'}))form.elements[name].value=value;form.elements.privacyRead.checked=true;
-  assert.equal(form.checkValidity(),true);await form.onsubmit(new w.Event('submit',{cancelable:true}));
+  assert.equal(form.checkValidity(),true);nextStep.click();
+  assert.match(w.document.querySelector('.registration-progress [aria-current=step]').textContent,/2/);
+  w.document.querySelector('.registration-progress button').click();assert.equal(field('playerName').value,'Lucas de ejemplo');nextStep.click();
+  await form.onsubmit(new w.Event('submit',{cancelable:true}));
   assert.equal(w.document.querySelector('#summary').hidden,false);assert.match(w.document.querySelector('#breakdown').textContent,/Dorsal 12/);
+  assert.equal(form.hidden,true);assert.match(w.document.querySelector('.registration-progress [aria-current=step]').textContent,/3/);
+  w.document.querySelector('#editRegistration').click();assert.equal(form.hidden,false);assert.equal(field('playerName').value,'Lucas de ejemplo');
   // Una respuesta antigua no puede pisar la rama o nacimiento elegidos despues.
   let unblock;const previousFetch=w.fetch;w.fetch=async(input,init)=>{const p=JSON.parse(init?.body||'{}');if(p.p_birth==='2016-03-03'){await new Promise(resolve=>{unblock=resolve;});return new Response(JSON.stringify({available:[99],own_number:null}),{headers:{'Content-Type':'application/json'}});}return previousFetch(input,init);};
   change('birth','2016-03-03');await until(()=>typeof unblock==='function');change('birth','2015-02-01');await until(()=>field('dorsal').value==='12');unblock();await pause(50);assert.equal(field('dorsal').value,'12');

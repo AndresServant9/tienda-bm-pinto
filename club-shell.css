@@ -81,3 +81,77 @@ header.club-header .club-navigation a{border-color:#ffffff45;min-height:42px}
 @media print{.club-account-bar,.club-navigation{display:none!important}}
 
 .club-verification-notice{padding:1rem;margin:0 auto 1rem;max-width:76rem;border:1px solid #b6d5c4;background:#edf8f0;border-radius:.75rem;color:#183d29}.club-verification-notice[hidden]{display:none!important}.club-verification-notice p{margin:.5rem 0}.club-verification-notice a{display:inline-block;padding:.55rem .7rem;margin:.25rem .4rem .25rem 0;color:#a60832;background:white;border:1px solid #c9cec9;border-radius:.5rem;font-weight:650}.club-delivery-estimate{font-size:1rem!important}.club-motto{color:#f4df65!important;font-weight:750;font-size:1.1rem!important}
+
+/* Navegación común, compacta y estable entre las aplicaciones. */
+header.club-masthead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.65rem 1rem;background:#242424;color:#fff;border:0;border-radius:1rem;padding:1rem 1.15rem;margin:1rem auto;max-width:1172px}
+header.club-masthead .club-identity{display:flex;align-items:center;gap:.8rem;min-width:0;grid-column:1;grid-row:1}
+header.club-masthead .club-identity>img{width:44px;height:48px;object-fit:contain;flex:0 0 44px}
+header.club-masthead .club-identity>div{min-width:0}
+header.club-masthead h1{font-size:clamp(1.25rem,3vw,1.8rem);line-height:1.2;margin:.1rem 0}
+header.club-masthead .club-identity p{font-size:.85rem;color:#f4df65;margin:0}
+header.club-masthead .club-account-bar{grid-row:1;grid-column:2;max-width:none;padding:0;margin:0;width:auto}
+header.club-masthead .club-navigation{grid-row:2;grid-column:1;display:flex;flex-wrap:wrap;width:auto;flex-basis:auto;padding:0;margin:0;border:0;gap:.4rem}
+header.club-masthead .club-navigation a,header.club-masthead .club-guest-store{font-size:.9rem;min-height:44px;border:1px solid #ffffff60;color:white;padding:.5rem .75rem;margin:0}
+header.club-masthead .club-navigation a[aria-current=page]{background:#a60832;border-color:#a60832}
+header.club-masthead #cartButton{grid-row:2;grid-column:2;border:1px solid #ffffff60;background:transparent;color:white;margin:0;min-height:44px}
+header.club-masthead .club-guest-store{grid-column:1;grid-row:2;justify-self:start}
+header.club-masthead .brand small{letter-spacing:.08em}
+body .hero{margin:1rem 0;padding:24px 30px;grid-template-columns:1fr .45fr}
+body .hero h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;margin:.6rem 0}
+body .hero img{max-height:180px}
+body .hero p{margin:.65rem 0;max-width:600px}
+.club-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
+body .hero .club-hero-secondary{background:transparent;border:1px solid #ffffff65}
+body .club-delivery-estimate{font-size:.9rem!important}
+body .club-motto{font-size:1rem!important;margin-bottom:0}
+body .benefits{padding:.75rem 1rem;font-size:.85rem;gap:.75rem}
+#clubCatalog{scroll-margin-top:1rem;margin:1.5rem 0 .75rem}
+.club-catalog-search{display:grid;gap:.4rem;max-width:34rem;font-weight:650;margin:1rem 0 .4rem}
+.club-catalog-search input{min-height:48px;width:100%;padding:.7rem .8rem}
+.club-catalog-status{font-size:.9rem;color:#615b55;margin:.6rem 0 1rem}
+#grid .card[hidden]{display:none!important}
+.registration-progress{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.25rem 0;scroll-margin-top:1rem}
+.registration-progress button{min-height:44px;padding:.65rem .8rem;border:1px solid #bfb9b0;background:white;color:#49413a;font-size:.9rem;border-radius:.6rem}
+.registration-progress button[aria-current=step]{background:#fff0bb;border-color:#be9200;color:#3d3100}
+.registration-progress button:disabled{opacity:.7;cursor:default}
+#registration .registration-step-actions{display:flex;gap:.65rem;flex-wrap:wrap;margin:1.25rem 0}
+#registration label{line-height:1.5}
+#registration input:not([type=checkbox]):not([type=radio]),#registration select,#registration textarea{min-height:46px}
+#registration .authorization:has(>select){display:flex;flex-direction:column;justify-content:space-between;gap:.4rem}
+#registration .authorization:has(>select)>a{min-height:3em;display:flex;align-items:flex-start}
+#registration .authorization:has(>select)>select{margin-top:auto}
+.player-toggle{font-size:.9rem!important;min-height:44px;background:#f4f1ed!important;color:#8e062b!important;margin:0 0 .75rem;border:1px solid #d5ccc4!important}
+#registrationErrors{font-size:.9rem;margin:.5rem 0;padding:.6rem .75rem}
+.pay-now{display:block;padding:.85rem 1rem;margin:0 0 1rem;background:#edf8ef;border:1px solid #a2c5aa;border-radius:.6rem;font-weight:750}
+.pay-now:empty{display:none}
+.member-data-actions{padding:.85rem;background:#f5f3ef;border-radius:.6rem;margin:1rem 0}
+.member-data-actions button{min-height:44px;margin:0 .4rem .4rem 0;padding:.6rem .8rem}
+.member-data-actions small{display:block}
+dialog .close{min-width:44px;min-height:44px}
+@media(max-width:600px){
+ header.club-masthead{padding:.85rem;gap:.75rem .4rem;margin:.75rem 0}
+ header.club-masthead .club-identity>img{width:36px;height:40px;flex-basis:36px}
+ header.club-masthead .club-identity{gap:.5rem}
+ header.club-masthead .club-identity p{font-size:.72rem}
+ header.club-masthead .club-identity strong{font-size:.85rem}
+ header.club-masthead .club-identity small{font-size:.62rem}
+ header.club-masthead .club-account-menu>summary{padding:.5rem .6rem;font-size:.85rem;gap:.3rem}
+ header.club-masthead .club-account-bar{gap:.3rem}
+ header.club-masthead .club-account-bar>[data-install]{position:absolute;top:calc(100% + .5rem);right:0;font-size:.8rem}
+ header.club-masthead .club-account-panel{width:min(310px,calc(100vw - 3.5rem))}
+ header.club-masthead .club-navigation{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:.8fr 1.4fr .8fr}
+ header.club-masthead .club-navigation a{font-size:.84rem;padding:.5rem .3rem}
+ header.club-masthead #cartButton{grid-row:3;grid-column:1 / -1;justify-self:end;padding:.5rem .8rem}
+ body .club-store-header{margin:.75rem 1rem;max-width:calc(100% - 2rem)}
+ body .hero{grid-template-columns:1fr;padding:20px;margin-top:.75rem}
+ body .hero h1{font-size:36px}
+ body .hero img{display:none}
+ body .benefits{display:grid;gap:.4rem}
+ .registration-progress{display:grid;grid-template-columns:1fr;gap:.35rem}
+ .registration-progress button{text-align:left}
+ #registration .authorization:has(>select){padding:.7rem;border:1px solid #e4ddd4;border-radius:.6rem}
+ #registration .authorization:has(>select)>a{min-height:0}
+ #registration .grid:has(>.authorization){grid-template-columns:1fr}
+ .registration-step-actions button{flex:1 1 11rem}
+}
+@media print{header.club-masthead .club-account-bar,.registration-progress,.player-toggle,.registration-step-actions{display:none!important}}

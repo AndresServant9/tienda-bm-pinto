@@ -1,0 +1,34 @@
+TIENDA E INSCRIPCIÓN · MEJORAS UX · 3/12/2026
+
+Rama de publicación: publicacion/ux-177, basada en main c18170d.
+Contiene solo las mejoras UX aprobadas. No necesita migraciones de base de datos.
+
+Incluye:
+- Cabecera común con cuenta y navegación condicional a la sesión.
+- Portada compacta, Ver prendas, búsqueda y disponibles primero.
+- Precios sin etiquetas de ejemplo y ayuda de tallas sin textos de muestra.
+- Imágenes externas con nombres por contenido: assets/catalogo debe publicarse completo.
+- Inscripción en tres pasos, primer error junto al campo y foco automático, jugadores plegables.
+- Datos conservados al volver. El justificante se conserva si el contenido revisado no cambia.
+- Total de inscripción e importe a transferir ahora diferenciados.
+- Socios: Rellenar con mis datos, sin opción ambigua Para otra persona ni copia automática del DNI.
+
+Vista previa en el ordenador: http://127.0.0.1:8140/
+El servidor dev/server.cjs inyecta dev-guard.js y bloquea las conexiones a producción.
+Utilizar solo datos ficticios. El servidor no envía correos ni pedidos reales.
+En otro dispositivo 127.0.0.1 no apunta a este ordenador.
+
+Pruebas:
+- node dev/test-ux.cjs: tienda sin red, búsqueda, precios, carrito local, sesión, archivos y CSP.
+- node dev/test-form.cjs: requiere node dev/server.cjs arrancado en 8140.
+- node dev/test-calendar.cjs
+- node dev/test-archive-filters.cjs
+
+Antes de publicar:
+- Confirmar la guía de medidas con el proveedor. No se han inventado medidas.
+- Revisar en Android e iPhone reales esta versión.
+- Las migraciones anteriores de nacimiento y dorsal quedan en desarrollo; no se incluyen aquí.
+- Publicar todos los recursos nuevos y el archivo _headers actualizado, no solo el HTML.
+- Si se cambia un script inline de los HTML, ejecutar node dev/update-csp.cjs y revisar el diff.
+- Las imágenes se han separado sin alterar sus píxeles. La compresión adicional y una medición
+  de rendimiento en móvil quedan para cuando se disponga de medidas y material definitivos.

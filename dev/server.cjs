@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..'),userId='14000000-0000-4000-8000-00000000
 const user={id:userId,email:'familia@example.test',email_confirmed_at:'2026-11-01T12:00:00Z',user_metadata:{full_name:'Familia de ejemplo',phone:'600000000'}};
 const demoAccounts=[{token:'local-dorsales-only',refresh:'local-refresh-only',user},{token:'local-other-only',refresh:'local-refresh-other',user:{...user,id:'14000000-0000-4000-8000-000000000002',email:'otra@example.test'}},{token:'local-admin-only',refresh:'local-refresh-admin',user:{...user,id:'14000000-0000-4000-8000-000000000003',email:'admin@example.test'}}];
 const developmentPort=Number(process.env.BM_PINTO_DEVELOPMENT_PORT||8140);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.webmanifest':'application/manifest+json'};
 let serial=Promise.resolve();
 let sheetSource;
 async function getSheetSource(){

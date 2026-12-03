@@ -66,13 +66,31 @@
     window.dispatchEvent(new CustomEvent('club-access', {detail:{admin:Boolean(admin)}}));
   }
   const pageHeader=document.querySelector('header.club-header');
-  if(pageHeader&&!pageHeader.querySelector('img')){const crest=document.createElement('img');crest.src='/escudo.png';crest.alt='Escudo del club';pageHeader.prepend(crest);}
+  if(pageHeader&&!pageHeader.querySelector('img,.player-avatar')){const crest=document.createElement('img');crest.src='/escudo.png';crest.alt='Escudo del club';pageHeader.prepend(crest);}
   const links = [['Tienda','/'],['Inscripciones','/inscripciones'],['Socios','/socios']];
   let nav = document.querySelector('.club-nav');
   if (!nav) { nav = document.createElement('nav'); (document.querySelector('header') || bar).append(nav); }
   nav.hidden = true;
   nav.className = 'club-navigation'; nav.setAttribute('aria-label','Navegación del club');
   nav.replaceChildren(...links.map(([label,href]) => { const a=document.createElement('a');a.textContent=label;a.href=href;if(location.pathname.replace(/\.html$/,'')===href)a.setAttribute('aria-current','page');return a; }));
+  const masthead = document.querySelector('header.club-header, header.club-store-header') ||
+    (document.querySelector('#cartButton') ? document.querySelector('header') : null);
+  if (masthead) {
+    masthead.classList.add('club-masthead');
+    let identity = masthead.querySelector('.brand');
+    if (!identity) {
+      identity = document.createElement('div');identity.className = 'club-identity';
+      const crest = masthead.querySelector(':scope > .player-avatar, :scope > img');
+      let title = [...masthead.children].find(el=>el.tagName==='DIV'&&el.querySelector('h1'));
+      if(!title){title=document.createElement('div');for(const el of [...masthead.children])if(['H1','P'].includes(el.tagName))title.append(el);}
+      if (crest) identity.append(crest);
+      identity.append(title);
+      masthead.prepend(identity);
+    }
+    identity.classList.add('club-identity');
+    masthead.append(bar);
+    masthead.after(verificationNotice);
+  }
   const accountMenu=bar.querySelector('.club-account-menu');
   document.addEventListener('click',event=>{if(!accountMenu.contains(event.target))accountMenu.open=false;});
   accountMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){accountMenu.open=false;accountMenu.querySelector('summary').focus();}});
