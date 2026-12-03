@@ -117,6 +117,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
           <button id="tabRegistrations" type="button" role="tab" aria-selected="true" aria-controls="registrationsPane" data-panel-tab="registrationsPane">Inscripciones</button>
           <button id="tabMembers" type="button" role="tab" aria-selected="false" aria-controls="membersPane" data-panel-tab="membersPane" tabindex="-1">Socios</button>
           <button id="tabReminders" type="button" role="tab" aria-selected="false" aria-controls="remindersPane" data-panel-tab="remindersPane" tabindex="-1">Recordatorios</button>
+          <button id="tabCoaches" type="button" role="tab" aria-selected="false" aria-controls="coachesPane" data-panel-tab="coachesPane" tabindex="-1">Entrenadores</button>
         </div>
         <button id="logout" class="secondary" type="button">Cerrar sesión</button>
       </div>
@@ -224,6 +225,22 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
       <ul id="membershipRequests"></ul>
     </details>
     </section>
+    <section id="coachesPane" role="tabpanel" aria-labelledby="tabCoaches" hidden>
+      <section class="surface" aria-labelledby="coachHeading">
+        <div class="section-heading"><h2 id="coachHeading">Entrenadores del club</h2><button id="showCoaches" class="secondary" type="button">Ver entrenadores actuales</button></div>
+        <p>Asigna este rol a una cuenta existente del club, aunque también sea socio, familiar o comprador. No concede permisos de administrador general.</p>
+        <form id="coachSearchForm" class="inline-fields">
+          <label>Nombre o correo de la cuenta<input name="query" type="search" maxlength="120" autocomplete="off" placeholder="Al menos dos caracteres" aria-controls="coachAccounts"></label>
+          <label>Mostrar<select name="filter"><option value="all">Todas las cuentas</option><option value="coaches">Solo entrenadores</option></select></label>
+          <button type="submit">Buscar cuentas</button>
+        </form>
+        <p class="results-note">Si no aparece, debe crear su cuenta y verificar el correo. No hace falta otra cuenta ni volver a inscribirse.</p>
+        <p id="coachStatus" role="status" aria-live="polite"></p><p id="coachCount"></p>
+        <ul id="coachAccounts"></ul>
+        <div class="pagination"><button id="coachPrevious" class="secondary" type="button" disabled>Anterior</button><button id="coachNext" class="secondary" type="button" disabled>Siguiente</button></div>
+        <div id="coachConfirmation" hidden><h3 id="coachConfirmTitle"></h3><p id="coachConfirmAccount"></p><p id="coachConfirmHelp"></p><div class="actions"><button id="coachCancel" class="secondary" type="button">Cancelar</button><button id="coachConfirm" type="button">Confirmar cambio</button></div></div>
+      </section>
+    </section>
     <section id="remindersPane" role="tabpanel" aria-labelledby="tabReminders" hidden>
     <details id="reminders" class="surface" open>
       <summary>Vista previa de recordatorios de cuotas</summary>
@@ -246,6 +263,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
 <script src="panel.js?v=166-160" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
+<link rel="stylesheet" href="entrenadores-admin.css?v=178"><script src="entrenadores-admin.js?v=178" defer></script>
 </html>
 
 

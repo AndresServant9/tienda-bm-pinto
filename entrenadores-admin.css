@@ -1,0 +1,10 @@
+#coachAccounts{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:.8rem}
+#coachAccounts li{background:#faf9f7;border:1px solid #e4e0da;border-radius:.75rem;padding:1rem}
+#coachAccounts p{margin:.4rem 0;overflow-wrap:anywhere}
+#coachAccounts button{margin-top:.5rem}
+#coachStatus:empty{display:none}
+#coachStatus[data-kind=error]{padding:.75rem;border:2px solid #a60832;border-radius:.6rem;background:#fff0f3;color:#8a0629}
+#coachConfirmation{padding:1rem;border:2px solid #bd9400;background:#fff8df;border-radius:.75rem;margin-top:1rem}
+#coachConfirmation h3{margin-top:0}
+#coachConfirmAccount{font-weight:750;overflow-wrap:anywhere}
+@media(max-width:600px){#coachSearchForm{align-items:stretch}#coachSearchForm button{flex:1 1 100%}#coachConfirmation .actions button{flex:1}}
