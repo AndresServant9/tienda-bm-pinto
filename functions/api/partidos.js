@@ -9,5 +9,5 @@ export async function onRequest({request,waitUntil}){
  const key=new Request(url.origin+'/api/partidos?equipo='+team+'&version=2'),cache=globalThis.caches?.default;
  if(cache){const saved=await cache.match(key);if(saved)return output(saved);}
  try{const response=calendarResponse(await fetchTeamCalendar(team));if(cache)waitUntil(cache.put(key,response.clone()));return output(response);}
- catch(error){console.error('Federation calendar unavailable',error);return calendarResponse({error:'No se pudo consultar la Federación. Abre el calendario oficial.',upstream_status:error.upstream_status||null,reason:String(error.message||error.name).slice(0,160)},503);}
+ catch(error){console.error('Federation calendar unavailable',error);return calendarResponse({error:'No se pudo consultar la Federación. Abre el calendario oficial.',upstream_status:error.upstream_status||null},503);}
 }
