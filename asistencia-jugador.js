@@ -8,12 +8,12 @@
  const monthLabel=value=>new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'}).format(date(value+'-01'));
  const clean=value=>String(value).replace(/\s+/g,' ').trim();
  const kindLabel=kind=>kind==='match'?'Partido':'Entrenamiento',sessionId=s=>s.id||s.date+':'+(s.kind||'training');
- let context=null,revision=0,returnPoint=null,report=null;
+ let context=null,revision=0,returnPoint=null,report=null,teamsRevision=0;
  function monthsBetween(from,to){const months=[];let current=from.slice(0,7);while(current<=to.slice(0,7)&&months.length<12){months.push(current);const next=date(current+'-01');next.setUTCMonth(next.getUTCMonth()+1);current=iso(next).slice(0,7);}return months;}
  function copyReset(){report=null;$('playerAttendanceCopy').disabled=true;$('playerAttendanceCopyStatus').textContent='';$('playerAttendanceFallback').hidden=true;$('playerAttendanceCopyText').value='';}
  function status(text,error=false){$('playerAttendanceStatus').textContent=text;$('playerAttendanceStatus').dataset.error=String(error);}
  function clearContent(){copyReset();$('playerAttendanceStats').replaceChildren();$('playerAttendanceCalendars').replaceChildren();$('playerAttendanceDayNote').textContent='';}
- function restore(){revision++;context=null;clearContent();document.body.style.overflow=returnPoint?.overflow||'';const point=returnPoint;returnPoint=null;if(point?.opener?.isConnected){point.opener.focus({preventScroll:true});$('attendanceHistory').scrollLeft=point.left;window.scrollTo(point.x,point.y);}}
+ function restore(){revision++;context=null;clearContent();document.body.style.overflow=returnPoint?.overflow||'';const point=returnPoint;returnPoint=null;if(point?.opener?.isConnected){point.opener.focus({preventScroll:true});$('attendanceHistory').scrollLeft=point.left;window.scrollTo(point.x,point.y);if($('coachTeamDialog')&&point.teamScroll!=null)$('coachTeamDialog').scrollTop=point.teamScroll;}}
  dialog.addEventListener('close',restore);
  $('playerAttendanceClose').onclick=()=>dialog.close();
  window.addEventListener('coach:clear',()=>{revision++;if(returnPoint)document.body.style.overflow=returnPoint.overflow;returnPoint=null;context=null;clearContent();if(dialog.open)dialog.close();});
@@ -56,13 +56,19 @@
   }catch(error){if(token!==revision)return;if(error.status===401||error.status===403||error.code==='42501'){window.dispatchEvent(new Event('coach:access-denied'));return;}status('No se pudo consultar la asistencia. Vuelve a intentarlo.',true);}
   finally{if(token===revision)$('playerAttendanceApply').disabled=false;}
  }
+ async function loadTeams(){
+  const active=context,token=++teamsRevision;const select=$('playerAttendanceTeamSelect');select.replaceChildren();const original=make('option',active.team.name);original.value=active.team.key;select.append(original);$('playerAttendanceTeamField').hidden=true;$('playerAttendanceTeamsStatus').textContent='Consultando sus equipos…';
+  try{const teams=await window.ClubAuth.authorized('/rest/v1/rpc/bm_pinto_coach_player_teams_183',{p_player_key:active.player.key});if(context!==active||token!==teamsRevision)return;if(!Array.isArray(teams))throw Error('Datos inválidos');const unique=new Map([[active.team.key,{key:active.team.key,name:active.team.name,player_key:active.player.key}],...teams.map(t=>[t.key,t])]);select.replaceChildren();for(const t of unique.values()){const option=make('option',t.name);option.value=t.key;option.dataset.playerKey=t.player_key;select.append(option);}select.value=active.team.key;$('playerAttendanceTeamField').hidden=unique.size<2;$('playerAttendanceTeamsStatus').textContent=unique.size>1?'Pertenece a varios equipos. Las sesiones y los porcentajes se consultan por separado.':'';}
+  catch(error){if(context!==active||token!==teamsRevision)return;if(error.status===401||error.status===403||error.code==='42501'){window.dispatchEvent(new Event('coach:access-denied'));return;}$('playerAttendanceTeamsStatus').textContent='No se pudieron consultar sus otros equipos. Puedes volver a abrir este calendario para reintentar.';}
+ }
+ $('playerAttendanceTeamSelect').onchange=()=>{if(!context)return;const option=$('playerAttendanceTeamSelect').selectedOptions[0];context={...context,team:{key:option.value,name:option.textContent},player:{...context.player,key:option.dataset.playerKey||context.player.key}};$('playerAttendanceTeam').textContent=context.team.name+' · '+context.season+'/'+(context.season+1);query();};
  window.addEventListener('coach:player-attendance',event=>{
   const detail=event.detail;if(!detail?.player?.key||!detail.team?.key||!Number.isInteger(detail.season))return;
-  if(dialog.open)return;revision++;context=detail;returnPoint={opener:detail.opener,x:window.scrollX,y:window.scrollY,left:$('attendanceHistory').scrollLeft,overflow:document.body.style.overflow};
+  if(dialog.open)return;revision++;context=detail;returnPoint={opener:detail.opener,x:window.scrollX,y:window.scrollY,left:$('attendanceHistory').scrollLeft,overflow:document.body.style.overflow,teamScroll:$('coachTeamDialog')?.scrollTop};
   $('playerAttendanceTitle').textContent=detail.player.name;$('playerAttendanceTeam').textContent=detail.team.name+' · '+detail.season+'/'+(detail.season+1);
   for(const id of ['playerAttendanceFrom','playerAttendanceTo']){$(id).min=detail.season+'-07-01';$(id).max=(detail.season+1)+'-06-30';}
   $('playerAttendanceFrom').value=detail.from;$('playerAttendanceTo').value=detail.to;$('playerAttendanceKind').value=detail.kind||'all';$('playerAttendanceApply').disabled=false;
-  clearContent();dialog.showModal();document.body.style.overflow='hidden';render(detail.sessions,detail.from,detail.to);dialog.scrollTop=0;
+  clearContent();dialog.showModal();document.body.style.overflow='hidden';render(detail.sessions,detail.from,detail.to);dialog.scrollTop=0;loadTeams();
  });
  $('playerAttendanceApply').onclick=query;
  $('playerAttendanceKind').onchange=query;
