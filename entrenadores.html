@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área de entrenadores · Balonmano Pinto</title>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="entrenadores.css?v=184"><link rel="stylesheet" href="asistencia.css?v=184">
-<script src="club-auth.js?v=114" defer></script><script src="club-shell.js?v=179" defer></script><script src="asistencia-jugador.js?v=184" defer></script><script src="asistencia.js?v=184" defer></script><script src="plantillas-entrenadores.js?v=184" defer></script><script src="entrenadores.js?v=184" defer></script></head><body>
+<script src="club-auth.js?v=114" defer></script><script src="club-shell.js?v=179" defer></script><script src="asistencia-jugador.js?v=184" defer></script><script src="asistencia.js?v=184" defer></script><script src="plantillas-entrenadores.js?v=185" defer></script><script src="partidos-gestion.js?v=186b" defer></script><script src="partidos-equipo.js?v=186" defer></script><script src="entrenadores.js?v=185" defer></script><link rel="stylesheet" href="partidos-equipo.css?v=186"></head><body>
 <main class="coaches-page"><header class="club-header"><img src="escudo.png" alt="Escudo del club"><div><p>Club Balonmano Pinto</p><h1>Área de entrenadores</h1></div></header>
 <p id="coachAccess" role="status">Comprobando acceso…</p><button id="coachLogin" type="button" hidden>Iniciar sesión</button>
 <div id="coachContent" hidden>
@@ -11,7 +11,7 @@
 </section>
 </div></main>
 <dialog id="coachTeamDialog" class="coach-team-dialog" aria-labelledby="coachTeamTitle">
-<div class="coach-team-dialog-inner"><header class="coach-team-window-header"><button id="coachTeamBack" autofocus class="secondary" type="button">← Volver a mis equipos</button><h2 id="coachTeamTitle"></h2><nav class="coach-team-window-tabs" aria-label="Secciones del equipo"><button id="coachTeamRosterTab" class="secondary" type="button">Plantilla</button><button id="coachTeamAttendanceTab" class="secondary" type="button">Asistencia e historial</button></nav></header>
+<div class="coach-team-dialog-inner"><header class="coach-team-window-header"><button id="coachTeamBack" autofocus class="secondary" type="button">← Volver a mis equipos</button><h2 id="coachTeamTitle"></h2><nav class="coach-team-window-tabs" aria-label="Secciones del equipo"><button id="coachTeamRosterTab" class="secondary" type="button">Plantilla</button><button id="coachTeamAttendanceTab" class="secondary" type="button">Asistencia e historial</button><button id="coachTeamMatchesTab" class="secondary" type="button">Partidos</button></nav></header>
 <section id="coachRosterSection" class="coach-surface" hidden tabindex="-1"><h2 id="coachRosterTitle"></h2><p id="coachRosterStatus" role="status"></p>
 <p class="coach-help">Esta vista muestra nombre y dorsal. Las fichas familiares, los pagos y los justificantes conservan sus propios permisos.</p>
 <div class="coach-table"><table><thead><tr><th scope="col">Jugador/a</th><th scope="col">Dorsal</th></tr></thead><tbody id="coachRoster"></tbody></table></div>
@@ -46,7 +46,7 @@
 <p id="attendanceHistoryStatus" role="status"></p><div id="attendanceHistory" class="attendance-history" tabindex="0" role="region" aria-label="Historial de asistencia por sesiones"></div><p id="attendanceHistoryNote" role="status"></p>
 <details id="attendanceCancelledSessions" hidden><summary id="attendanceCancelledTitle">Sesiones canceladas</summary><div id="attendanceCancelledList"></div></details>
 </div>
-</section><details id="coachMembersSection" class="coach-surface" hidden><summary><strong>Gestionar jugadores habituales</strong></summary><h2 id="coachMembersTitle"></h2>
+</section><section id="coachMatchesSection" class="coach-surface" hidden></section><details id="coachMembersSection" class="coach-surface" hidden><summary><strong>Gestionar jugadores habituales</strong></summary><h2 id="coachMembersTitle"></h2>
 <p class="coach-help">Añade jugadores de otras plantillas para que se queden en este equipo durante la temporada. Conservan su equipo de origen, ficha y dorsal. Aparecen en todas las nuevas sesiones desde su incorporación. En las ya guardadas puedes incluirlos y revisar su asistencia expresamente. Sus estadísticas se guardan por separado en cada equipo.</p>
 <div class="attendance-controls"><label>Nombre del jugador<input id="coachMemberQuery" type="search" minlength="2" maxlength="100" placeholder="Al menos dos letras"></label><label>Se incorpora desde<input id="coachMemberStart" type="date" required></label><button id="coachMemberSearch" type="button">Buscar jugador</button></div>
 <p id="coachMemberStatus" role="status"></p><div id="coachMemberResults"></div><h3>Jugadores añadidos a este equipo</h3><div id="coachMemberCurrent"></div><button id="coachMemberBack" class="secondary" type="button" hidden>Volver a la asistencia</button></details></div></dialog>

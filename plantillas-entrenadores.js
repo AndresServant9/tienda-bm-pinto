@@ -25,7 +25,7 @@
   finally{if(token===epoch){busy=false;$('coachMemberSearch').disabled=false;await current();}}
  }
  window.addEventListener('coach:clear',clear);window.addEventListener('coach:season',event=>{season=Number(String(event.detail).split('/')[0]);$('coachMemberStart').min=season+'-07-01';$('coachMemberStart').max=(season+1)+'-06-30';});
- window.addEventListener('coach:select-team',event=>{if(event.defaultPrevented)return;clear();team=event.detail.team;$('coachMemberBack').hidden=event.detail.mode!=='attendance';$('coachMembersTitle').textContent=team.name;$('coachMembersSection').hidden=false;$('coachMemberQuery').value='';$('coachMemberStart').value=[season+'-07-01',today(),(season+1)+'-06-30'].sort()[1];current();});
+ window.addEventListener('coach:select-team',event=>{if(event.defaultPrevented)return;clear();if(event.detail.mode==='matches')return;team=event.detail.team;$('coachMemberBack').hidden=event.detail.mode!=='attendance';$('coachMembersTitle').textContent=team.name;$('coachMembersSection').hidden=false;$('coachMemberQuery').value='';$('coachMemberStart').value=[season+'-07-01',today(),(season+1)+'-06-30'].sort()[1];current();});
  $('attendanceManageTeam').onclick=()=>{if(!team)return;$('coachMembersSection').open=true;$('coachMembersSection').scrollIntoView({block:'start',behavior:'smooth'});$('coachMemberQuery').focus({preventScroll:true});};
  $('coachMemberBack').onclick=()=>{$('attendanceSection').scrollIntoView({block:'start',behavior:'smooth'});$('attendanceSection').focus({preventScroll:true});};
  $('coachMemberSearch').onclick=search;$('coachMemberQuery').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();search();}};
