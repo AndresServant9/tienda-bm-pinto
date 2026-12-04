@@ -1,0 +1,69 @@
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id),dialog=$('playerAttendanceDialog');if(!dialog)return;
+ const make=(tag,text='')=>{const node=document.createElement(tag);node.textContent=text;return node;};
+ const iso=date=>date.toISOString().slice(0,10),date=value=>new Date(value+'T12:00:00Z');
+ const label=value=>new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(date(value));
+ const fullLabel=value=>new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'}).format(date(value));
+ const monthLabel=value=>new Intl.DateTimeFormat('es-ES',{month:'long',year:'numeric',timeZone:'UTC'}).format(date(value+'-01'));
+ const clean=value=>String(value).replace(/\s+/g,' ').trim();
+ let context=null,revision=0,returnPoint=null,report=null;
+ function monthsBetween(from,to){const months=[];let current=from.slice(0,7);while(current<=to.slice(0,7)&&months.length<12){months.push(current);const next=date(current+'-01');next.setUTCMonth(next.getUTCMonth()+1);current=iso(next).slice(0,7);}return months;}
+ function copyReset(){report=null;$('playerAttendanceCopy').disabled=true;$('playerAttendanceCopyStatus').textContent='';$('playerAttendanceFallback').hidden=true;$('playerAttendanceCopyText').value='';}
+ function status(text,error=false){$('playerAttendanceStatus').textContent=text;$('playerAttendanceStatus').dataset.error=String(error);}
+ function clearContent(){copyReset();$('playerAttendanceStats').replaceChildren();$('playerAttendanceCalendars').replaceChildren();$('playerAttendanceDayNote').textContent='';}
+ function restore(){revision++;context=null;clearContent();document.body.style.overflow=returnPoint?.overflow||'';const point=returnPoint;returnPoint=null;if(point?.opener?.isConnected){point.opener.focus({preventScroll:true});$('attendanceHistory').scrollLeft=point.left;window.scrollTo(point.x,point.y);}}
+ dialog.addEventListener('close',restore);
+ $('playerAttendanceClose').onclick=()=>dialog.close();
+ window.addEventListener('coach:clear',()=>{revision++;if(returnPoint)document.body.style.overflow=returnPoint.overflow;returnPoint=null;context=null;clearContent();if(dialog.open)dialog.close();});
+ function render(sessions,from,to){
+  clearContent();const all=new Map();
+  for(const session of sessions){if(session.date>=from&&session.date<=to){if(!Array.isArray(session.players))throw Error('Datos inválidos');all.set(session.date,session);}}
+  const entries=[...all.values()].sort((a,b)=>a.date.localeCompare(b.date)).flatMap(session=>{const player=session.players.find(p=>p.key===context.player.key);return player?[{date:session.date,present:player.present===true,note:player.note||''}]:[];});
+  const present=entries.filter(e=>e.present).length,total=entries.length,absent=total-present,byDate=new Map(entries.map(e=>[e.date,e]));
+  $('playerAttendancePeriod').textContent='Del '+label(from)+' al '+label(to);
+  for(const [title,value]of [['Sesiones',total],['Asistencias',present],['Faltas',absent],['Asistencia',total?Math.round(present*100/total)+' %':'—']]){const card=make('div');card.append(make('strong',String(value)),make('span',title));$('playerAttendanceStats').append(card);}
+  for(const month of monthsBetween(from,to)){
+   const card=make('section');card.className='player-attendance-month';card.append(make('h3',monthLabel(month)));
+   const grid=make('div');grid.className='player-attendance-grid';grid.setAttribute('aria-label','Sesiones de '+monthLabel(month));
+   for(const name of ['L','M','X','J','V','S','D']){const header=make('span',name);header.className='player-attendance-weekday';header.setAttribute('aria-hidden','true');grid.append(header);}
+   const start=date(month+'-01'),offset=(start.getUTCDay()+6)%7,end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0,12)).getUTCDate();
+   for(let i=0;i<offset;i++){const blank=make('span');blank.setAttribute('aria-hidden','true');grid.append(blank);}
+   for(let number=1;number<=end;number++){
+    const value=month+'-'+String(number).padStart(2,'0'),entry=byDate.get(value),inside=value>=from&&value<=to;
+    const state=!inside?'outside':entry?(entry.present?'present':'absent'):all.has(value)?'unlisted':'none';
+    const description=state==='present'?'Asistió':state==='absent'?'Faltó':state==='unlisted'?'No figuraba en la lista':state==='outside'?'Fuera del periodo':'Sin sesión registrada';
+    const cell=make(entry&&inside?'button':'span');cell.className='player-attendance-day';cell.dataset.state=state;cell.dataset.date=value;cell.setAttribute('aria-label',fullLabel(value)+': '+description);cell.title=fullLabel(value)+': '+description;
+    cell.append(make('span',String(number)));const symbol=make('small',state==='present'?'✓':state==='absent'?'×':state==='unlisted'?'—':'');symbol.setAttribute('aria-hidden','true');cell.append(symbol);
+    if(entry&&inside){cell.type='button';cell.onclick=()=>{$('playerAttendanceDayNote').textContent=fullLabel(value)+' · '+description+(entry.note?' · '+entry.note:'');};}
+    grid.append(cell);
+   }
+   card.append(grid);$('playerAttendanceCalendars').append(card);
+  }
+  report=['Asistencia · '+clean(context.team.name),'Del '+label(from)+' al '+label(to),'',`${clean(context.player.name)} ${present}/${total}`,'Asistencia: '+(total?Math.round(present*100/total)+' %':'sin sesiones registradas'),'',...entries.map(e=>fullLabel(e.date)+' · '+(e.present?'Asistió':'Faltó'))].join('\n');
+  $('playerAttendanceCopy').disabled=!total;status(total?'Pulsa una sesión para consultar su detalle.':'No hay sesiones registradas para este jugador en el periodo elegido.');
+ }
+ async function query(){
+  if(!context)return;const from=$('playerAttendanceFrom').value,to=$('playerAttendanceTo').value,token=++revision;clearContent();
+  if(!from||!to||from>to||from<context.season+'-07-01'||to>(context.season+1)+'-06-30'){status('Elige dos fechas válidas de esta temporada, en orden.',true);$('playerAttendanceApply').disabled=false;return;}
+  status('Consultando asistencia…');$('playerAttendanceApply').disabled=true;
+  try{
+   const months=monthsBetween(from,to),responses=[],team=context.team.key;
+   for(let i=0;i<months.length;i+=3){const batch=await Promise.all(months.slice(i,i+3).map(month=>window.ClubAuth.authorized('/rest/v1/rpc/bm_pinto_coach_attendance_history',{p_team_key:team,p_month:month+'-01'})));if(token!==revision||!context)return;responses.push(...batch);}
+   if(responses.some(r=>!Array.isArray(r?.sessions)))throw Error('Datos inválidos');render(responses.flatMap(r=>r.sessions),from,to);
+  }catch(error){if(token!==revision)return;if(error.status===401||error.status===403||error.code==='42501'){window.dispatchEvent(new Event('coach:access-denied'));return;}status('No se pudo consultar la asistencia. Vuelve a intentarlo.',true);}
+  finally{if(token===revision)$('playerAttendanceApply').disabled=false;}
+ }
+ window.addEventListener('coach:player-attendance',event=>{
+  const detail=event.detail;if(!detail?.player?.key||!detail.team?.key||!Number.isInteger(detail.season))return;
+  if(dialog.open)return;revision++;context=detail;returnPoint={opener:detail.opener,x:window.scrollX,y:window.scrollY,left:$('attendanceHistory').scrollLeft,overflow:document.body.style.overflow};
+  $('playerAttendanceTitle').textContent=detail.player.name;$('playerAttendanceTeam').textContent=detail.team.name+' · '+detail.season+'/'+(detail.season+1);
+  for(const id of ['playerAttendanceFrom','playerAttendanceTo']){$(id).min=detail.season+'-07-01';$(id).max=(detail.season+1)+'-06-30';}
+  $('playerAttendanceFrom').value=detail.from;$('playerAttendanceTo').value=detail.to;$('playerAttendanceApply').disabled=false;
+  clearContent();dialog.showModal();document.body.style.overflow='hidden';render(detail.sessions,detail.from,detail.to);dialog.scrollTop=0;
+ });
+ $('playerAttendanceApply').onclick=query;
+ $('playerAttendanceSeason').onclick=()=>{if(!context)return;$('playerAttendanceFrom').value=context.season+'-07-01';$('playerAttendanceTo').value=(context.season+1)+'-06-30';query();};
+ for(const id of ['playerAttendanceFrom','playerAttendanceTo'])$(id).oninput=()=>{revision++;copyReset();$('playerAttendanceApply').disabled=false;status('Pulsa Consultar para aplicar las fechas.');};
+ $('playerAttendanceCopy').onclick=async()=>{if(!report)return;const value=report,token=revision;try{await navigator.clipboard.writeText(value);if(token===revision)$('playerAttendanceCopyStatus').textContent='Detalle copiado. Ya puedes pegarlo en WhatsApp.';}catch{if(token!==revision)return;$('playerAttendanceCopyStatus').textContent='Selecciona y copia el detalle de abajo.';$('playerAttendanceCopyText').value=value;$('playerAttendanceFallback').hidden=false;$('playerAttendanceCopyText').focus();$('playerAttendanceCopyText').select();}};
+})();
