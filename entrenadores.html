@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Área de entrenadores · Balonmano Pinto</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="entrenadores.css?v=181"><link rel="stylesheet" href="asistencia.css?v=181">
-<script src="club-auth.js?v=114" defer></script><script src="club-shell.js?v=179" defer></script><script src="asistencia-jugador.js?v=181" defer></script><script src="asistencia.js?v=181" defer></script><script src="entrenadores.js?v=181" defer></script></head><body>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="entrenadores.css?v=181"><link rel="stylesheet" href="asistencia.css?v=182">
+<script src="club-auth.js?v=114" defer></script><script src="club-shell.js?v=179" defer></script><script src="asistencia-jugador.js?v=182" defer></script><script src="asistencia.js?v=182" defer></script><script src="plantillas-entrenadores.js?v=182" defer></script><script src="entrenadores.js?v=182" defer></script></head><body>
 <main class="coaches-page"><header class="club-header"><img src="escudo.png" alt="Escudo del club"><div><p>Club Balonmano Pinto</p><h1>Área de entrenadores</h1></div></header>
 <p id="coachAccess" role="status">Comprobando acceso…</p><button id="coachLogin" type="button" hidden>Iniciar sesión</button>
 <div id="coachContent" hidden>
@@ -14,36 +14,46 @@
 <div class="coach-table"><table><thead><tr><th scope="col">Jugador/a</th><th scope="col">Dorsal</th></tr></thead><tbody id="coachRoster"></tbody></table></div>
 <nav class="coach-pagination" aria-label="Páginas de la plantilla"><button id="coachRosterPrevious" class="secondary" type="button" disabled>Anterior</button><span id="coachRosterCount"></span><button id="coachRosterNext" class="secondary" type="button" disabled>Siguiente</button></nav>
 </section>
+<details id="coachMembersSection" class="coach-surface" hidden><summary><strong>Gestionar jugadores habituales</strong></summary><h2 id="coachMembersTitle"></h2>
+<p class="coach-help">Añade jugadores de otras plantillas para que se queden en este equipo durante la temporada. Conservan su equipo de origen, ficha y dorsal. Las listas de sesiones ya guardadas se mantienen tal como estaban.</p>
+<div class="attendance-controls"><label>Nombre del jugador<input id="coachMemberQuery" type="search" minlength="2" maxlength="100" placeholder="Al menos dos letras"></label><label>Se incorpora desde<input id="coachMemberStart" type="date" required></label><button id="coachMemberSearch" type="button">Buscar jugador</button></div>
+<p id="coachMemberStatus" role="status"></p><div id="coachMemberResults"></div><h3>Jugadores añadidos a este equipo</h3><div id="coachMemberCurrent"></div><button id="coachMemberBack" class="secondary" type="button" hidden>Volver a la asistencia</button></details>
 <section id="attendanceSection" class="coach-surface" hidden tabindex="-1" aria-labelledby="attendanceTitle">
-<p class="attendance-eyebrow">CONTROL DE ASISTENCIA</p><h2 id="attendanceTitle"></h2>
+<p class="attendance-eyebrow">CONTROL DE ASISTENCIA</p><div class="coach-heading"><h2 id="attendanceTitle"></h2><button id="attendanceManageTeam" class="secondary" type="button">Añadir jugador habitual</button></div>
 <div class="attendance-tabs" role="group" aria-label="Vistas de asistencia"><button id="attendanceDayTab" type="button" aria-pressed="true">Pasar asistencia</button><button id="attendanceHistoryTab" class="secondary" type="button" aria-pressed="false">Historial</button></div>
 <div id="attendanceDayView">
-<div class="attendance-controls"><div class="attendance-date-field"><label for="attendanceDate">Fecha del entrenamiento</label><div class="attendance-date-nav"><button id="attendanceDayPrevious" class="secondary" type="button" aria-label="Día anterior">←</button><input id="attendanceDate" type="date" required><button id="attendanceDayNext" class="secondary" type="button" aria-label="Día siguiente">→</button></div></div><button id="attendanceLoad" class="secondary" type="button">Consultar día</button></div>
+<div class="attendance-controls"><div class="attendance-date-field"><label for="attendanceDate">Fecha de la sesión</label><div class="attendance-date-nav"><button id="attendanceDayPrevious" class="secondary" type="button" aria-label="Día anterior">←</button><input id="attendanceDate" type="date" required><button id="attendanceDayNext" class="secondary" type="button" aria-label="Día siguiente">→</button></div></div><label>Sesión<select id="attendanceKind"><option value="training">Entrenamiento</option><option value="match">Partido</option></select></label><button id="attendanceLoad" class="secondary" type="button">Consultar sesión</button></div>
 <p id="attendanceLegend" class="coach-help">Blanco: ausente · Rojo: presente. Toca el nombre para cambiarlo.</p>
-<p class="coach-help">Guarda solo los días en que haya entrenamiento o partido. Cada día guardado cuenta como una sesión.</p>
+<p class="coach-help">Guarda solo las sesiones que se hayan celebrado. Puedes registrar un entrenamiento y un partido en la misma fecha; cada uno contará por separado.</p>
+<p id="attendanceCancelled" class="attendance-cancelled" hidden></p>
 <div class="attendance-actions"><button id="attendanceAllPresent" class="secondary" type="button">Todos presentes</button><button id="attendanceAllAbsent" class="secondary" type="button">Todos ausentes</button></div>
 <p id="attendanceSaved" class="coach-help"></p><p id="attendanceStatus" role="status" aria-live="polite"></p>
 <div id="attendancePlayers" class="attendance-players"></div>
 <div class="attendance-savebar"><strong id="attendanceCount"></strong><button id="attendanceSave" type="button" disabled>Guardar asistencia</button></div>
+<details id="attendanceCancelControls" hidden><summary>Cancelar esta sesión guardada</summary><p class="coach-help">Se conservará el registro y quién lo canceló. Dejará de contar en los porcentajes y podrás recuperarlo.</p><label>Motivo<input id="attendanceCancelReason" type="text" maxlength="300" placeholder="Por ejemplo: sesión guardada por error"></label><button id="attendanceCancel" class="secondary" type="button">Cancelar sesión</button></details><button id="attendanceRestore" class="secondary" type="button" hidden>Recuperar sesión cancelada</button>
 </div>
 <div id="attendanceHistoryView" hidden>
+<label class="attendance-kind-filter">Mostrar sesiones<select id="attendanceHistoryKind"><option value="all">Entrenamientos y partidos</option><option value="training">Solo entrenamientos</option><option value="match">Solo partidos</option></select></label>
 <div class="attendance-tabs" role="group" aria-label="Periodo del historial"><button id="attendanceWeekMode" type="button" aria-pressed="true">Semana</button><button id="attendanceMonthMode" class="secondary" type="button" aria-pressed="false">Mes</button></div>
 <div id="attendanceWeekControls" class="attendance-controls"><label>Día de la semana<input id="attendanceWeekDate" type="date" required></label><button id="attendanceWeekPrevious" class="secondary" type="button" aria-label="Semana anterior">← Anterior</button><button id="attendanceWeekNext" class="secondary" type="button" aria-label="Semana siguiente">Siguiente →</button></div>
 <div id="attendanceMonthControls" class="attendance-controls" hidden><label>Mes<input id="attendanceMonth" type="month" required></label></div>
 <p id="attendanceHistoryRange" class="attendance-range" aria-live="polite"></p><div class="attendance-actions"><button id="attendanceHistoryLoad" class="secondary" type="button">Consultar historial</button><button id="attendanceCopy" type="button" disabled>Copiar asistencia para WhatsApp</button></div>
 <p class="coach-help">El resumen cuenta las sesiones guardadas del periodo visible, incluidos los partidos. No cuenta días sin registro ni sesiones en las que el jugador aún no figuraba en la lista.</p>
 <p id="attendanceCopyStatus" role="status" aria-live="polite"></p><label id="attendanceCopyFallback" class="attendance-copy-fallback" hidden>Copia este resumen<textarea id="attendanceCopyText" readonly rows="8" aria-label="Resumen de asistencia para copiar"></textarea></label>
+<div id="attendanceTeamStats" class="player-attendance-stats"></div><details id="attendanceEvolutionSection" hidden><summary>Evolución semanal del equipo</summary><div id="attendanceEvolution"></div></details>
 <p class="coach-help">Cada columna es un día guardado. Sí, en rojo: asistió. No, en blanco: ausente. Pulsa una fecha para revisar ese día o el nombre del jugador para abrir su calendario, estadísticas y detalle para copiar.</p>
 <p id="attendanceHistoryStatus" role="status"></p><div id="attendanceHistory" class="attendance-history" tabindex="0" role="region" aria-label="Historial de asistencia por días"></div><p id="attendanceHistoryNote" role="status"></p>
+<details id="attendanceCancelledSessions" hidden><summary id="attendanceCancelledTitle">Sesiones canceladas</summary><div id="attendanceCancelledList"></div></details>
 </div>
 </section></div></main>
 <dialog id="playerAttendanceDialog" class="player-attendance-dialog" aria-labelledby="playerAttendanceTitle">
 <header class="player-attendance-header"><div><p class="attendance-eyebrow">ASISTENCIA INDIVIDUAL</p><h2 id="playerAttendanceTitle"></h2><p id="playerAttendanceTeam" class="coach-help"></p></div><button id="playerAttendanceClose" class="secondary" type="button">← Volver al historial</button></header>
 <div class="player-attendance-body">
 <div class="attendance-controls player-attendance-controls"><label>Desde<input id="playerAttendanceFrom" type="date" required></label><label>Hasta<input id="playerAttendanceTo" type="date" required></label><button id="playerAttendanceApply" type="button">Consultar</button><button id="playerAttendanceSeason" class="secondary" type="button">Temporada completa</button></div>
+<label class="attendance-kind-filter">Tipo de sesión<select id="playerAttendanceKind"><option value="all">Entrenamientos y partidos</option><option value="training">Solo entrenamientos</option><option value="match">Solo partidos</option></select></label>
 <p id="playerAttendancePeriod" class="attendance-range"></p><p id="playerAttendanceStatus" role="status" aria-live="polite"></p>
 <div id="playerAttendanceStats" class="player-attendance-stats"></div>
-<div class="player-attendance-legend" aria-label="Leyenda del calendario"><span><i data-state="present"></i>Asistió</span><span><i data-state="absent"></i>Faltó</span><span><i data-state="none"></i>Sin sesión registrada</span><span><i data-state="unlisted"></i>No figuraba en la lista</span></div>
+<div class="player-attendance-legend" aria-label="Leyenda del calendario"><span><i data-state="present"></i>Asistió a todas</span><span><i data-state="absent"></i>Faltó a todas</span><span><i data-state="mixed"></i>Asistió a parte de las sesiones</span><span><i data-state="none"></i>Sin sesión registrada</span><span><i data-state="unlisted"></i>No figuraba en la lista</span></div>
 <div id="playerAttendanceCalendars" class="player-attendance-calendars"></div><p id="playerAttendanceDayNote" role="status"></p>
 <p class="coach-help">Se cuentan únicamente las sesiones guardadas en las que este jugador figuraba en la lista. Un día sin registro no se cuenta como falta.</p>
 <button id="playerAttendanceCopy" type="button" disabled>Copiar detalle para WhatsApp</button><p id="playerAttendanceCopyStatus" role="status"></p>

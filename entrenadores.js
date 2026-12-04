@@ -29,7 +29,7 @@
  }
  async function loadTeams(){
   const version=generation;get('coachRefresh').disabled=true;get('coachTeamStatus').textContent='Consultando equipos…';
-  try{const data=await rpc('bm_pinto_coach_teams');if(version!==generation)return;if(!Array.isArray(data?.teams))throw Error('Respuesta inválida');teams=data.teams;get('coachSeason').textContent='Temporada '+data.season;window.dispatchEvent(new CustomEvent('coach:season',{detail:data.season}));renderTeams();}
+  try{const data=await rpc('bm_pinto_coach_teams_182');if(version!==generation)return;if(!Array.isArray(data?.teams))throw Error('Respuesta inválida');teams=data.teams;get('coachSeason').textContent='Temporada '+data.season;window.dispatchEvent(new CustomEvent('coach:season',{detail:data.season}));renderTeams();}
   catch(error){if(version===generation&&!denied(error)){get('coachTeams').replaceChildren();get('coachTeamStatus').textContent='No se pudieron consultar los equipos. Pulsa Actualizar para reintentarlo.';}}
   finally{if(version===generation)get('coachRefresh').disabled=false;}
  }
@@ -37,8 +37,8 @@
  async function loadRoster(focus=false){
   if(!allowed||!selected)return;const version=generation,revision=++rosterRevision,key=selected.key;rosterBusy=true;pager();get('coachRosterSection').hidden=false;get('coachRosterTitle').textContent=selected.name;get('coachRoster').replaceChildren();get('coachRosterCount').textContent='';get('coachRosterStatus').textContent='Consultando plantilla…';
   if(focus){get('coachRosterSection').scrollIntoView({block:'start',behavior:'smooth'});get('coachRosterSection').focus({preventScroll:true});}
-  try{const data=await rpc('bm_pinto_coach_roster',{p_team_key:key,p_offset:offset,p_limit:pageSize});if(version!==generation||revision!==rosterRevision)return;if(!Array.isArray(data?.players)||!Number.isInteger(data.total))throw Error('Respuesta inválida');total=data.total;
-   for(const p of data.players){const row=document.createElement('tr');row.append(node('td',p.name),node('td',p.dorsal_status==='assigned'?String(p.dorsal):p.dorsal_status==='review'?'Por revisar':'Pendiente de asignar'));get('coachRoster').append(row);}
+  try{const data=await rpc('bm_pinto_coach_roster_182',{p_team_key:key,p_offset:offset,p_limit:pageSize});if(version!==generation||revision!==rosterRevision)return;if(!Array.isArray(data?.players)||!Number.isInteger(data.total))throw Error('Respuesta inválida');total=data.total;
+   for(const p of data.players){const row=document.createElement('tr'),name=node('td',p.name);if(p.extra)name.append(node('small',' · Habitual de '+p.origin_team));row.append(name,node('td',p.dorsal_status==='assigned'?String(p.dorsal):p.dorsal_status==='review'?'Por revisar':'Pendiente de asignar'));get('coachRoster').append(row);}
    get('coachRosterStatus').textContent=data.players.length?'':'No hay jugadores en esta plantilla.';get('coachRosterCount').textContent=total?`${offset+1}–${Math.min(offset+pageSize,total)} de ${total}`:'0 jugadores';
   }catch(error){if(version===generation&&revision===rosterRevision&&!denied(error)){total=0;get('coachRosterStatus').textContent='No se pudo consultar la plantilla. Vuelve a seleccionar el equipo.';}}
   finally{if(version===generation&&revision===rosterRevision){rosterBusy=false;pager();}}
@@ -56,5 +56,6 @@
  get('coachRosterPrevious').onclick=()=>{if(rosterBusy)return;offset=Math.max(0,offset-pageSize);loadRoster();};get('coachRosterNext').onclick=()=>{if(rosterBusy)return;offset+=pageSize;loadRoster();};
  auth.subscribe(checkAccess);auth.getSession().then(checkAccess).catch(()=>accessMessage('No se pudo comprobar la sesión.',true));
  window.addEventListener('coach:access-denied',()=>denied({status:403}));
+ window.addEventListener('coach:roster-changed',()=>{if(!allowed)return;loadTeams();if(selected&&!get('coachRosterSection').hidden)loadRoster();});
  document.addEventListener('visibilitychange',async()=>{if(document.visibilityState!=='visible')return;if(!allowed)return checkAccess(auth.current());const version=generation;try{const [admin,roles]=await Promise.all([auth.isAdmin(),rpc('bm_pinto_my_club_roles')]);if(version===generation&&!admin&&roles?.coach!==true)denied({status:403});}catch(error){if(version===generation)denied(error);}});
 })();
