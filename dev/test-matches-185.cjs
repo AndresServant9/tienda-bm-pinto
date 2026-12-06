@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),{createDatabase}=require('./database.cjs'),{seedDemoFamily}=require('./seed-family.cjs');
+(async()=>{const db=await createDatabase(undefined,{matches185:true});try{
+ await seedDemoFamily(db);const q=async(s,a=[])=>(await db.query(s,a)).rows;
+ const parent='14000000-0000-4000-8000-000000000001',other='14000000-0000-4000-8000-000000000002',admin='14000000-0000-4000-8000-000000000003';
+ await db.exec(`insert into bm_pinto.registration_history(source_spreadsheet,source_sheet,source_row,season,profile) values('185','test',18501,'2026/2027','{"name":"Cadete ficticio","birth":"2011-04-15","category":"Cadete","division":"Masculino"}')`);
+ const child=(await q("select id from bm_pinto.family_players where full_name='Pablo de ejemplo'"))[0].id;
+ const as=async(id,role='authenticated')=>{await db.exec('reset role');await q("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec('set role '+role);};
+ const matches=async()=> (await q('select public.bm_pinto_player_matches_185($1) r',[child]))[0].r;
+ await as(parent);let data=await matches();assert.equal(data.groups.length,1);assert.equal(data.groups[0].key,'alevin:male');
+ await assert.rejects(()=>q("select public.bm_pinto_coach_matches_185('cadete:male')"),e=>e.code==='42501');
+ await as(other);await assert.rejects(matches,e=>e.code==='42501');await as(null,'anon');await assert.rejects(matches,e=>e.code==='42501');
+ await as(admin);let cadete=(await q("select public.bm_pinto_coach_matches_185('cadete:male') r"))[0].r;assert.deepEqual(cadete.groups[0].teams.map(t=>t.variant),['A','B']);
+ await q("select public.bm_pinto_coach_set_member_182('cadete:male',$1,true,0,'2026-07-01')",['p:'+child]);
+ await as(parent);data=await matches();assert.equal(data.groups.length,2);assert.equal(data.groups[1].extra,true);assert.equal(data.groups[1].teams.length,2);
+ await assert.rejects(()=>q('select * from bm_pinto.federation_teams_185'),e=>e.code==='42501');
+ assert.ok(!JSON.stringify(data).includes('@'),'Sin datos personales en calendarios');
+ await as(admin);await q("select public.bm_pinto_coach_member_date_183('cadete:male',$1,1,'2027-06-30')",['p:'+child]);await as(parent);assert.equal((await matches()).groups.length,1,'Habituales futuros no visibles aún');
+ await as(admin);await db.exec('reset role');await q('update bm_pinto.campaign_release_state set start_year=2027 where singleton');await as(parent);assert.ok((await matches()).groups.every(g=>g.teams.length===0),'No reutilizar enlaces de otra temporada');
+ console.log('PASS 185 SQL: A/B, familia autorizada, intrusos bloqueados, equipos habituales y fecha, temporada y privacidad.');
+}finally{await db.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});

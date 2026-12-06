@@ -1,0 +1,18 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{createDatabase}=require('./database.cjs');
+(async()=>{const db=await createDatabase();try{const q=async(s,a=[])=>(await db.query(s,a)).rows;
+ const records=[['a',501,'Alicia de prueba','0016-06-11'],['b',502,'Alicia de prueba','2016-06-11'],['c',503,'Baja confirmada','2016-06-11'],['d',504,'Reserva liberada','2016-06-11']];
+ for(const [key,row,name,birth]of records)await q("insert into bm_pinto.registration_history(source_spreadsheet,source_sheet,source_row,season,player_key,profile) values('180','prueba',$1,'2026/2027',$2,$3::jsonb)",[row,key.repeat(64),JSON.stringify({name,birth,category:'Alevín',division:'Femenino'})]);
+ const assignment=(await q("insert into bm_pinto.dorsal_assignments(season_year,division,number,birth_min,birth_max,player_name) values(2026,'female',92,2016,2016,'Alicia de prueba') returning id"))[0].id;
+ await q("insert into bm_pinto.dorsal_player_links values($1,$2,'Alicia de prueba','2016-06-11',array[repeat('a',64)],499)",[assignment,'a'.repeat(64)]);
+ await q("insert into bm_pinto.coach_roster_states_180 values(2026,$1,'withdrawn','Baja confirmada de prueba',now())",['c'.repeat(64)]);
+ const released=(await q("insert into bm_pinto.dorsal_assignments(season_year,division,number,birth_min,birth_max,player_name,state) values(2026,'female',91,2016,2016,'Reserva liberada','released') returning id"))[0].id;
+ await q("insert into bm_pinto.dorsal_player_links values($1,$2,'Reserva liberada','2016-06-11',array[repeat('b',64)],504)",[released,'d'.repeat(64)]);
+ const rows=await q('select * from bm_pinto.coach_roster_179 order by name');
+ assert.equal(rows.filter(r=>r.name==='Alicia de prueba'&&r.dorsal===92).length,1,'vínculo estable supera fecha errónea y cambio de fila');
+ assert.equal(rows.filter(r=>r.name==='Alicia de prueba'&&r.dorsal===null).length,1,'no asigna a un homónimo sin vínculo');
+ assert.ok(!rows.some(r=>r.name==='Baja confirmada'));assert.ok(rows.some(r=>r.name==='Reserva liberada'&&r.dorsal===null),'liberar reserva no implica baja del jugador');
+ assert.equal((await q('select count(*)::int n from bm_pinto.registration_history'))[0].n,4,'no borra archivo');
+ await db.exec(fs.readFileSync(path.resolve(__dirname,'../sql/180-plantillas-y-dorsales-confirmados.sql'),'utf8'));
+ assert.equal((await q('select count(*)::int n from bm_pinto.coach_roster180_backup'))[0].n,1);
+ console.log('PASS corrección 180: fechas ya corregidas, filas movidas, homónimos, baja explícita, reserva liberada e histórico intacto.');
+}finally{await db.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});

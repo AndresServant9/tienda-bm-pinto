@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+(async()=>{const {onRequest}=await import('../functions/api/partidos.js');const saved=new Map(),jobs=[];let calls=0;
+ globalThis.caches={default:{match:async k=>saved.get(k.url)?.clone(),put:async(k,r)=>saved.set(k.url,r)}};
+ globalThis.fetch=async()=>{calls++;return new Response('BEGIN:VCALENDAR\nEND:VCALENDAR');};
+ const run=(query,method='GET')=>onRequest({request:new Request('https://example.test/api/partidos?'+query,{method}),waitUntil:p=>jobs.push(p)});
+ assert.equal((await run('equipo=1')).status,400);assert.equal(calls,0);
+ assert.equal((await run('equipo=225816','POST')).status,405);assert.equal(calls,0);
+ let response=await run('equipo=225816');assert.equal(response.status,200);assert.equal((await response.json()).team,225816);await Promise.all(jobs);
+ response=await run('equipo=225816&otra=1');assert.equal(response.status,200);assert.equal(calls,1,'Variaciones de query no saltan caché');
+ response=await run('equipo=225816&formato=ics');assert.equal(response.headers.get('Content-Type'),'text/calendar; charset=utf-8');assert.ok((await response.text()).includes('BEGIN:VCALENDAR'));assert.equal(calls,1);
+ globalThis.fetch=async()=>{throw Error('Upstream down');};assert.equal((await run('equipo=225350')).status,503);assert.equal((await run('equipo=225816')).status,200,'Caché sigue disponible');
+ console.log('PASS endpoint Cloudflare: lista cerrada, método, caché normalizada y caída de Federación.');
+})().catch(e=>{console.error(e.stack);process.exitCode=1;});

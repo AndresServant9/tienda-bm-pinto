@@ -1,0 +1,6 @@
+PUBLICACIÓN 183/184
+SQL 183 aplicado en Supabase el 04/12/2026, funciones 3, anon bloqueado, 3 habituales y 5 sesiones existentes conservados. No se asignaron presencias, recuperaron sesiones ni modificaron fechas reales.
+Ventana exclusiva de equipo a pantalla completa con Volver a mis equipos; plantilla y asistencia dentro. Escape y Volver comprueban cambios sin guardar; cerrar sesión cierra también las ventanas y descarta respuestas antiguas. Se conserva búsqueda y posición del listado; el calendario individual conserva también el desplazamiento de la ventana del equipo.
+Aviso con nombres de habituales que faltan en una sesión ya guardada. Se incorporan en borrador, el entrenador revisa y guarda expresamente. Fecha de incorporación editable; estadísticas separadas por equipo.
+Publicar exactamente: asistencia-jugador.js, asistencia.js, asistencia.css, entrenadores.js, entrenadores.css, entrenadores.html, plantillas-entrenadores.js, sql/183-jugadores-en-varios-equipos.sql.
+Pruebas: SQL multiequipo 183, UI multiequipo 183, ventana de equipo 184. Reversión: restaurar archivos web de main beeb58e; conservar SQL 183 y el almacén/auditoría 182, que son compatibles.

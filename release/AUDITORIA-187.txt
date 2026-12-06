@@ -1,0 +1,49 @@
+AUDITORÍA DE LA APP — 6 de diciembre de 2026
+Rama: desarrollo/rendimiento-187. Cambios preparados; sin publicar en main.
+
+ALCANCE Y LÍMITES
+Revisión de código de tienda, sesión compartida, inscripciones, socios, resumen familiar, fichas, entrenadores, asistencia y partidos. Consultas de diagnóstico y EXPLAIN de solo lectura en Supabase; pruebas con bases locales y personas ficticias. No se han borrado datos, aplicado migraciones ni enviado correos en producción.
+Las pruebas DOM son automatizadas con JSDOM; no sustituyen una medición de navegación en Android/iOS ni una prueba de entrega real del correo. Esta revisión no equivale a una auditoría de seguridad exhaustiva.
+
+HALLAZGOS CORREGIDOS EN ESTA RAMA
+1. Plantillas: total y página repetían la misma consulta. SQL 187 reutiliza el resultado filtrado una vez. Muestra real: 434,999 -> 212,839 ms (~51 % menos); 21.241 -> 10.666 bloques compartidos de caché.
+2. Equipos: el recuento reconstruía datos de dorsales que no muestra. SQL 187 materializa una proyección mínima compartida con los jugadores habituales. Muestra real: 889,256 -> 202,107 ms (~77 % menos); 177.042 -> 551 bloques. Cero diferencias en los recuentos reales, comparados en ambos sentidos con EXCEPT ALL.
+3. Partidos: buscar el nombre de un equipo recorría también las incorporaciones. Se obtiene de la plantilla base: los habituales solo pueden incorporarse a un equipo base existente. Muestra cadete masculino: 245,985 -> 193,336 ms; 10.667 -> 142 bloques. Cero diferencias en nombres por equipo sobre los datos reales.
+4. Mis inscripciones: tres etapas consecutivas de consultas independientes. Ahora se inician las cinco lecturas a la vez. Se conserva el aviso de fallo parcial de socios y se descartan respuestas tras cerrar sesión. No se han agrupado ni almacenado respuestas de escrituras, reservas de descuento o altas.
+5. Panel y cuenta familiar: búsqueda repetida de dorsales por cada inscripción. Ahora los enlazan en una pasada mediante mapas.
+6. Peticiones de roles simultáneas: comparten solo la petición pendiente para el mismo token/ruta. No se guarda una autorización para reutilizarla indefinidamente. Escrituras y sesiones distintas permanecen separadas.
+7. Jugadores habituales: carga al abrir el apartado; una modificación invalida la lectura anterior. Calendarios públicos simultáneos del mismo equipo comparten descarga pendiente y mantienen los quince minutos de caché existentes.
+8. Catálogo: las 27 imágenes públicas suman 2.187.518 bytes en disco y heredaban no-store. Se permite caché de un día solo en /assets/catalogo/. No se añade caché a datos privados ni justificantes. Si se reemplaza una imagen se debe publicar con nombre nuevo para evitar esperar hasta 24 h. Los productos ya usaban loading=lazy; no se atribuye esa mejora a este cambio.
+9. sw.js: se elimina la directiva heredada antes de establecer no-cache, para revalidar el service worker sin directivas contradictorias. El service worker sigue guardando únicamente la página pública sin conexión; no se habilita uso sin conexión de fichas o pagos.
+La sintaxis de eliminación y posterior asignación de cabeceras está contrastada con la documentación de Cloudflare: https://developers.cloudflare.com/pages/configuration/headers/#detach-a-header
+
+INTERPRETACIÓN DE LAS MEDICIONES
+Son muestras individuales de EXPLAIN ANALYZE BUFFERS, no un ensayo estadístico ni el tiempo completo de apertura de una pantalla. Los bloques indicados son accesos compartidos desde caché, no lecturas físicas de disco. Mantener el equipo como filtro antes de materializar resulta importante: materializar la plantilla completa empeoró otra prueba y se descartó.
+pg_stat_statements también señala equipos/plantillas como lecturas costosas: medias históricas aproximadas de 1.008,50 y 1.432,05 ms respectivamente. Mezcla versiones y pruebas anteriores; no debe usarse como comparativa directa antes/después.
+
+PRIORIDADES PENDIENTES, POR ORDEN
+A. Mi club: crea cinco consultas iniciales y después una ficha completa por jugador, en lotes de cuatro. La ficha incluye contactos, perfil, foto base64, socios y líneas de pedidos, aunque el resumen usa una parte. Los pedidos de hermanos se deduplican al pintar, pero ya se han consultado y transferido varias veces. Preparar una única consulta de resumen familiar que calcule cada inscripción/pedido una sola vez, omita fotos y datos de contacto innecesarios, y conserve exactamente las comprobaciones de titular, familia confirmada y mayoría de edad. El patrón está comprobado en código; no se ha medido su ahorro real. Actualmente no hay fotos almacenadas en producción, por lo que su coste futuro no debe presentarse como una descarga actual.
+B. Panel de inscripciones y socios: hay paginación visual, pero se descargan todas las solicitudes y estados antes de filtrar. Pasar filtros, orden, total y paginación al servidor, junto con un camino independiente para exportar TODO lo filtrado. Limitar unilateralmente las respuestas actuales rompería recuentos y exportaciones. Mantener los contadores de tareas de socios: el panel los carga anticipadamente para poder avisar de pendientes.
+C. Estadísticas de asistencia: el calendario individual de temporada realiza hasta doce lecturas mensuales, en lotes de tres. Una consulta por intervalo reduciría viajes de red y permitiría paginación de sesiones. Conservar sesiones canceladas, entrenamiento/partido, incorporación y estadísticas separadas por equipo.
+D. Temporada: el estado de campaña existe en la base, pero el formulario de inscripción y parte de los textos aún incluyen 2026 y sus fechas en código. Antes de abrir 2027/2028, centralizar la configuración consumida por la interfaz y añadir una prueba de transición de campaña. No sustituir todos los años en los SQL históricos: son versiones y datos deliberadamente históricos.
+E. Mantenimiento: panel.js (~65 kB), inscripcion.js (~51 kB) y el checkout inline concentran responsabilidades. Separar carga, vista y exportaciones en cambios pequeños por pantalla, conservando contratos y pruebas. Evitar un reformateo masivo, minificación manual o borrar funciones con sufijo test: varias están en uso real.
+F. Seguridad: completar una matriz RPC -> público/familia/entrenador/admin antes de retirar permisos antiguos. El asesor advierte de 11 funciones SECURITY DEFINER ejecutables por anon y 98 por authenticated; el aviso por sí solo no demuestra acceso indebido. Hay altas y compras de invitado que necesitan acceso público. Se han contrastado los guardas de las funciones modificadas y las comprobaciones públicas de socios, pero no se ha demostrado exhaustivamente cada una de las 109 funciones. La comprobación de renovación devuelve booleano, no la ficha personal; la búsqueda pública de socio incluye límite de consultas. La protección de contraseñas filtradas figura desactivada: revisar su disponibilidad/configuración como tarea separada de rendimiento.
+
+CAPACIDAD Y OPERACIÓN
+Tamaño de esta base de Postgres en la consulta del 06/12/2026: 22 MB. Es una medición de esta base, no el consumo facturado de toda la organización ni Storage/egress. Las tablas mayores del club rondan 1,2 MB (archivo de inscripciones) y 1 MB (histórico importado de socios); no hay evidencia de que borrar historiales o crear otro proyecto sea necesario para acelerar estas lecturas.
+No se han añadido índices especulativos ni borrado copias internas. Los chequeos de rendimiento y salud de Supabase completaron sin advertencias en la consulta realizada. Los trabajos de recordatorios/carnés consumen tiempo acumulado por su frecuencia; no se desactivan para mejorar una pantalla.
+
+VERIFICACIÓN LOCAL
+29 programas pasados:
+test-performance-187, test-loading-187, test-hub, test-calendar, test-gestiones, test-ux, test-archive-filters,
+test-families, test-membership-state, test-membership-profile, test-adult-profile, test-adult-purchases, test-family-contacts,
+test-coaches, test-attendance, test-player-attendance, test-multiteam-183, test-team-window-184, test-sessions-ui-183,
+test-matches-185, test-match-plans-186, test-phases-185, test-matches-endpoint-185, test-federation-calendar-185, test-matches-ui-185, test-match-plans-ui-186,
+test-production, test-form y test-http.
+Cobertura: cuentas ajenas/anon bloqueadas, revocación de entrenador, hermanos sin duplicar importes, adulto independiente, compras familiares confirmadas, pagos/calendarios, alta de formulario, reserva simultánea de dorsal, sesiones canceladas, historial, A/B, cambios de fase, pabellón/convocatoria y reconfirmación tras cambio oficial.
+La simulación de caída de Federación genera un error esperado en consola y verifica la respuesta 503 y la caché existente.
+Se actualizaron fixtures de dos pruebas antiguas: ruta de equipos del calendario individual y apertura real de jugadores habituales. El control de checkout se compara con el ancestro publicado en origin/main, en lugar de una versión anterior a mejoras de tienda ya publicadas. El archivo index.html coincide con la versión publicada 55c50bf.
+Las pruebas HTTP se ejecutaron con servidor e intérprete en el mismo contexto local, después de que las sesiones separadas no consiguieran conectarse a 127.0.0.1. Solo se usaron datos ficticios; el servidor de ese ensayo se cerró al terminar.
+
+PARA INTEGRAR MÁS ADELANTE
+Aplicar una sola vez SQL 187 (requiere las funciones anteriores de plantillas y partidos); su copia numerada y supabase/migrations/20261206175740_rendimiento_plantillas_187.sql son el mismo cambio. Publicar los archivos de frontend y _headers incluidos en la rama. Después verificar cabeceras reales de Cloudflare y repetir medición con sesión normal en móvil. Aquí solo se ha preparado y comprobado localmente; producción continúa con la versión anterior.

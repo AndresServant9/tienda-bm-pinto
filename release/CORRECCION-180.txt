@@ -1,0 +1,22 @@
+CORRECCIÓN DE PLANTILLAS Y DORSALES · 3/12/2026
+
+La vista anterior exigía igualdad con la fecha original del archivo, aunque el club ya
+había confirmado y corregido esa identidad en dorsal_player_links. Ahora utiliza el
+source_player_key aprobado. También recupera sus vínculos de archivo cuando la ficha
+seleccionada es el alta nueva del mismo jugador familiar.
+
+No se enlaza por parecido del nombre ni se asignan números nuevos. Los dorsales liberados
+siguen fuera de la consulta. Varias asignaciones activas distintas producen Por revisar.
+
+coach_roster_states_180 separa las bajas confirmadas de las plantillas activas sin borrar
+el archivo, la ficha, los pedidos, los socios ni sus dorsales históricos. No se convierte
+una reserva liberada en una baja automáticamente. La tabla es privada y tiene RLS.
+Los datos particulares de las cinco bajas aplicadas se guardan fuera del repositorio.
+
+SQL 180 aplicado y verificado en Supabase: 176 dorsales confirmados, 6 por contrastar.
+Comprobado en la app que se recupera el dorsal aprobado y disminuyen los grupos con bajas.
+No necesita cambios de interfaz para mostrar la corrección.
+
+Pruebas: dev/test-coach-roster-fix.cjs y dev/test-coach-area.cjs.
+Se guarda la definición anterior de la vista en coach_roster180_backup para restaurarla.
+Las bajas son reversibles cambiando a active el estado, conservando el motivo de revisión.

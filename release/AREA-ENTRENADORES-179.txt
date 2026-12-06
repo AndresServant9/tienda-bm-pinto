@@ -1,0 +1,39 @@
+ÁREA DE ENTRENADORES · FASE 2 · DESARROLLO
+
+Rama desarrollo/area-entrenadores-179. No publicada en producción.
+SQL 178 ya está instalado y la gestión administrativa de roles está publicada.
+
+Incluye:
+- Área de entrenadores en Mi cuenta y acceso directo desde Mi club.
+- Acceso por cuenta verificada con rol de entrenador activo, o administrador.
+- Equipos de la campaña activa, a partir de las inscripciones actuales y del archivo vigente.
+- Benjamines y Prebenjamines se muestran como grupos mixtos.
+- Favoritos por cuenta, guardados en la base de datos y ordenados primero.
+- Plantilla paginada: nombre y dorsal, con estado pendiente o por revisar.
+
+El servidor no devuelve fechas de nacimiento, DNI, contacto familiar, información de salud,
+fotos, justificantes, compras, cuotas ni autorizaciones a esta consulta de entrenadores.
+Tampoco concede acceso al panel administrativo ni a la ficha completa de otro jugador.
+Cada consulta comprueba el rol actual, por lo que retirarlo bloquea las consultas siguientes.
+
+Se reúnen histórico y alta únicamente cuando existe un vínculo explícito al mismo jugador.
+Los nombres parecidos sin vínculo no se fusionan automáticamente. Pueden requerir revisión
+desde el panel del club si el mismo jugador todavía figura separado en ambas fuentes.
+Solo se utilizan dorsales activos de esta campaña y vínculos confirmados por nombre y nacimiento
+o por la inscripción. Si hay varios, aparece Por revisar; no se elige un número arbitrario.
+
+Los grupos A/B, la asignación de entrenadores a equipos, asistencia e incidencias NO se crean
+en esta fase. Los grupos actuales son de consulta por categoría y rama. No se inventan plantillas.
+
+Prueba local en este ordenador: http://127.0.0.1:8141/entrenadores
+Admin ficticio: admin@example.test / PruebaLocal123!
+Puede concederse el rol a familia@example.test desde el panel local para probar como entrenador.
+Todo el servidor local utiliza datos ficticios y bloquea las conexiones a Supabase operativo.
+
+Para activar después de revisar:
+1. Ejecutar sql/179-area-entrenadores.sql en Supabase (requiere 178; repetible y transaccional).
+2. Publicar entrenadores.html, entrenadores.js, entrenadores.css y club-shell.js.
+3. Publicar los HTML que actualizan la versión del shell y el acceso de Mi club.
+No modifica inscripciones, pagos, dorsales, datos de socios ni la composición de los equipos.
+
+Pruebas: npm run test:coach-area; npm run test:coaches; npm run test:ux.

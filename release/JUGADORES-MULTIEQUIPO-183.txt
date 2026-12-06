@@ -1,0 +1,11 @@
+JUGADORES EN VARIOS EQUIPOS · DESARROLLO 183
+Rama: desarrollo/jugadores-multiequipo-183
+Vista local: http://127.0.0.1:8144/entrenadores
+Sin aplicar SQL 183 ni publicar los cambios en producción.
+
+Cada jugador mantiene su identidad y equipo original; los añadidos quedan en todas las nuevas listas desde su incorporación. Se puede ajustar la fecha con control de versión y auditoría. La fecha no modifica listas ya guardadas.
+En una sesión guardada, Incluir jugadores añadidos incorpora los habituales elegibles a un borrador. El entrenador revisa sus marcas y guarda. Conserva todas las entradas previas, sus notas y el historial de versiones. No altera otras fechas ni equipos.
+En el calendario individual, selector de los equipos actuales y de los que tengan asistencia histórica de ese jugador. Fechas, tipo de sesión, estadísticas y WhatsApp se consultan por equipo; cerrar vuelve al historial de origen.
+
+Validación: test-multiteam-183.cjs y test-sessions-ui-183.cjs PASS. Navegador local: Pablo de ejemplo añadido a Benjamines, presente en lista nueva, Alevín mantiene su única ficha; incorporación editable visible. Solo datos ficticios.
+Publicación: SQL 183 después de 182, luego asistencia-jugador.js, asistencia.js, asistencia.css, entrenadores.html y plantillas-entrenadores.js. Mantener el almacén 182 y la auditoría. No asignar fechas ni presencias reales sin indicación del entrenador.

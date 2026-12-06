@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+(async()=>{const {parseCalendar,fetchTeamCalendar,calendarICSResponse}=await import('../lib/federation-calendar.mjs');
+ const event=(summary,start,status='Pendiente',location='')=>`BEGIN:VEVENT\r\nUID:random\r\nDTSTART:${start}\r\nSUMMARY:${summary}\r\nDESCRIPTION:${status}\r\nLOCATION:${location}\r\nEND:VEVENT`;
+ const wrap=events=>'BEGIN:VCALENDAR\r\n'+events.join('\r\n')+'\r\nEND:VCALENDAR';
+ const source=wrap([event('GRUPO ÚNICO - J9 - Virgen vs Pinto','20270110T190000Z'),event('GRUPO ÚNICO - J10 - Alcalá vs Pinto','20261213T113000Z'),event('GRUPO ÚNICO - J11 - Pinto vs Coslada','20270117T000000Z'),event('GRUPO ÚNICO - J8 - Pinto vs Aranjuez','20261120T213000Z','Finalizado'),event('GRUPO ÚNICO - J12 - Pinto vs Cancelado','20270124T120000Z','Cancelado'),event('Otra temporada - J1 - Pinto vs Otro','20271213T120000Z')]);
+ let data=parseCalendar(source);assert.equal(data.length,5);assert.equal(data.find(e=>e.round==='J10').time,'11:30','No añadir una hora al dato iSquad');assert.equal(data.find(e=>e.round==='J11').time,null);assert.equal(data.find(e=>e.round==='J12').status,'cancelled');
+ assert.deepEqual(data.filter(e=>e.status==='pending').map(e=>e.round),['J10','J9','J11'],'Aplazado se ordena por fecha, no por jornada');
+ assert.equal(parseCalendar(wrap([event('Grupo - J1 - Pinto vs Otro','20260230T113000Z')])).length,0);
+ assert.throws(()=>parseCalendar('<html>Error</html>'));
+ assert.equal(parseCalendar(wrap([event('Grupo - J1 - Pinto vs \r\n Otro','20261213T113000Z')]))[0].away,'Otro');
+ let calls=0;const options={fetcher:async(url,options)=>{calls++;assert.equal(options.redirect,'manual');assert.equal(url,'https://balonmano.isquad.es/json/equipo_google_calendar.php?id_equipo=225816');return new Response(source);},now:()=>new Date('2026-12-04T20:00:00Z')};
+ await assert.rejects(()=>fetchTeamCalendar(123,options));assert.equal(calls,0,'No consultar equipos ajenos');
+ const feed=await fetchTeamCalendar(225816,options);assert.equal(feed.checked_at,'2026-12-04T20:00:00.000Z');assert.equal(feed.events.length,5);
+ await assert.rejects(()=>fetchTeamCalendar(225816,{fetcher:async()=>new Response('x'.repeat(1000001))}));
+ const agenda=await (await calendarICSResponse(feed)).text();assert.ok(agenda.includes('DTSTART:20261213T103000Z'),'11:30 Madrid equivale a 10:30 UTC');assert.ok(agenda.includes('DTSTART;VALUE=DATE:20270117'),'Fecha sin hora no se exporta como medianoche');assert.ok(agenda.includes('STATUS:CANCELLED'));assert.equal(agenda,await (await calendarICSResponse(feed)).text(),'UIDs estables');
+ const summer=await (await calendarICSResponse({...feed,events:[{...feed.events[0],date:'2026-09-10',time:'19:30'}]})).text();assert.ok(summer.includes('DTSTART:20260910T173000Z'),'Horario de verano');
+ console.log('PASS calendario oficial: fechas, desfase iSquad, medianoche desconocida, aplazados, estados, temporada, formato y límites de consulta.');
+})().catch(e=>{console.error(e.stack);process.exitCode=1;});

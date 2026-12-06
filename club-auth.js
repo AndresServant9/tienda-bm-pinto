@@ -8,6 +8,7 @@
   let memory = null, refreshing = null;
   let emailLinkTask = null, emailLinkStatus = null;
   const listeners = new Set();
+  const pendingReads = new Map(), sharedReadPaths = new Set(['/rest/v1/rpc/bm_pinto_is_admin','/rest/v1/rpc/bm_pinto_my_club_roles']);
   function read() {
     let raw;
     try { raw=localStorage.getItem(storageKey); } catch { return memory; }
@@ -92,8 +93,14 @@
   async function authorized(path, body, method = 'POST') {
     const session = await getSession();
     if (!session) throw Error('Inicia sesión con tu cuenta del club.');
-    try { return await request(path, body, session.access_token, method); }
+    const share = method === 'POST' && sharedReadPaths.has(path) && (body === undefined || (body && Object.keys(body).length === 0));
+    const requestKey = share ? session.access_token + '|' + path : null;
+    if (share && pendingReads.has(requestKey)) return pendingReads.get(requestKey);
+    const task = request(path, body, session.access_token, method);
+    if (share) pendingReads.set(requestKey, task);
+    try { return await task; }
     catch (error) { if (error.status === 401 && read()?.access_token === session.access_token) write(null); throw error; }
+    finally { if (share && pendingReads.get(requestKey) === task) pendingReads.delete(requestKey); }
   }
   async function isAdmin() {
     try { return await authorized('/rest/v1/rpc/bm_pinto_is_admin', {}) === true; } catch { return false; }

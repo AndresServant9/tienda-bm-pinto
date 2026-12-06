@@ -3,10 +3,10 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
 (async()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  assert.ok(Buffer.byteLength(html)<200000,'HTML ligero');assert.ok(!html.includes('Socios · ejemplo'));
- const dom=new JSDOM(html,{url:'https://example.test/',runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window,d=w.document;let session=null,admin=false;const listeners=[];
+ const dom=new JSDOM(html,{url:'https://example.test/',runScripts:'outside-only',pretendToBeVisual:true});const w=dom.window,d=w.document;let session=null,admin=false,coach=false;const listeners=[];
  w.fetch=async()=>{throw Error('Sin red en esta prueba');};w.HTMLElement.prototype.scrollIntoView=function(){};
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
- w.ClubAuth={current:()=>session,getSession:async()=>session,isAdmin:async()=>admin,subscribe:fn=>listeners.push(fn),authorized:async()=>[],emailVerification:()=>null};
+ w.ClubAuth={current:()=>session,getSession:async()=>session,isAdmin:async()=>admin,subscribe:fn=>listeners.push(fn),authorized:async(route)=>route.endsWith('my_club_roles')?{coach}:[],emailVerification:()=>null};
  try{
    for(const s of d.scripts)if(!s.src&&s.textContent.trim())vm.runInContext(s.textContent,dom.getInternalVMContext());
    for(const file of ['club-shell.js','club-store.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),dom.getInternalVMContext());
@@ -27,6 +27,9 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    for(const fn of listeners)await fn(session);await tick();
    assert.equal(d.querySelector('.club-navigation').hidden,false);assert.equal(d.querySelector('.club-admin-options').hidden,true,'usuario sin opciones admin');
    assert.equal(d.querySelector('.club-account-menu').hidden,false);
+   assert.equal(d.querySelector('[data-coach-link]').hidden,true);
+   coach=true;for(const fn of listeners)await fn(session);await tick();assert.equal(d.querySelector('[data-coach-link]').hidden,false);assert.equal(d.querySelector('.club-admin-options').hidden,true);
+   coach=false;for(const fn of listeners)await fn(session);await tick();assert.equal(d.querySelector('[data-coach-link]').hidden,true);
    const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
    for(const script of d.scripts)if(!script.src&&script.textContent.trim())assert.ok(headers.includes(createHash('sha256').update(script.textContent).digest('base64')),'CSP coincide');
    const assets=[...html.matchAll(/\/assets\/catalogo\/[a-f0-9]+\.(?:png|jpg|webp)/g)].map(m=>m[0]);assert.ok(assets.length>=20);

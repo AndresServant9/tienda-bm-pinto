@@ -1,0 +1,33 @@
+SESIONES Y JUGADORES HABITUALES · DESARROLLO
+
+Rama: desarrollo/sesiones-plantillas-182
+Vista local: http://127.0.0.1:8143/entrenadores
+No se ha aplicado el SQL ni publicado esta ampliación en producción.
+
+Funciones:
+- Entrenamiento y partido independientes, incluso en la misma fecha.
+- Historial y calendario con filtro por tipo. Cada sesión activa cuenta una vez.
+- Cancelar y recuperar sin borrar listas. Auditoría de actor, fecha y motivo.
+- Resumen del equipo con asistencia media y evolución semanal.
+- Añadir jugadores existentes como habituales a otro equipo para esta temporada.
+  Mantienen su equipo de origen, identidad, dorsal, familia y cuotas. Se puede
+  indicar fecha de incorporación y quitar la vinculación para las nuevas listas.
+  Las sesiones ya guardadas conservan su lista original: no se añaden faltas
+  retroactivas ni se alteran al incorporar o retirar a un jugador.
+
+Publicación, tras revisar:
+1. Aplicar sql/182-sesiones-y-jugadores-habituales.sql después de SQL 181.
+2. Publicar entrenadores.html, entrenadores.js, asistencia.js, asistencia.css,
+   asistencia-jugador.js y plantillas-entrenadores.js.
+3. Las asistencias antiguas se conservan como entrenamientos. El SQL es
+   repetible y no recupera sesiones canceladas al volver a ejecutarse.
+4. Las pantallas anteriores abiertas siguen utilizando los RPC 181, que quedan
+   como adaptadores al nuevo almacén para entrenamientos.
+
+Pruebas: test-sessions-182.cjs, test-sessions-ui-182.cjs y regresiones de
+asistencia, calendario individual y plantillas. La revisión visual final quedó
+pendiente al no estar disponible el navegador local en este chat.
+
+Reversión: restaurar los archivos de pantalla de la publicación anterior y
+conservar los almacenes 182 y su auditoría. No borrar registros ni restaurar
+los RPC de SQL 181: los adaptadores permiten seguir leyendo entrenamientos.

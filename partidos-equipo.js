@@ -2,9 +2,15 @@
  'use strict';
  const node=(tag,text,className)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(className)n.className=className;return n;};
  const official='https://resultadosbalonmano.isquad.es/maqueta/';
- const cached=new Map(),dateFormat=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'});
+ const cached=new Map(),pendingCalendars=new Map(),dateFormat=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'});
  const madridDay=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');};
- async function calendar(team){const old=cached.get(team);if(old&&Date.now()-old.at<900000)return old.data;const response=await fetch('/api/partidos?equipo='+encodeURIComponent(team));if(!response.ok)throw Error('No disponible');const data=await response.json();if(data.team!==Number(team)||data.season!=='2026/2027'||!Array.isArray(data.events)||data.events.length>500)throw Error('Respuesta inválida');cached.set(team,{data,at:Date.now()});return data;}
+ async function calendar(team){
+  const old=cached.get(team);if(old&&Date.now()-old.at<900000)return old.data;
+  if(pendingCalendars.has(team))return pendingCalendars.get(team);
+  const task=(async()=>{const response=await fetch('/api/partidos?equipo='+encodeURIComponent(team));if(!response.ok)throw Error('No disponible');const data=await response.json();if(data.team!==Number(team)||data.season!=='2026/2027'||!Array.isArray(data.events)||data.events.length>500)throw Error('Respuesta inválida');cached.set(team,{data,at:Date.now()});return data;})();
+  pendingCalendars.set(team,task);try{return await task;}finally{if(pendingCalendars.get(team)===task)pendingCalendars.delete(team);}
+ }
+
  function schedule(box,data,team,context={}){
   box.replaceChildren();const today=madridDay(),ordered=[...data.events].sort((a,b)=>(a.date+(a.time||'99:99')).localeCompare(b.date+(b.time||'99:99'))),upcoming=ordered.filter(e=>e.status==='pending'&&e.date>=today),postponed=ordered.filter(e=>e.status==='postponed'&&e.date>=today),cancelled=ordered.filter(e=>e.status==='cancelled'&&e.date>=today),next=upcoming[0];
   const stamp=new Date(data.checked_at);if(Number.isFinite(stamp.getTime()))box.append(node('p','Actualizado '+new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}).format(stamp),'match-updated'));

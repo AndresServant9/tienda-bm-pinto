@@ -201,14 +201,25 @@ function receiptForm(id, payment) {
 }
 
 async function loadEnrollments(session) {
-  const rows = await post('/rest/v1/rpc/bm_pinto_my_registration_tests', {}, session);
-  const [rejections, discount, dorsals] = await Promise.all([
+  const membershipTask = loadMembershipRequests(session).catch(() => {
+    if (token === session) {
+      get('membershipRequests').replaceChildren();
+      get('membershipRequestsStatus').textContent = 'No se pudieron consultar las solicitudes de socio. Pulsa actualizar para reintentarlo.';
+    }
+  });
+  const [rows, rejections, discount, dorsals] = await Promise.all([
+    post('/rest/v1/rpc/bm_pinto_my_registration_tests', {}, session),
     post('/rest/v1/rpc/bm_pinto_my_registration_test_receipt_rejections', {}, session).catch(() => []),
     post('/rest/v1/rpc/bm_pinto_my_registration_test_membership_discount', {}, session).catch(() => null),
     post('/rest/v1/rpc/bm_pinto_my_registration_dorsals', {}, session),
   ]);
   if (token === session) {
-    for (const row of rows) row.dorsals = dorsals.filter(d => d.registration_id === row.id);
+    const dorsalsByRegistration = new Map();
+    for (const dorsal of dorsals) {
+      if (!dorsalsByRegistration.has(dorsal.registration_id)) dorsalsByRegistration.set(dorsal.registration_id, []);
+      dorsalsByRegistration.get(dorsal.registration_id).push(dorsal);
+    }
+    for (const row of rows) row.dorsals = dorsalsByRegistration.get(row.id) || [];
     const membership = get('membershipDiscount');
     membership.hidden = !discount || Number(discount.discount) <= 0;
     membership.textContent = membership.hidden ? '' :
@@ -216,14 +227,7 @@ async function loadEnrollments(session) {
     enrollments.replaceChildren(...rows.map(row => enrollment(row, rejections)));
     applyPaymentFilter();
   }
-  try {
-    await loadMembershipRequests(session);
-  } catch {
-    if (token === session) {
-      get('membershipRequests').replaceChildren();
-      get('membershipRequestsStatus').textContent = 'No se pudieron consultar las solicitudes de socio. Pulsa actualizar para reintentarlo.';
-    }
-  }
+  await membershipTask;
   return rows;
 }
 

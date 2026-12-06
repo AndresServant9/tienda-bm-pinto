@@ -1,0 +1,33 @@
+RENDIMIENTO 187 — preparado, NO PUBLICADO
+Rama: desarrollo/rendimiento-187
+Vista local: http://127.0.0.1:8147/entrenadores
+
+Cambios:
+- Las comprobaciones simultáneas de administrador/entrenador comparten una petición pendiente por token y ruta. No se guarda el resultado entre comprobaciones: se siguen verificando los permisos actuales. No se agrupan escrituras.
+- Gestión de jugadores habituales: la plantilla solo se descarga al abrir el apartado. Los eventos toggle simultáneos comparten la lectura pendiente; una modificación invalida esa lectura.
+- Los componentes que consultan simultáneamente el mismo calendario comparten una descarga pública. Se conserva la caché existente de quince minutos.
+- SQL 187 calcula una sola vez la plantilla ya filtrada y la reutiliza para el total y la página. Conserva firma, orden, todos los campos, errores y permisos.
+- Ampliación del análisis: el listado de equipos proyecta solo equipo, orden y alias, sin calcular dorsales; la consulta de partidos obtiene el nombre del equipo desde la plantilla base. Se conservan habituales, favoritos, A/B y comprobación de entrenador.
+- Mis inscripciones inicia sus cinco lecturas independientes en paralelo, con tratamiento separado de fallos de socios y descarte al cerrar sesión. Panel y cuenta familiar enlazan dorsales mediante mapas, sin filtrar toda la lista por inscripción.
+- Imágenes públicas de /assets/catalogo/: caché de un día. HTML y demás rutas estáticas conservan no-store; sw.js se revalida sin mezclar directivas. La CSP y el checkout no cambian.
+
+Medición antes del cambio (06/12/2026): EXPLAIN ANALYZE BUFFERS de las consultas de lectura sobre datos reales, sin modificar producción.
+Consulta de total+página, cadete masculino:
+  original: 434,999 ms de ejecución; 24,135 ms de planificación; 21.241 bloques compartidos leídos de caché.
+  candidata: 212,839 ms de ejecución; 11,462 ms de planificación; 10.666 bloques compartidos leídos de caché.
+Resultado observado: aproximadamente 51 % menos tiempo en ESTA consulta. No equivale a una medición de toda la aplicación ni garantiza el mismo ahorro en todos los equipos.
+Se descartó materializar la plantilla completa del club: la prueba de recuento empeoró de 212,348 a 332,391 ms.
+No se han añadido índices sin evidencia de necesidad. El chequeo de rendimiento de Supabase no reportó advertencias.
+
+Ampliación de mediciones (06/12/2026), también de solo lectura y con equivalencia comprobada sobre los datos reales:
+  Recuento de equipos: original 889,256 ms / 177.042 bloques compartidos; candidata 202,107 ms / 551 bloques. Aproximadamente 77 % menos tiempo en esa consulta.
+  Nombre del equipo para partidos, cadete masculino: original 245,985 ms / 10.667 bloques; candidata 193,336 ms / 142 bloques. Aproximadamente 21 % menos tiempo en esa consulta.
+Son muestras individuales de EXPLAIN, no percentiles de navegación ni una garantía de ahorro en móvil.
+
+Pruebas:
+- dev/test-performance-187.cjs: peticiones agrupadas, sesión aislada, escrituras independientes, retirada de roles, calendario compartido, carga bajo demanda y total/paginación/orden idénticos con 124 jugadores, incluido habitual; usuarios no autorizados bloqueados.
+- Regresiones: test-team-window-184.cjs, test-matches-ui-185.cjs y test-match-plans-ui-186.cjs.
+- Servidor local con SQL 187 aplicado y llamada HTTP de plantilla comprobada.
+- Segunda revisión: 29 programas de pruebas locales pasados; alcance y pendientes detallados en AUDITORIA-187.txt. Incluye registro/formulario por HTTP con datos ficticios y envío simultáneo de dos solicitudes para el mismo dorsal.
+
+Publicación futura: aplicar SQL 187 y publicar los archivos de frontend cambiados. La copia numerada y la migración generada por CLI representan la misma migración, no deben aplicarse como dos cambios distintos. No se ha tocado main ni aplicado cambios de esquema en Supabase de producción.

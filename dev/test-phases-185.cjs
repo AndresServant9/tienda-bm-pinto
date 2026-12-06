@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+(async()=>{const {withPhases,clubURL}=await import('../lib/federation-phases.mjs'),{parseCalendar,fetchTeamCalendar}=await import('../lib/federation-calendar.mjs');
+ const fixture=(group,round,date,status='Pendiente')=>`BEGIN:VEVENT\nDTSTART:${date}T120000Z\nSUMMARY:${group} - ${round} - Pinto vs Rival\nDESCRIPTION:${status}\nEND:VEVENT`;
+ const text='BEGIN:VCALENDAR\n'+[fixture('GRUPO A','J10','20261220'),fixture('GRUPO COPA','J1','20270110'),fixture('GRUPO A','J1','20261001','Finalizado'),fixture('GRUPO A','J1','20270201')].join('\n')+'\nEND:VCALENDAR';
+ const events=parseCalendar(text);assert.equal(events.length,4,'No perder partidos con igual jornada/grupo/rivales en fechas diferentes');assert.equal(new Set(events.map(e=>e.id)).size,4);
+ const data=withPhases(225821,events),first=data.events.find(e=>e.round==='J10'),second=data.events.find(e=>e.group==='Grupo Copa');
+ assert.equal(first.phase,'Primera Fase');assert.ok(first.official_url.endsWith('id=1038716'),'No usar grupo inicial equivocado 1038715');assert.equal(second.phase,'Segunda Fase');assert.ok(second.official_url.endsWith('id=1038719'));
+ assert.equal(data.phases.find(p=>p.name==='Segunda Fase').published,true);assert.equal(data.phases.find(p=>p.name==='Fase Final').published,false);
+ const waiting=withPhases(225821,[first]);assert.equal(waiting.phases.find(p=>p.name==='Segunda Fase').published,false,'No asignar Copa/Rendimiento sin partidos del equipo');
+ const unknown=withPhases(225821,[{...first,competition:'GRUPO NUEVO'}]).events[0];assert.equal(unknown.phase,null);assert.equal(unknown.official_url,clubURL,'No enviar nueva fase a grupo antiguo');
+ const feed=await fetchTeamCalendar(225821,{fetcher:async()=>new Response(text)});assert.ok(feed.phases.length);assert.equal(feed.events.filter(e=>e.status==='pending')[0].round,'J10');
+ console.log('PASS fases: primera/segunda/final, enlaces por grupo, jornada reiniciada, clasificación no inventada, grupos desconocidos y partidos no fusionados.');
+})().catch(e=>{console.error(e.stack);process.exitCode=1;});

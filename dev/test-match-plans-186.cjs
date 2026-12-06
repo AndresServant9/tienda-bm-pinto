@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),{createDatabase}=require('./database.cjs'),{seedDemoFamily}=require('./seed-family.cjs');
+(async()=>{const db=await createDatabase(undefined,{plans186:true});try{await seedDemoFamily(db);const q=async(s,a=[])=>(await db.query(s,a)).rows,admin='14000000-0000-4000-8000-000000000003',parent='14000000-0000-4000-8000-000000000001',other='14000000-0000-4000-8000-000000000002';
+ const as=async(id,role='authenticated')=>{await db.exec('reset role');await q("select set_config('request.jwt.claim.sub',$1,false)",[id||'']);await db.exec('set role '+role);};
+ const save=async({version=0,team=226126,meeting='2026-12-12T10:30',date=null,time=null,status='scheduled',confirmed=true}={})=>(await q('select public.bm_pinto_coach_save_match_186($1,$2,$3::date,$4::time,$5::uuid,$6::timestamp,$7,$8,$9,$10::date,$11::time,$12,$13) r',[team,'grupo a - j9 - pinto vs rival','2026-12-12','11:30',venue,meeting,'Entrada principal',version,'pending',date,time,status,confirmed]))[0].r;
+ await as(admin);let venues=(await q('select public.bm_pinto_coach_venues_186() r'))[0].r;assert.equal(venues.length,3);let venue=venues[0].id;
+ const id=(await q("select public.bm_pinto_coach_add_venue_186('Pabellón de prueba','Madrid','Calle de ejemplo, 7') r"))[0].r;assert.ok(id);await assert.rejects(()=>q("select public.bm_pinto_coach_add_venue_186('x','x','x')"),e=>e.code==='22023');
+ let plans=await save();assert.equal(plans[0].version,1);assert.equal(plans[0].venue.id,venue);assert.equal(plans[0].confirmed,true);
+ await assert.rejects(()=>save(),e=>e.code==='PT409');await assert.rejects(()=>save({version:1,meeting:'2026-12-12T12:00'}),e=>e.code==='22023');await assert.rejects(()=>save({version:1,meeting:'2026-12-11T20:00'}),e=>e.code==='22023');await assert.rejects(()=>save({team:123}),e=>e.code==='22023');
+ plans=await save({version:1,date:'2026-12-13',time:'13:00',meeting:'2026-12-13T12:00'});assert.equal(plans[0].override_date,'2026-12-13');assert.equal(plans[0].meeting_at.slice(11,16),'12:00');
+ plans=await save({version:2,status:'cancelled',meeting:null});assert.equal(plans[0].plan_status,'cancelled');
+ await as(parent);await assert.rejects(()=>save({version:3}),e=>e.code==='42501');await assert.rejects(()=>q('select public.bm_pinto_coach_venues_186()'),e=>e.code==='42501');
+ const child=(await q("select public.bm_pinto_family_players() r"))[0].r.find(p=>p.name==='Pablo de ejemplo');assert.ok(child);
+ const data=(await q('select public.bm_pinto_player_matches_185($1) r',[child.id]))[0].r;assert.equal(data.groups.find(g=>g.key==='alevin:male').teams[0].plans[0].plan_status,'cancelled');assert.ok(!JSON.stringify(data).includes('updated_by'));
+ await as(other);await assert.rejects(()=>q('select public.bm_pinto_player_matches_185($1)',[child.id]),e=>e.code==='42501');await assert.rejects(()=>q('select * from bm_pinto.match_plans_186'),e=>e.code==='42501');
+ await as(null,'anon');await assert.rejects(()=>save({version:3}),e=>e.code==='42501');await db.exec('reset role');assert.equal((await q('select count(*)::int n from bm_pinto.match_plan_audit_186'))[0].n,3);
+ console.log('PASS 186 SQL: catálogo, confirmación, fecha/hora corregidas, convocatoria, cancelación, concurrencia, auditoría y acceso familiar.');
+}finally{await db.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});

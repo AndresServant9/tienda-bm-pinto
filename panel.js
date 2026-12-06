@@ -595,10 +595,12 @@ async function load() {
   const accountFilter = get('accountFilter');
   accountFilter.disabled = !paymentStates?.some(state => typeof state.payment_flags.account_linked === 'boolean');
   if (accountFilter.disabled) accountFilter.value = '';
+  const rowsById = new Map(rows.map(row => [row.id, row]));
+  for (const dorsal of dorsals) {
+    const player = rowsById.get(dorsal.registration_id)?.summary.players[dorsal.player_index];
+    if (player) player.dorsal = dorsal.number;
+  }
   for (const row of rows) {
-    for (const d of dorsals.filter(d => d.registration_id === row.id)) {
-      if (row.summary.players[d.player_index]) row.summary.players[d.player_index].dorsal = d.number;
-    }
     row.paymentFlags = flags.get(row.id);
     row.accountLinked = row.paymentFlags?.account_linked;
     row.accountEmail = row.paymentFlags?.account_email;

@@ -1,0 +1,28 @@
+ENTRENADORES · PRIMERA FASE · DESARROLLO
+
+El administrador entra en Gestión del club > Entrenadores.
+Busca una cuenta por nombre o correo (mínimo dos caracteres) o pulsa Ver entrenadores actuales.
+Dar rol de entrenador / Retirar rol muestra la cuenta completa antes de Confirmar cambio.
+No se concede el rol a una cuenta sin correo verificado. No se crean cuentas nuevas.
+La misma cuenta conserva compras, inscripciones, vínculos familiares y condición de socio.
+
+El rol se guarda por UUID de cuenta, sin usar el correo como identificador permanente.
+Solo el administrador verificado puede consultar cuentas y conceder o retirar el rol.
+Los datos de perfil o metadatos de registro no conceden roles.
+La migración 178 guarda auditoría de actor, cuenta, acción y fecha.
+Cada modificación exige la versión que se mostró al administrador; los cambios simultáneos
+no se sobreescriben y deben volver a consultarse.
+bm_pinto_my_club_roles devuelve solo los roles de la propia cuenta, para las herramientas futuras.
+
+NO concede acceso general a datos de otros jugadores, ni habilita todavía asistencia,
+incidencias o un área de entrenadores vacía. Se añadirán con sus propios permisos.
+
+Activación futura, cuando se publique esta fase:
+1. Ejecutar sql/178-roles-entrenadores.sql en Supabase (transaccional y repetible).
+2. Publicar panel.html, entrenadores-admin.js y entrenadores-admin.css juntos.
+No se asigna ningún entrenador al instalar el SQL. Los concede el administrador desde el panel.
+
+Pruebas: node dev/test-coaches.cjs y node dev/test-coaches-ui.cjs.
+Vista previa local: arrancar dev/server.cjs con BM_PINTO_DEVELOPMENT_PORT=8141.
+Cuenta ficticia de administrador: admin@example.test / PruebaLocal123!
+El servidor local bloquea producción y usa únicamente la base ficticia.

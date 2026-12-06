@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const root=path.resolve(__dirname,'..');
-async function createDatabase(dataDir){
+async function createDatabase(dataDir,options={}){
  const db=new PGlite(dataDir);
  const fresh=!(await db.query("select to_regclass('bm_pinto.dorsal_assignments') as found")).rows[0].found;
  if(fresh){
@@ -18,6 +18,20 @@ async function createDatabase(dataDir){
  await db.exec(fs.readFileSync(path.join(root,'sql/162-contactos-familia-sin-cuenta.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(root,'sql/163-compras-personales-adultos.sql'),'utf8'));
  await db.exec(fs.readFileSync(path.join(root,'sql/164-estado-socio-en-fichas.sql'),'utf8'));
+  await db.exec("alter table auth.users add column if not exists raw_user_meta_data jsonb default '{}'::jsonb");
+  await db.exec(fs.readFileSync(path.join(root,'sql/178-roles-entrenadores.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'sql/179-area-entrenadores.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'sql/180-plantillas-y-dorsales-confirmados.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'sql/181-asistencia-entrenadores.sql'),'utf8'));
+  if(options.performance187)options.plans186=true;
+  if(options.plans186)options.matches185=true;
+  if(options.matches185)options.sessions183=true;
+  if(options.sessions183)options.sessions182=true;
+  if(options.sessions182)await db.exec(fs.readFileSync(path.join(root,'sql/182-sesiones-y-jugadores-habituales.sql'),'utf8'));
+ if(options.sessions183)await db.exec(fs.readFileSync(path.join(root,'sql/183-jugadores-en-varios-equipos.sql'),'utf8'));
+ if(options.matches185)await db.exec(fs.readFileSync(path.join(root,'sql/185-partidos-federacion.sql'),'utf8'));
+ if(options.plans186)await db.exec(fs.readFileSync(path.join(root,'sql/186-sedes-convocatorias.sql'),'utf8'));
+ if(options.performance187)await db.exec(fs.readFileSync(path.join(root,'sql/187-rendimiento-plantillas.sql'),'utf8'));
  return db;
 }
 module.exports={createDatabase};

@@ -14,7 +14,10 @@ for(const file of fs.readdirSync(root).filter(x=>x.endsWith('.html'))){
 const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
 assert.match(headers,/connect-src 'self' https:\/\/dfwnzfznhnkcqrdcydnx\.supabase\.co;/);
 assert.match(headers,/frame-ancestors 'none'/);assert.match(headers,/object-src 'none'/);
-const original=execFileSync('git',['rev-parse','2c23c7f47c71b945fe48305519fe52b801bda018:index.html'],{cwd:root,encoding:'utf8'}).trim();
+// Comparar con el punto de partida publicado, no con una versión anterior a
+// las mejoras de tienda que ya se integraron en main.
+const baseline=execFileSync('git',['merge-base','HEAD','origin/main'],{cwd:root,encoding:'utf8'}).trim();
+const original=execFileSync('git',['rev-parse',baseline+':index.html'],{cwd:root,encoding:'utf8'}).trim();
 const current=execFileSync('git',['hash-object','index.html'],{cwd:root,encoding:'utf8'}).trim();
 assert.equal(current,original,'el catalogo y checkout operativos permanecen intactos');
 console.log('PASS: paginas publicadas sin demo, recursos locales presentes, CSP de produccion y tienda/checkout intactos.');
