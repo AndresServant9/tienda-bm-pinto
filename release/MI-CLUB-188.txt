@@ -1,0 +1,39 @@
+MI CLUB 188 — DESARROLLO, SIN PUBLICAR
+Rama: desarrollo/mi-club-188. Base de trabajo: rendimiento 187, ya publicado.
+
+Qué cambia
+- El resumen pasa de cinco consultas de datos y una ficha completa por jugador a una sola llamada bm_pinto_my_club_summary_188(), sin parámetros de usuario o familia.
+- Se elimina además la comprobación separada de administrador en este componente: el propio servidor devuelve el modo correcto de resumen. La cabecera de cuenta y el guardado de avisos leídos conservan sus llamadas independientes.
+- Solo se transfieren las fichas resumidas, los planes de pagos autorizados, las solicitudes propias de socio y los tres pedidos recientes. No se transfieren fotos, direcciones, documentos, teléfonos, perfiles completos, destinatarios ni líneas de prendas.
+- Cada inscripción se calcula una sola vez, aunque estén vinculados varios hermanos. Los correos de compras se agrupan antes de consultar pedidos. Cuenta propia tiene prioridad sobre pedido familiar; se conserva un enlace a una ficha autorizada para consultar pedidos familiares o personales.
+- Se conserva la función actual de solicitudes de socio, sus comprobaciones, temporada y estado del carné. No se modifica la cuota ni se reserva o aplica ningún descuento.
+- Si falla el resumen, la pantalla muestra el error completo y permite actualizar. No presenta una respuesta incompleta como un saldo cero o como ausencia de gestiones. No se añade caché privada al navegador.
+
+Permisos
+Cuenta verificada obligatoria; EXECUTE solo para authenticated y comprobación interna de existencia y verificación del usuario.
+Menores: acceso por cuenta propia o relación familiar confirmada. Un contacto de compras confirmado sin cuenta vinculada no adquiere acceso a las fichas. Mayores de edad: solo cuenta propia, sin heredar el acceso de padres/hermanos.
+El administrador recibe su resumen personal, sin mezclar todos los jugadores ni compras del club.
+Los pedidos propios mantienen la comprobación de correo del JWT de Mis pedidos. Las compras familiares/personalmente vinculadas mantienen los correos autorizados y excluyen pruebas como la ficha actual. La retirada de un vínculo se refleja en la siguiente lectura.
+Función SECURITY DEFINER necesaria para leer tablas privadas; search_path vacío, tablas cualificadas, permisos públicos revocados. No se usan metadatos editables del usuario para autorizar.
+Referencia: https://supabase.com/docs/guides/database/functions#security-definer-vs-invoker
+
+Pruebas realizadas
+- test-hub-188.cjs: SQL con hermanos, inscripción compartida, madre socia, contacto de compras pendiente/confirmado, cuenta familiar vinculada y retirada, adulto independiente, revocación del correo personal, correo JWT distinto, admin, cuenta no verificada y acceso anónimo; top 3 de pedidos, mínimos datos y migración repetible.
+- test-hub.cjs: una llamada de resumen; totales, socios, calendario y enlaces; modos admin/vacío; respuesta inválida, fallo de sesión, respuesta tardía tras salir y cambio de cuenta.
+- test-hub-http-188.cjs: integración de servidor local, SQL e interfaz; dos hermanos, total familiar, una llamada, salida limpia y consulta anónima bloqueada. Usa únicamente cuentas ficticias.
+- Regresiones pasadas: calendario, gestiones, familias, estado de socio, compras de adultos, contactos familiares y recursos/CSP de producción.
+La medición de tamaño es LOCAL y artificial: dos hijos con fotos ficticias de unos 44 KB cada una. Las dos fichas completas serializadas sumaron aproximadamente 135 KB; el resumen completo, unos 1,8 KB. No representa el ahorro real de todas las familias. En producción no se ha aplicado SQL 188 ni se ha medido el tiempo de este nuevo endpoint.
+El entorno local sustituye la función existente de consulta de socios por una dependencia mínima en dev/hub-fixtures.sql; producción sigue usando su función real. El ensayo local no pretende volver a probar la lógica completa de cuotas/carnés de esa dependencia, que este cambio no modifica.
+
+Archivos e integración posterior
+1. Aplicar UNA sola vez supabase/migrations/20261206202149_mi_club_resumen_188.sql o su copia idéntica sql/188-mi-club-resumen.sql. No aplicar las dos como migraciones distintas.
+2. Publicar mi-club.js y mi-club.html después de aplicar SQL 188. Los navegadores con el código anterior siguen usando las funciones existentes: no se elimina ni cambia ninguna de ellas.
+3. Comprobar resumen familiar, adulto y administrador con sesiones normales. Confirmar que no se descargan fichas completas desde Mi club. Si hay que revertir la interfaz, publicar la versión anterior de esos dos archivos; la nueva función de lectura puede permanecer sin uso.
+4. No desplegar dev/hub-fixtures.sql: es exclusivo de la base ficticia local. No requiere cambios de tablas ni migración de datos reales.
+
+Cómo probar localmente
+NODE_PATH debe apuntar a las dependencias del proyecto. npm run test:hub ejecuta las pruebas SQL y DOM.
+node dev/server.cjs inicia el entorno aislado (puerto 8140 por defecto, configurable con BM_PINTO_DEVELOPMENT_PORT). En /mi-club se puede entrar con familia@example.test / PruebaLocal123!. El servidor inyecta el aviso de desarrollo y bloquea llamadas a Supabase real.
+Para test-hub-http-188.cjs debe haber un servidor aislado en el puerto 8148, o indicar el puerto mediante BM_PINTO_DEVELOPMENT_PORT.
+
+Siguiente bloque independiente: paginación y filtros de inscripciones/socios desde servidor; después, configuración de temporada. Main y la base de producción conservan la publicación 187.

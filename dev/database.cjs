@@ -32,6 +32,10 @@ async function createDatabase(dataDir,options={}){
  if(options.matches185)await db.exec(fs.readFileSync(path.join(root,'sql/185-partidos-federacion.sql'),'utf8'));
  if(options.plans186)await db.exec(fs.readFileSync(path.join(root,'sql/186-sedes-convocatorias.sql'),'utf8'));
  if(options.performance187)await db.exec(fs.readFileSync(path.join(root,'sql/187-rendimiento-plantillas.sql'),'utf8'));
+ if(options.hub188){
+  await db.exec(fs.readFileSync(path.join(__dirname,'hub-fixtures.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'sql/188-mi-club-resumen.sql'),'utf8'));
+ }
  return db;
 }
 module.exports={createDatabase};
