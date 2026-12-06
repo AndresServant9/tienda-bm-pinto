@@ -11,7 +11,7 @@ const until=async(condition)=>{const limit=Date.now()+10000;while(!condition()&&
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
  w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
  try{
-  for(const file of ['dev-guard.js','club-auth.js','dorsales.js','dorsal-picker.js','transferencias.js','justificantes.js','inscripcion.js'])w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+  for(const file of ['dev-guard.js','club-auth.js','dorsales.js','dorsal-picker.js','transferencias.js','justificantes.js','temporada-club.js','inscripcion.js'])w.eval(fs.readFileSync(path.join(root,file),'utf8'));
   await until(()=>w.document.querySelector('.player'));
   w.eval(fs.readFileSync(path.join(root,'inscripcion-pasos.js'),'utf8'));
   const nextStep=w.document.querySelector('.registration-step-actions button:last-child');

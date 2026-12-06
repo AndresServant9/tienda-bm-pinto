@@ -1,0 +1,21 @@
+{
+  "membershipFee": 35,
+  "memberDiscount": 10,
+  "siblingDiscount": 10,
+  "laterDiscountCap": 20,
+  "paymentDates": ["07-01", "09-15", "12-24"],
+  "prorationStart": "12-01",
+  "prorationShares": {"12": 8, "1": 7, "2": 6, "3": 5, "4": 4, "5": 3, "6": 2},
+  "prorationDivisor": 10,
+  "federationChildCents": 6516,
+  "federationSeniorCents": 18760,
+  "categories": [
+    {"birthOffset": 7, "name": "Prebenjamín", "federated": false, "installments": [80,150,150]},
+    {"birthOffset": 9, "name": "Benjamín", "federated": false, "installments": [80,150,150]},
+    {"birthOffset": 11, "name": "Alevín", "federated": true, "installments": [80,200,160]},
+    {"birthOffset": 13, "name": "Infantil", "federated": true, "installments": [80,200,160]},
+    {"birthOffset": 15, "name": "Cadete", "federated": true, "installments": [80,200,160]},
+    {"birthOffset": 17, "name": "Juvenil", "federated": true, "installments": [80,200,160]},
+    {"birthOffset": null, "name": "Sénior", "federated": true, "installments": [80,200,160]}
+  ]
+}

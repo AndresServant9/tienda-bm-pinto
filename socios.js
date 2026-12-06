@@ -9,6 +9,8 @@ const key = 'sb_publishable_U3568BhgdgCt7ysDU5l1CA_1CenKkjU';
 const currency = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'EUR'});
 let draft;
 let reviewRequestId = crypto.randomUUID();
+let membershipCampaign,campaignError;
+const campaignReady=window.ClubCampaign.load().then(config=>{membershipCampaign=config.membership;document.querySelector('h1').textContent='Socios '+membershipCampaign.season;document.title='Socios '+membershipCampaign.season+' · Club Balonmano Pinto';document.querySelector('#membershipFeeNote').textContent='Cuota anual de socio de '+currency.format(membershipCampaign.membershipFee)+'. El club revisará tu justificante y te enviará el carné al validar la solicitud.';}).catch(error=>{campaignError=error.message||'No se pudo consultar la campaña. Recarga la página para reintentar.';clearStatus();for(const form of [profile,renewal])form.querySelector('button[type=submit]').disabled=true;});
 const memberDataActions=document.querySelector('#memberDataActions');
 if(memberDataActions && window.ClubAuth){
   const showActions=session=>{memberDataActions.hidden=!session;};
@@ -35,6 +37,7 @@ function isValidMembershipIdentifier(identifier) {
 }
 
 function clearStatus() {
+  if(campaignError){statusMessage.hidden=false;statusMessage.dataset.kind='error';statusMessage.textContent=campaignError;return;}
   statusMessage.textContent = '';
   statusMessage.hidden = true;
   statusMessage.dataset.kind = 'info';
@@ -54,6 +57,7 @@ for (const form of [profile, renewal]) {
   form.oninput = clearStatus;
   form.onsubmit = async event => {
     event.preventDefault();
+    await campaignReady;if(!membershipCampaign)return;
     const button = form.querySelector('button[type="submit"]');
     if (button.disabled) return;
     const identifier = form.elements.identifier;
@@ -140,10 +144,10 @@ for (const form of [profile, renewal]) {
             ? ' Como la inscripción ya está pagada, aplicamos ' + currency.format(reservation.membership_discount) + ' de descuento en tu cuota de socio.' : '') +
           (reservation.pending_installment_discount > 0
             ? ' Al validar el justificante, se aplicará un ajuste de ' + currency.format(reservation.pending_installment_discount) + ' en la última cuota de la inscripción.' : '')
-          : 'Cuota anual general: 35 €.')
-      : 'Renovación comprobada en el histórico de socios · Cuota anual general: 35 €.';
+          : 'Cuota anual general: '+currency.format(membershipCampaign.membershipFee)+'.')
+      : 'Renovación comprobada en el histórico de socios · Cuota anual general: '+currency.format(membershipCampaign.membershipFee)+'.';
     window.ClubTransfers.render(document.querySelector('#transferDetails'),
-      'SOCIO 2026/2027 ' + (kind === 'new' ? data.fullName.trim() : normalized));
+      'SOCIO '+membershipCampaign.season+' ' + (kind === 'new' ? data.fullName.trim() : normalized));
     clearStatus();
     form.hidden = true;
     receiptStep.hidden = false;
@@ -170,13 +174,13 @@ receiptStep.onsubmit = async event => {
     const response = await fetch(api, {
       method: 'POST',
       headers: {apikey: key, 'Content-Type': 'application/json'},
-      body: JSON.stringify({...draft.submission, p_receipt: encoded, p_privacy: {version:'2026-2027-v3', acknowledged:receiptStep.elements.privacyRead.checked}}),
+      body: JSON.stringify({...draft.submission, p_receipt: encoded, p_privacy: {version:membershipCampaign.privacyVersion, acknowledged:receiptStep.elements.privacyRead.checked}}),
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
       const failure = await response.json().catch(() => ({}));
       if (failure.message === 'No se pudo tramitar la solicitud' || failure.code === '23505') {
-        throw Error('Ya hay una solicitud de alta o renovación para este documento en 2026/2027. Contacta con el club si necesitas corregirla.');
+        throw Error('Ya hay una solicitud de alta o renovación para este documento en '+membershipCampaign.season+'. Contacta con el club si necesitas corregirla.');
       }
       if (failure.message === 'Formato de justificante no admitido' ||
           failure.message === 'Adjunta un justificante de hasta 5 MB') {

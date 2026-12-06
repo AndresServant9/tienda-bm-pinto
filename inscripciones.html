@@ -2,7 +2,7 @@
 <html lang="es"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>Inscripción 2026/2027 · Balonmano Pinto</title>
+<title>Inscripción · Balonmano Pinto</title>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=177"><script src="/club-auth.js?v=114" defer></script><script src="/club-shell.js?v=179" defer></script>
 <link rel="stylesheet" href="transferencias.css?v=104">
 <link rel="stylesheet" href="dorsal-picker.css?v=141">
@@ -37,7 +37,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 @media print { .form-message { display: none; } }
 </style>
 <main>
-<header class="club-header"><img src="escudo.png" alt="Escudo del club"><div><p>Club Balonmano Pinto</p><h1>Inscripción 2026/2027</h1></div>
+<header class="club-header"><img src="escudo.png" alt="Escudo del club"><div><p>Club Balonmano Pinto</p><h1>Inscripción</h1></div>
 <nav class="club-nav" aria-label="Navegación del club" hidden>
   <a href="/">Tienda</a>
   <a href="/inscripciones" aria-current="page">Inscripciones</a>
@@ -69,7 +69,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 </fieldset>
 <div data-registration-step="1"><fieldset><legend>Forma de pago</legend>
 <label><input type="radio" name="payment" value="single" checked> Pago único</label>
-<small>El pago único vence el 1 de julio de 2026. A partir de esa fecha, vence el día en que envíes la inscripción.</small>
+<small id="singlePaymentNote">Consultando las fechas de la temporada…</small>
 <label id="splitPaymentOption"><input type="radio" name="payment" value="split"> Pago fraccionado</label>
 <small id="proratedPaymentNote" hidden>Desde diciembre se paga al inscribirse. El importe se ajusta al mes de incorporación.</small>
 </fieldset>
@@ -203,7 +203,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <script src="justificantes.js?v=103" defer></script>
 <script src="dorsales.js?v=140" defer></script>
 <script src="dorsal-picker.js?v=141" defer></script>
-<script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=ux-177" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
+<script src="temporada-club.js?v=190" defer></script><script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=190" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
 </html>
 
 

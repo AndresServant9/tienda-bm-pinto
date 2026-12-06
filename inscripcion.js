@@ -1,30 +1,18 @@
-const season = {
-  year: 2026,
-  singlePaymentCutoff: '2026-07-01',
-  dates: ['antes del 1 de julio', 'antes del 15 de septiembre', 'antes del 24 de diciembre'],
-  categories: [
-    {minBirth: 2019, name: 'Prebenjamín', federated: false, installments: [80,150,150]},
-    {minBirth: 2017, name: 'Benjamín', federated: false, installments: [80,150,150]},
-    {minBirth: 2015, name: 'Alevín', federated: true, installments: [80,200,160]},
-    {minBirth: 2013, name: 'Infantil', federated: true, installments: [80,200,160]},
-    {minBirth: 2011, name: 'Cadete', federated: true, installments: [80,200,160]},
-    {minBirth: 2009, name: 'Juvenil', federated: true, installments: [80,200,160]},
-    {minBirth: 0, name: 'Sénior', federated: true, installments: [80,200,160]},
-  ],
-};
+const campaign=typeof document==='undefined'?require('./temporada-club.js'):window.ClubCampaign;
+const season=typeof document==='undefined'?campaign.season(2026,campaign.defaults):{};
 function madridDate(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(now);
 }
-function singlePaymentDeadline(now = new Date()) {
-  return madridDate(now) <= season.singlePaymentCutoff
-    ? 'con vencimiento el 1 de julio de ' + season.year
+function singlePaymentDeadline(now = new Date(),rules=season) {
+  return madridDate(now) <= rules.singlePaymentCutoff
+    ? 'con vencimiento el '+new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Madrid'}).format(new Date(rules.singlePaymentCutoff+'T12:00:00Z'))
     : 'el día en que envíes la inscripción';
 }
-function categoryFor(date) {
-  if (!date || Number(date.slice(0, 4)) > season.year) return null;
-  return season.categories.find(category => Number(date.slice(0, 4)) >= category.minBirth);
+function categoryFor(date,rules=season) {
+  if (!date || Number(date.slice(0, 4)) > rules.year) return null;
+  return rules.categories.find(category => Number(date.slice(0, 4)) >= category.minBirth);
 }
 function ageOnDate(birth, today = new Date()) {
   if (!birth) return null;
@@ -33,33 +21,33 @@ function ageOnDate(birth, today = new Date()) {
     (today.getMonth() + 1 === month && today.getDate() < day);
   return today.getFullYear() - year - Number(beforeBirthday);
 }
-function calculate(players, member, day = madridDate()) {
+function calculate(players, member, day = madridDate(),rules=season) {
   const eligible = players.filter(player => player.team !== 'national' && player.category?.name !== 'Sénior' &&
     player.birth && ageOnDate(player.birth, new Date(day + 'T12:00:00')) < 18);
   const siblings = players.length > 1;
   const lines = players.map(player => {
     const exempt = player.team === 'national';
     const playerMember = player.member ?? member;
-    const memberDiscount = !exempt && playerMember ? 10 : 0;
-    const discount = exempt ? 0 : (siblings ? 10 : 0) + memberDiscount;
+    const memberDiscount = !exempt && playerMember ? rules.memberDiscount : 0;
+    const discount = exempt ? 0 : (siblings ? rules.siblingDiscount : 0) + memberDiscount;
     const payments = exempt ? [0,0,0] : [...player.category.installments];
     if (player.hasKit) payments[0] = 0;
     payments[2] -= discount;
-    if (!exempt && day >= season.year+'-12-01') {
+    if (!exempt && day >= rules.year+'-'+rules.prorationStart) {
       const month = Number(day.slice(5, 7));
-      const tenths = {12: 8, 1: 7, 2: 6, 3: 5, 4: 4, 5: 3, 6: 2}[month] ?? 2;
+      const tenths = rules.prorationShares[month] ?? 2;
       const annual = player.category.installments[1] + player.category.installments[2];
       const fixed = !player.category.federated ? 0 :
-        ['Juvenil', 'Sénior'].includes(player.category.name) ? 18760 : 6516;
-      const prorated = Math.round(fixed + (annual * 100 - fixed) * tenths / 10) / 100;
+        ['Juvenil', 'Sénior'].includes(player.category.name) ? rules.federationSeniorCents : rules.federationChildCents;
+      const prorated = Math.round(fixed + (annual * 100 - fixed) * tenths / rules.prorationDivisor) / 100;
       payments.splice(0, 3, Math.max(0, prorated + payments[0] - discount), 0, 0);
-    } else if (day >= season.year+'-09-15') {
+    } else if (day >= rules.paymentDates[1]) {
       payments[0] += payments[1];
       payments[1] = 0;
     }
     return {...player, member: playerMember, memberDiscount, discount, payments, total: payments.reduce((sum, value) => sum + value, 0)};
   });
-  return {lines, laterDiscount: Math.min(20, eligible.filter(player => !(player.member ?? member)).length * 10)};
+  return {lines, laterDiscount: Math.min(rules.laterDiscountCap, eligible.filter(player => !(player.member ?? member)).length * rules.memberDiscount)};
 }
 function normalizeIdentifier(value) {
   return String(value || '').replace(/[\s.-]/g, '').toUpperCase();
@@ -77,14 +65,19 @@ function scheduledPayments(amounts, deadlines) {
 }
 if (typeof module !== 'undefined') module.exports = {categoryFor, calculate, singlePaymentDeadline, scheduledPayments, isValidIdentifier};
 if (typeof document !== 'undefined') {
+ const pendingForm=document.querySelector('#registration');if(pendingForm){pendingForm.inert=true;pendingForm.setAttribute('aria-busy','true');pendingForm.addEventListener('submit',event=>{if(pendingForm.dataset.ready!=='true')event.preventDefault();});}
  (async()=>{
+  const config=await campaign.load();Object.assign(season,config.registration);
   const renewal=await window.ClubRenewal?.context();
-  if(renewal){const delta=renewal.year-season.year;season.year=renewal.year;season.singlePaymentCutoff=season.year+'-07-01';season.categories.forEach(c=>{if(c.minBirth)c.minBirth+=delta;});const h=document.querySelector('h1');if(h)h.textContent='Renovación '+renewal.season;document.querySelectorAll('small').forEach(el=>{if(el.textContent.includes('1 de julio de 2026'))el.textContent=el.textContent.replace('1 de julio de 2026','1 de julio de '+season.year);});}
+  if(renewal&&renewal.year!==season.year)throw Error('La temporada de renovación no coincide con la campaña abierta.');
+  const h=document.querySelector('h1');if(h)h.textContent=(renewal?'Renovación ':'Inscripción ')+season.season;
+  document.title=(renewal?'Renovación ':'Inscripción ')+season.season+' · Balonmano Pinto';
+  const deadline=document.querySelector('#singlePaymentNote');if(deadline)deadline.textContent='El pago único vence el '+new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Madrid'}).format(new Date(season.singlePaymentCutoff+'T12:00:00Z'))+'. A partir de esa fecha, vence el día en que envíes la inscripción.';
 
   const form = document.querySelector('#registration');
   const container = document.querySelector('#players');
   const summary = document.querySelector('#summary');
-  const proratedSeason = madridDate() >= season.year+'-12-01';
+  const proratedSeason = madridDate() >= season.year+'-'+season.prorationStart;
   document.querySelector('#splitPaymentOption').hidden = proratedSeason;
   document.querySelector('#proratedPaymentNote').hidden = !proratedSeason;
   const reviewStatus = document.querySelector('#reviewStatus');
@@ -722,7 +715,7 @@ if (typeof document !== 'undefined') {
     }
     const calculated = calculate(players, false, day);
     memberSummary.textContent=[...new Set(membershipMessages)].join(' ');
-    const payment = day >= season.year+'-12-01' ? 'single' : form.elements.payment.value;
+    const payment = day >= season.year+'-'+season.prorationStart ? 'single' : form.elements.payment.value;
     const singleDeadline = singlePaymentDeadline(now);
     const deadlines = [day >= season.singlePaymentCutoff ? 'el día de la inscripción' : season.dates[0], ...season.dates.slice(1)];
     const list = document.querySelector('#breakdown');
@@ -789,7 +782,7 @@ if (typeof document !== 'undefined') {
       : familyPayments.map(({deadline, label, amount}) => label + ' · ' + euro.format(amount) + ' ' + deadline).join(' | ');
     document.querySelector('#membership').textContent = !undecided && calculated.laterDiscount
       ? payment === 'split'
-        ? 'Si os hacéis socios más adelante, el descuento de 10 € por menor elegible se aplicará al último pago pendiente. Si ya están confirmados todos los pagos, se aplicará a la cuota de socio, hasta 20 €.'
+        ? 'Si os hacéis socios más adelante, el descuento de '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.memberDiscount)+' por menor elegible se aplicará al último pago pendiente. Si ya están confirmados todos los pagos, se aplicará a la cuota de socio, hasta '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.laterDiscountCap)+'.'
         : 'Si os hacéis socios después de confirmar el pago único, el descuento previsto en el alta es de ' + euro.format(calculated.laterDiscount) + '.'
       : '';
     setStatus(reviewStatus, undecided ? 'El equipo está pendiente de confirmar por el club.' : '', 'info');
@@ -855,6 +848,7 @@ if (typeof document !== 'undefined') {
     finally{reviewing=false;reviewButton.disabled=false;}
   };
   form.dataset.ready = 'true';
+  form.inert=false;form.removeAttribute('aria-busy');
   document.dispatchEvent(new Event('club-registration-ready'));
  })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';document.querySelector('header').after(note);});
 }

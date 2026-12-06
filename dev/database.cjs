@@ -32,9 +32,18 @@ async function createDatabase(dataDir,options={}){
  if(options.matches185)await db.exec(fs.readFileSync(path.join(root,'sql/185-partidos-federacion.sql'),'utf8'));
  if(options.plans186)await db.exec(fs.readFileSync(path.join(root,'sql/186-sedes-convocatorias.sql'),'utf8'));
  if(options.performance187)await db.exec(fs.readFileSync(path.join(root,'sql/187-rendimiento-plantillas.sql'),'utf8'));
- if(options.hub188){
+ if(options.season190)options.panel189=true;
+ if(options.hub188||options.panel189){
   await db.exec(fs.readFileSync(path.join(__dirname,'hub-fixtures.sql'),'utf8'));
   await db.exec(fs.readFileSync(path.join(root,'sql/188-mi-club-resumen.sql'),'utf8'));
+ }
+ if(options.panel189){
+  await db.exec(fs.readFileSync(path.join(__dirname,'panel-fixtures.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'sql/189-panel-paginado.sql'),'utf8'));
+ }
+ if(options.season190){
+  await db.exec(fs.readFileSync(path.join(__dirname,'campaign-fixtures.sql'),'utf8'));
+  await db.exec(fs.readFileSync(path.join(root,'sql/190-temporada-compartida.sql'),'utf8'));
  }
  return db;
 }

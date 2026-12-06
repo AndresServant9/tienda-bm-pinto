@@ -9,13 +9,12 @@ let token = '';
 let rows = [];
 let revision = 0;
 let registrationPage = 1;
+let membershipFee;
 const registrationPageSize = 20;
-function paginateRegistrations(entries, requestedPage) {
-  const pages = Math.max(1, Math.ceil(entries.length / registrationPageSize));
-  const page = Math.max(1, Math.min(pages, Number(requestedPage) || 1));
-  const start = (page - 1) * registrationPageSize;
-  return {page, pages, start, entries: entries.slice(start, start + registrationPageSize)};
-}
+let registrationMeta=null,registrationLoading=false,registrationError=false,memberMeta=null,registrationSearchTimer,memberSearchTimer,exportBusy=false,exportEpoch=0;
+function registrationFilters(){return Object.fromEntries([['reference','reference'],['team','team'],['category','categoryFilter'],['kit','kitFilter'],['account','accountFilter'],['from','registrationFrom'],['until','registrationUntil'],['state','paymentState'],['mode','paymentMode'],['due','dueFilter']].map(([key,id])=>[key,get(id).value]));}
+function memberFilters(){return {query:get('memberSearch').value,state:get('memberState').value,kind:get('memberKind').value};}
+function decodeRegistration(row){row.paymentFlags=row.payment_flags;row.accountEmail=row.account_email;row.accountLinked=row.account_linked;for(const dorsal of row.dorsals||[]){const player=row.summary.players[dorsal.player_index];if(player)player.dorsal=dorsal.number;}return row;}
 
 const panelTabs = [...document.querySelectorAll('[data-panel-tab]')];
 function selectPanel(id) {
@@ -203,52 +202,16 @@ function matchesDueFilter(payment, filter) {
     : payment.due_on >= today && payment.due_on <= end.toISOString().slice(0, 10);
 }
 
-function searchableName(value) {
-  return value.toLowerCase().normalize('NFD').replace(/[\u0300\u0301\u0302\u0308]/g, '');
-}
-
 function matchesPlayerFilters(player, team, category, kit) {
   return (!team || teamName(player) === team) && (!category || player.category === category) &&
     (!kit || player.hasKit === (kit === 'owned'));
 }
 
-function filteredRegistrations() {
-  const query = get('reference').value.trim().toLowerCase();
-  const nameQuery = searchableName(query);
-  const accountFilter = get('accountFilter').value;
-  const team = get('team').value;
-  const category = get('categoryFilter').value;
-  const kit = get('kitFilter').value;
-  const from = get('registrationFrom').value;
-  const until = get('registrationUntil').value;
-  const state = get('paymentState').value;
-  const mode = get('paymentMode').value;
-  const due = get('dueFilter').value;
-  return rows.filter(row => {
-    const received = filterDate.format(new Date(row.received_at));
-    return (reference(row).toLowerCase().includes(query.replace(/^ins-prueba-/, 'ins-')) || row.accountEmail?.toLowerCase().includes(query) ||
-      row.summary.players.some(player => player.name && searchableName(player.name).includes(nameQuery))) &&
-      (!accountFilter || row.accountLinked === (accountFilter === 'linked')) &&
-      (!from || received >= from) && (!until || received <= until) &&
-      row.summary.players.some(player => matchesPlayerFilters(player, team, category, kit)) &&
-      matchesPaymentState(row.paymentFlags, state) &&
-      (!mode || row.paymentFlags?.mode === mode) &&
-      (!due || row.paymentFlags?.installments?.some(payment => matchesDueFilter(payment, due)));
-  });
-}
+function filteredRegistrations(){return rows;}
 
-function renderPaymentTotals(filtered) {
-  const totals = get('filteredPaymentTotals');
-  const entries = filtered.filter(row => row.paymentFlags);
-  totals.textContent = '';
-  if (entries.length) {
-    const amount = name => money.format(entries.reduce((sum, row) =>
-      sum + Math.round(Number(row.paymentFlags[name] ?? 0) * 100), 0) / 100);
-    totals.textContent = [
-      entries.length === filtered.length ? 'Importes de todas las inscripciones filtradas' : 'Importes disponibles (' + entries.length + ' de ' + filtered.length + ')',
-      'Confirmado ' + amount('confirmed'), 'En revisión ' + amount('in_review'), 'Pendiente ' + amount('pending'),
-    ].join(' · ');
-  }
+function renderPaymentTotals(){
+ const totals=get('filteredPaymentTotals');totals.textContent='';if(!registrationMeta?.total)return;
+ const value=registrationMeta.totals;totals.textContent=['Importes de todas las inscripciones filtradas','Confirmado '+money.format(value.confirmed),'En revisión '+money.format(value.in_review),'Pendiente '+money.format(value.pending)].join(' · ');
 }
 
 function filteredKits(registrations) {
@@ -306,36 +269,35 @@ function registrationDetails(row) {
 function render() {
   renderTaskOverview();
   const filtered = filteredRegistrations();
-  get('exportRegistrations').disabled = filtered.length === 0;
-  get('exportPlayers').disabled = filtered.length === 0;
-  const kits = filteredKits(filtered);
-  const exportable = kits.filter(({player}) => player.equipment);
-  const measuredAtClub = exportable.filter(({player}) => player.equipment.fitted).length;
-  get('exportKits').disabled = exportable.length === 0;
-  get('kitExportSummary').textContent = kits.length
+  const total=registrationMeta?.total||0;
+  get('exportRegistrations').disabled = !total||exportBusy;
+  get('exportPlayers').disabled = !total||exportBusy;
+  const kits = {length:registrationMeta?.kits.total||0};
+  const exportable = {length:registrationMeta?.kits.exportable||0};
+  const measuredAtClub = registrationMeta?.kits.fitted||0;
+  get('exportKits').disabled = exportable.length === 0||exportBusy;
+  get('kitExportSummary').textContent = registrationLoading ? 'Consultando packs…' : registrationError ? 'Resumen de packs no disponible.' : kits.length
     ? [
       exportable.length + ' packs exportables',
       measuredAtClub ? measuredAtClub + ' con tallas tomadas en el club (sin talla en el Excel)' : '',
       kits.length > exportable.length ? (kits.length - exportable.length) + ' sin datos de prendas' : '',
     ].filter(Boolean).join(' · ')
     : 'Ningún jugador de la selección necesita el pack.';
-  const due = get('dueFilter').value;
-  get('exportInstallments').disabled = !filtered.some(row =>
-    row.paymentFlags?.installments?.some(payment => matchesDueFilter(payment, due)));
-  get('count').textContent = filtered.length + (filtered.length === 1 ? ' inscripción' : ' inscripciones');
-  const pagination = paginateRegistrations(filtered, registrationPage);
+  get('exportInstallments').disabled = !registrationMeta?.has_installments||exportBusy;
+  get('count').textContent = registrationLoading?'Consultando inscripciones…':registrationError?'Listado no disponible.':total + (total === 1 ? ' inscripción' : ' inscripciones');
+  const pagination={page:registrationPage,pages:Math.max(1,Math.ceil(total/registrationPageSize)),start:(registrationPage-1)*registrationPageSize,entries:filtered};
   registrationPage = pagination.page;
   for (const info of document.querySelectorAll('[data-page-information]')) {
-    info.textContent = filtered.length
-      ? 'Página ' + pagination.page + ' de ' + pagination.pages + ' · Mostrando ' + (pagination.start + 1) + '–' + (pagination.start + pagination.entries.length) + ' de ' + filtered.length
-      : '0 resultados';
+    info.textContent = registrationLoading?'Consultando…':total
+      ? 'Página ' + pagination.page + ' de ' + pagination.pages + ' · Mostrando ' + (pagination.start + 1) + '–' + (pagination.start + pagination.entries.length) + ' de ' + total
+      : registrationError?'Listado no disponible.':'0 resultados';
   }
-  for (const button of document.querySelectorAll('[data-page-previous]')) button.disabled = pagination.page === 1;
-  for (const button of document.querySelectorAll('[data-page-next]')) button.disabled = pagination.page === pagination.pages;
-  get('emptyRegistrations').hidden = filtered.length > 0;
-  renderPaymentTotals(filtered);
+  for (const button of document.querySelectorAll('[data-page-previous]')) button.disabled = registrationLoading||!registrationMeta||pagination.page === 1;
+  for (const button of document.querySelectorAll('[data-page-next]')) button.disabled = registrationLoading||!registrationMeta||pagination.page === pagination.pages;
+  get('emptyRegistrations').hidden = registrationLoading||registrationError||total>0;
+  renderPaymentTotals();
   get('registrations').replaceChildren(...pagination.entries.map(row => {
-    const entry = document.createElement('li');
+    const entry = document.createElement('li');entry.dataset.registrationId=row.id;
     const details = document.createElement('details');
     details.append(item('summary', 'Ver cuotas y estado'));
     details.addEventListener('toggle', async () => {
@@ -350,10 +312,10 @@ function render() {
         const due = get('dueFilter').value;
         if (!matchesPaymentState(account, get('paymentState').value) || (mode && account.mode !== mode) ||
           (due && !account.installments.some(payment => matchesDueFilter(payment, due)))) {
-          render();
+          await load();
           return;
         }
-        renderPaymentTotals(filteredRegistrations());
+        renderPaymentTotals();
         status.textContent = account.agreement_pending ? 'Acuerdo pendiente de concretar' :
           [account.mode === 'demand' ? 'Pago a demanda' : account.mode === 'agreement' ? 'Acuerdo de pago con el club' : account.mode === 'single' ? 'Pago único' : 'Pago fraccionado',
             'Total ' + money.format(account.total), 'Confirmado ' + money.format(account.confirmed),
@@ -379,12 +341,7 @@ function render() {
                   p_installment: payment.installment,
                 });
                 if (!details.isConnected) return;
-                status.remove();
-                installments.remove();
-                details.querySelector(':scope > button')?.remove();
-                details.querySelector(':scope > details')?.remove();
-                details.dispatchEvent(new Event('toggle'));
-                get('status').textContent = 'Ingreso confirmado.';
+                if(await reloadRegistration(row.id))get('status').textContent = 'Ingreso confirmado.';
               } catch {
                 if (!details.isConnected) return;
                 get('status').textContent = 'No se pudo confirmar el ingreso. Actualiza las cuotas antes de reintentarlo.';
@@ -444,8 +401,7 @@ function render() {
                 });
                 if (!details.isConnected) return;
                 get('status').textContent = 'Justificante rechazado. La familia ya puede adjuntar otro.';
-                details.replaceChildren(details.querySelector('summary'));
-                if (details.open) details.dispatchEvent(new Event('toggle'));
+                await reloadRegistration(row.id);
               } catch (error) {
                 if (!details.isConnected) return;
                 get('status').textContent = error.code === 'PGRST202'
@@ -461,10 +417,7 @@ function render() {
         details.append(installments);
         {
           const editor = document.createElement('details');
-          editor.append(item('summary', 'Modificar cuotas'), agreementForm(row, account, () => {
-            details.replaceChildren(details.querySelector('summary'));
-            if (details.open) details.dispatchEvent(new Event('toggle'));
-          }));
+          editor.append(item('summary', 'Modificar cuotas'), agreementForm(row, account, () => reloadRegistration(row.id)));
           details.append(editor);
         }
         if (!['agreement', 'demand'].includes(account.mode) && account.confirmed === 0 && account.in_review === 0 && account.pending > 0) {
@@ -476,12 +429,7 @@ function render() {
             try {
               await rpc('bm_pinto_activate_registration_test_agreement', { p_registration_id: row.id });
               if (!details.isConnected) return;
-              status.remove();
-              installments.remove();
-              agreement.remove();
-              details.querySelector(':scope > details')?.remove();
-              details.dispatchEvent(new Event('toggle'));
-              get('status').textContent = 'Acuerdo activado.';
+              if(await reloadRegistration(row.id))get('status').textContent = 'Acuerdo activado.';
             } catch (error) {
               if (!details.isConnected) return;
               get('status').textContent = error.code === '23514'
@@ -551,9 +499,7 @@ function render() {
       try {
         const deleted = await rpc('bm_pinto_delete_registration_test', {p_id: row.id});
         if (token !== session) return;
-        rows = rows.filter(registration => registration.id !== row.id);
-        render();
-        get('status').textContent = deleted ? 'Inscripción eliminada.' : 'La inscripción ya se había eliminado.';
+        if(await reloadRegistration())get('status').textContent = deleted ? 'Inscripción eliminada.' : 'La inscripción ya se había eliminado.';
       } catch (error) {
         if (token !== session) return;
         result.textContent = error.code === '23514' ? 'Esta inscripción tiene pagos confirmados y no se puede eliminar.'
@@ -568,69 +514,32 @@ function render() {
   }));
 }
 
-async function load() {
-  const current = ++revision;
-  const [response, paymentStates, dorsals] = await Promise.all([
-    rpc('bm_pinto_list_registration_tests'),
-    rpc('bm_pinto_registration_test_payment_states').catch(error => {
-      if (error.status === 404 || error.code === 'PGRST202') return null;
-      throw error;
-    }),
-    rpc('bm_pinto_my_registration_dorsals'),
-  ]);
-  if (revision !== current) return;
-  rows = response.sort((a, b) => new Date(b.received_at) - new Date(a.received_at) || a.id.localeCompare(b.id));
-  const paymentFilter = get('paymentState');
-  paymentFilter.disabled = !paymentStates;
-  get('reviewReceipts').disabled = !paymentStates;
-  paymentFilter.title = paymentStates ? '' : 'Ejecuta el SQL 39 para activar este filtro.';
-  if (!paymentStates) paymentFilter.value = '';
-  const flags = new Map((paymentStates ?? []).map(state => [state.id, state.payment_flags]));
-  const modeFilter = get('paymentMode');
-  modeFilter.disabled = !paymentStates?.some(state => state.payment_flags.mode);
-  if (modeFilter.disabled) modeFilter.value = '';
-  const dueFilter = get('dueFilter');
-  dueFilter.disabled = !paymentStates?.some(state => Array.isArray(state.payment_flags.installments));
-  if (dueFilter.disabled) dueFilter.value = '';
-  const accountFilter = get('accountFilter');
-  accountFilter.disabled = !paymentStates?.some(state => typeof state.payment_flags.account_linked === 'boolean');
-  if (accountFilter.disabled) accountFilter.value = '';
-  const rowsById = new Map(rows.map(row => [row.id, row]));
-  for (const dorsal of dorsals) {
-    const player = rowsById.get(dorsal.registration_id)?.summary.players[dorsal.player_index];
-    if (player) player.dorsal = dorsal.number;
-  }
-  for (const row of rows) {
-    row.paymentFlags = flags.get(row.id);
-    row.accountLinked = row.paymentFlags?.account_linked;
-    row.accountEmail = row.paymentFlags?.account_email;
-  }
-  const select = get('team');
-  const previous = select.value;
-  const teams = [...new Set(rows.flatMap(row => row.summary.players.map(teamName)))].sort((a, b) => a.localeCompare(b, 'es'));
-  select.replaceChildren(new Option('Todos los equipos', ''), ...teams.map(team => new Option(team, team)));
-  if (teams.includes(previous)) select.value = previous;
-  const category = get('categoryFilter');
-  const previousCategory = category.value;
-  const categories = [...new Set(rows.flatMap(row => row.summary.players.map(player => player.category)))].sort((a, b) => a.localeCompare(b, 'es'));
-  category.replaceChildren(new Option('Todas las categorías', ''), ...categories.map(name => new Option(name, name)));
-  if (categories.includes(previousCategory)) category.value = previousCategory;
-  render();
+async function load(){
+ const current=++revision,session=token,filters=registrationFilters();if(!session)return;
+ registrationLoading=true;registrationError=false;rows=[];registrationMeta=null;render();
+ try{
+  const data=await rpc('bm_pinto_admin_registration_page_189',{p_filters:filters,p_page:registrationPage,p_limit:registrationPageSize});
+  if(current!==revision||token!==session)return;
+  if(data?.version!==189||!Array.isArray(data.rows)||!Number.isInteger(data.total)||!data.options||!data.tasks||!data.kits||!data.totals)throw Error('Página no disponible');
+  registrationMeta=data;registrationPage=data.page;rows=data.rows.map(decodeRegistration);
+  for(const [id,key,label]of [['team','teams','Todos los equipos'],['categoryFilter','categories','Todas las categorías']]){const select=get(id),previous=select.value;select.replaceChildren(new Option(label,''),...data.options[key].map(value=>new Option(value,value)));if(data.options[key].includes(previous))select.value=previous;}
+  for(const id of ['paymentState','paymentMode','dueFilter','accountFilter','reviewReceipts'])get(id).disabled=false;
+ }catch(error){if(current!==revision||token!==session)return;registrationError=true;get('status').textContent=error.serverMessage||'No se pudo consultar el listado. Pulsa Actualizar para reintentar.';throw error;}
+ finally{if(current===revision&&token===session){registrationLoading=false;render();}}
 }
+async function reloadRegistration(id){const session=token;try{await load();if(token!==session)return false;const entry=[...get('registrations').children].find(el=>el.dataset.registrationId===id);const details=entry?.querySelector('details');if(details)details.open=true;return true;}catch{if(token===session)get('status').textContent='El cambio ya está guardado. Pulsa Actualizar para consultar el nuevo estado.';return false;}}
 
-function cardNeedsReview(row){return !row.archived_at&&!row.rejected_at&&Boolean(row.approved_at)&&row.card_state!=='sent';}
 function renderTaskOverview(){
  const target=get('clubTasks');if(!target)return;target.replaceChildren();
- function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count===null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);}
+ function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count==null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);}
  const registrationTask=(state='',due='',account='')=>{selectPanel('registrationsPane');clearRegistrationFilters();get('paymentState').value=state;get('dueFilter').value=due;get('accountFilter').value=account;get('registrationList').open=true;resetPageAndRender();get('registrationList').scrollIntoView({block:'start',behavior:'smooth'});};
- const memberTask=state=>{selectPanel('membersPane');get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;memberDocumentIds=null;if(memberLoaded)renderMembers();};
- const hasFlags=rows.every(row=>row.paymentFlags);
- task(hasFlags?rows.filter(row=>Number(row.paymentFlags?.in_review)>0).length:null,'Inscripciones con justificantes en revisión',()=>registrationTask('in_review'));
- task(hasFlags?rows.filter(row=>row.paymentFlags?.installments?.some(p=>matchesDueFilter(p,'overdue'))).length:null,'Inscripciones con cuotas vencidas',()=>registrationTask('','overdue'));
- task(memberLoaded?memberRows.filter(row=>membershipState(row)==='pending').length:null,'Socios por validar',()=>memberTask('pending'));
- task(memberLoaded?memberRows.filter(row=>membershipState(row)==='awaiting').length:null,'Socios pendientes de justificante',()=>memberTask('awaiting'));
- task(memberLoaded?memberRows.filter(cardNeedsReview).length:null,'Carnés pendientes de envío o comprobación',()=>memberTask('card_issue'));
- task(rows.some(row=>typeof row.accountLinked==='boolean')?rows.filter(row=>row.accountLinked===false).length:null,'Inscripciones sin cuenta vinculada',()=>registrationTask('','','unlinked'));
+ const memberTask=state=>{get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;selectPanel('membersPane');if(memberLoaded)void loadMembers();};
+ task(registrationMeta?.tasks.review,'Inscripciones con justificantes en revisión',()=>registrationTask('in_review'));
+ task(registrationMeta?.tasks.overdue,'Inscripciones con cuotas vencidas',()=>registrationTask('','overdue'));
+ task(memberMeta?.counts.pending,'Socios por validar',()=>memberTask('pending'));
+ task(memberMeta?.counts.awaiting,'Socios pendientes de justificante',()=>memberTask('awaiting'));
+ task(memberMeta?.counts.card_issue,'Carnés pendientes de envío o comprobación',()=>memberTask('card_issue'));
+ task(registrationMeta?.tasks.unlinked,'Inscripciones sin cuenta vinculada',()=>registrationTask('','','unlinked'));
 }
 
 get('login').addEventListener('submit', async event => {
@@ -659,16 +568,14 @@ get('checkScheduledReminder').onclick = async event => {
     button.disabled = false;
   }
 };
-function resetPageAndRender() {
-  registrationPage = 1;
-  render();
-}
+function resetPageAndRender(){registrationPage=1;void load().catch(()=>{});}
+
 for (const id of ['team', 'paymentState', 'paymentMode', 'accountFilter', 'dueFilter', 'categoryFilter', 'kitFilter', 'registrationFrom', 'registrationUntil']) {
   get(id).addEventListener('change', resetPageAndRender);
 }
 function changeRegistrationPage(offset) {
   registrationPage += offset;
-  render();
+  void load().catch(()=>{});
   get('registrationList').open = true;
   get('count').scrollIntoView({block: 'start', behavior: 'smooth'});
 }
@@ -704,9 +611,8 @@ function downloadCsv(table, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function exportPayments(detail) {
+function exportPayments(detail,filtered) {
   if (!token) return;
-  const filtered = filteredRegistrations();
   if (!filtered.length) return;
   const decimal = new Intl.NumberFormat('es-ES', {
     useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -743,13 +649,13 @@ function exportPayments(detail) {
   }
   downloadCsv(table, detail ? 'cuotas.csv' : 'inscripciones.csv');
 }
-get('exportRegistrations').onclick = () => exportPayments(false);
-get('exportInstallments').onclick = () => exportPayments(true);
-get('exportKits').onclick = () => {
+get('exportRegistrations').onclick=()=>withExportRows(entries=>exportPayments(false,entries));
+get('exportInstallments').onclick=()=>withExportRows(entries=>exportPayments(true,entries));
+function exportKitRows(entries){
   if (!token) return;
   const garments = [];
   let missing = 0;
-  for (const {row, player} of filteredKits(filteredRegistrations())) {
+  for (const {row, player} of filteredKits(entries)) {
       const equipment = player.equipment;
       if (!equipment) {
         missing++;
@@ -783,13 +689,13 @@ get('exportKits').onclick = () => {
   get('status').textContent = (garments.length ? 'Packs descargados: ' + garments.length / 3 + '.' : 'No hay packs con datos de prendas para descargar.') +
     (missing ? ' Sin datos de prendas: ' + missing + ' jugadores de inscripciones anteriores.' : '');
 };
-get('exportPlayers').onclick = () => {
+function exportPlayerRows(entries){
   if (!token) return;
   const team = get('team').value;
   const category = get('categoryFilter').value;
   const kit = get('kitFilter').value;
   const table = [['Jugador', 'Categoría', 'Equipo', 'Pack inicial', 'Referencia']];
-  for (const row of filteredRegistrations()) {
+  for (const row of entries) {
     for (const player of row.summary.players) {
       if (!matchesPlayerFilters(player, team, category, kit)) continue;
       table.push([player.name ?? '', player.category, teamName(player),
@@ -798,6 +704,20 @@ get('exportPlayers').onclick = () => {
   }
   if (table.length > 1) downloadCsv(table, 'jugadores.csv');
 };
+get('exportKits').onclick=()=>withExportRows(exportKitRows);
+get('exportPlayers').onclick=()=>withExportRows(exportPlayerRows);
+async function withExportRows(callback){
+ if(!token||exportBusy)return;const session=token,filters=registrationFilters(),fingerprint=JSON.stringify(filters),epoch=++exportEpoch;exportBusy=true;
+ for(const id of ['exportRegistrations','exportInstallments','exportKits','exportPlayers'])get(id).disabled=true;
+ get('status').textContent='Preparando todos los resultados de la exportación…';
+ try{
+  const data=await rpc('bm_pinto_admin_registration_export_189',{p_filters:filters});if(token!==session)return;
+  if(JSON.stringify(registrationFilters())!==fingerprint)throw Error('Los filtros han cambiado. Repite la exportación con la selección actual.');
+  if(!Array.isArray(data)||new Set(data.map(row=>row.id)).size!==data.length)throw Error('No se pudo confirmar la exportación completa.');
+  const entries=data.map(decodeRegistration);callback(entries);if(get('status').textContent.startsWith('Preparando'))get('status').textContent='Exportación preparada: '+entries.length+' inscripciones.';
+ }catch(error){if(token===session)get('status').textContent=error.serverMessage||error.message||'No se pudo preparar la exportación. Reintenta.';}
+ finally{if(epoch===exportEpoch){exportBusy=false;if(token===session){get('exportRegistrations').disabled=get('exportPlayers').disabled=!registrationMeta?.total;get('exportKits').disabled=!registrationMeta?.kits.exportable;get('exportInstallments').disabled=!registrationMeta?.has_installments;}}}
+}
 get('reminderPreview').onsubmit = async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -853,37 +773,20 @@ get('reminderPreview').onsubmit = async event => {
     button.disabled = false;
   }
 };
-get('reference').addEventListener('input', resetPageAndRender);
+get('reference').addEventListener('input',()=>{clearTimeout(registrationSearchTimer);registrationSearchTimer=setTimeout(resetPageAndRender,250);});
 let memberRows = [];
 let memberRoutes = {};
 let memberPage = 1;
 let memberLoaded = false;
 let memberLoadRevision = 0;
-let memberSearchRevision = 0;
-let memberDocumentIds = null;
 let memberLookupBusy = false;
 let memberActionBusy = false;
 let memberManagementReady = false;
 function membershipState(row) {
   return row.archived_at ? 'archived' : row.rejected_at ? 'rejected' : row.approved_at ? 'approved' : row.awaiting_receipt ? 'awaiting' : 'pending';
 }
-function applyMemberManagement(metadata) {
-  const byId = new Map(metadata.map(row => [row.id, row]));
-  for (const row of memberRows) Object.assign(row, byId.get(row.id) || {});
-}
-function memberDocumentQuery() {
-  const normalized = get('memberSearch').value.replace(/[\s.-]/g, '').toUpperCase();
-  return /^(?:[0-9]{8}|[XYZ][0-9]{7})[A-Z]$/.test(normalized) ? normalized : '';
-}
-function filteredMembers() {
-  const query = searchableName(get('memberSearch').value.trim());
-  const state = get('memberState').value;
-  const kind = get('memberKind').value;
-  const byDocument = Boolean(memberDocumentQuery());
-  return memberRows.filter(row => (state ? state==='card_issue'?cardNeedsReview(row):membershipState(row) === state : !row.archived_at) && (!kind || row.kind === kind) &&
-    (byDocument ? memberDocumentIds?.has(row.id) : !query ||
-      searchableName([row.profile?.fullName, row.profile?.email].filter(Boolean).join(' ')).includes(query)));
-}
+function filteredMembers(){return memberRows;}
+
 function renderMembers() {
   renderTaskOverview();
   if (memberActionBusy) return;
@@ -892,25 +795,25 @@ function renderMembers() {
   const list = get('membershipRequests');
   const routes = memberRoutes;
   const filtered = filteredMembers();
-  const pagination = paginateRegistrations(filtered, memberPage);
+  const total=memberMeta?.total||0;const pagination={page:memberPage,pages:Math.max(1,Math.ceil(total/registrationPageSize)),start:(memberPage-1)*registrationPageSize,entries:filtered};
   memberPage = pagination.page;
   const requests = pagination.entries;
   list.replaceChildren();
-  const counts = state => memberRows.filter(row => membershipState(row) === state).length;
+  const counts=state=>memberMeta?.counts[state]||0;
   const countFilters = get('membershipCountFilters');
   countFilters.replaceChildren();
   if (memberLoaded) for (const [state, label] of [['pending','Por validar'],['awaiting','Sin justificante'],
     ['approved','Validadas'],['rejected','Rechazadas'],['','Todas sin archivar'],['archived','Archivadas']]) {
     const button = item('button', '');
     button.type = 'button';
-    button.append(item('strong', state ? counts(state) : memberRows.filter(row => !row.archived_at).length), label);
+    button.append(item('strong', state ? counts(state) : memberMeta.counts.active), label);
     button.setAttribute('aria-pressed', String(get('memberState').value === state));
     button.disabled = memberLookupBusy;
-    button.onclick = () => {get('memberState').value = state; memberPage = 1; status.textContent = ''; renderMembers();};
+    button.onclick=()=>{get('memberState').value=state;memberPage=1;void loadMembers();};
     countFilters.append(button);
   }
-  get('membershipCounts').textContent = memberLoaded ? 'Mostrando ' + requests.length + ' de ' + memberRows.length +
-    ' solicitudes en total · ' + filtered.length + ' coinciden con los filtros.' : '';
+  get('membershipCounts').textContent = memberLoaded ? 'Mostrando ' + requests.length + ' de ' + memberMeta.counts.total +
+    ' solicitudes en total · ' + total + ' coinciden con los filtros.' : '';
   const selectedState = get('memberState').value;
   get('membershipHelp').hidden = !memberLoaded || !['awaiting','rejected','archived'].includes(selectedState);
   get('membershipHelp').textContent = selectedState === 'awaiting'
@@ -919,9 +822,9 @@ function renderMembers() {
     : 'Puedes archivar las rechazadas para retirarlas del listado habitual. Se conservarán sus datos y justificantes.';
   get('memberPrevious').disabled = memberPage === 1 || memberLookupBusy;
   get('memberNext').disabled = memberPage === pagination.pages || memberLookupBusy;
-  get('memberPageInformation').textContent = memberLookupBusy ? 'Buscando DNI/NIE…' : !memberLoaded ? 'Consulta las solicitudes para empezar.' :
-    filtered.length ? 'Página ' + memberPage + ' de ' + pagination.pages + ' · Mostrando ' + (pagination.start + 1) + '–' +
-    (pagination.start + requests.length) + ' de ' + filtered.length : 'No hay solicitudes que coincidan con estos filtros.';
+  get('memberPageInformation').textContent = memberLookupBusy ? 'Consultando solicitudes…' : !memberLoaded ? 'Consulta las solicitudes para empezar.' :
+    total ? 'Página ' + memberPage + ' de ' + pagination.pages + ' · Mostrando ' + (pagination.start + 1) + '–' +
+    (pagination.start + requests.length) + ' de ' + total : 'No hay solicitudes que coincidan con estos filtros.';
   const requestMembershipCard = (id, campaign) => request('/functions/v1/' +
     (campaign ? 'enviar-carne-socio-campana' : 'enviar-carne-socio-prueba'), {id});
     for (const request of requests) {
@@ -939,7 +842,7 @@ function renderMembers() {
         const fee = Number(data.membership_discount || 0);
         const installment = Number(data.installment_discount || 0);
         discounts.textContent = [
-          fee ? 'Descuento en la cuota de socio: ' + money.format(fee) + ' · Cuota calculada: ' + money.format(35 - fee) : '',
+          fee ? 'Descuento en la cuota de socio: ' + money.format(fee) + ' · Cuota calculada: ' + money.format(membershipFee - fee) : '',
           installment ? 'Ajuste en la última cuota de inscripción: ' + money.format(installment) : '',
         ].filter(Boolean).join(' · ');
       }
@@ -977,7 +880,7 @@ function renderMembers() {
           sendCard.disabled = false;
         }
       }
-      sendCard.onclick = sendApprovedCard;
+      sendCard.onclick=async()=>{await sendApprovedCard();if(token===session)await reloadMemberPage(cardStatus.textContent);};
       if (request.kind === 'renew') result.textContent += request.previous_member
         ? ' · Documento en el padrón anterior' : ' · Documento sin coincidencia en el padrón anterior';
       if (request.kind === 'renew' && request.previous_member && !request.profile?.email) {
@@ -1013,7 +916,7 @@ function renderMembers() {
         } finally {
           approve.disabled = rejectRequest.disabled = false;
           memberActionBusy = false;
-          if (token === session) renderMembers();
+          if(token===session)await reloadMemberPage(status.textContent||result.textContent);
         }
       };
       const archiveRequest = item('button', request.archived_at ? 'Sacar del archivo' : 'Archivar solicitud');
@@ -1025,16 +928,16 @@ function renderMembers() {
         memberActionBusy = true;
         archiveRequest.disabled = true;
         try {
-          const metadata = await rpc('bm_pinto_manage_membership_requests', {p_id: request.id, p_archived: !request.archived_at});
+          const metadata=await rpc('bm_pinto_admin_archive_member_189',{p_id:request.id,p_archived:!request.archived_at});
           if (token !== session) return;
           const wasArchived = Boolean(request.archived_at);
-          applyMemberManagement(metadata);
+          Object.assign(request,metadata||{});
           status.textContent = wasArchived ? 'Solicitud devuelta a Rechazadas.' : 'Solicitud archivada. Puedes recuperarla en Archivadas.';
         } catch {
           if (token === session) status.textContent = 'No se pudo cambiar el archivo. Actualiza las solicitudes antes de reintentarlo.';
         } finally {
           memberActionBusy = false;
-          if (token === session) renderMembers();
+          if(token===session)await reloadMemberPage(status.textContent);
         }
       };
       download.onclick = async () => {
@@ -1069,7 +972,7 @@ function renderMembers() {
           .filter(row => membershipState(row) === 'pending').map(row => row.id);
         let approved = false;
         try {
-          const validated = await rpc('bm_pinto_review_membership_test', {p_id: request.id, p_approve: true});
+          const validated = await rpc('bm_pinto_admin_validate_member_189',{p_id:request.id});
           if (token !== session || !entry.isConnected) return;
           if (!validated?.approved_at) throw Error('Solicitud no disponible');
           Object.assign(request, validated);
@@ -1089,11 +992,11 @@ function renderMembers() {
           approve.disabled = rejectRequest.disabled = false;
           memberActionBusy = false;
           if (token === session) {
-            const remaining = filteredMembers();
+            const feedback=status.textContent;await loadMembers();if(token!==session)return;status.textContent=feedback;const remaining = filteredMembers();
             const next = nextIds.map(id => remaining.find(row => row.id === id)).find(Boolean);
-            if (approved && next) memberPage = Math.floor(remaining.indexOf(next) / registrationPageSize) + 1;
+            const focus=next||remaining.find(row=>membershipState(row)==='pending');
             renderMembers();
-            if (approved && next) get('membershipRequests').querySelector('[data-member-id="' + next.id + '"]')?.focus();
+            if(approved&&focus)get('membershipRequests').querySelector('[data-member-id="'+focus.id+'"]')?.focus();
           }
         }
       };
@@ -1113,61 +1016,24 @@ function renderMembers() {
       list.append(entry);
     }
 }
-async function searchMembers() {
-  const current = ++memberSearchRevision;
-  const session = token;
-  memberPage = 1;
-  memberDocumentIds = null;
-  const identifier = memberDocumentQuery();
-  memberLookupBusy = Boolean(identifier);
-  get('membershipRequestStatus').textContent = '';
-  renderMembers();
-  if (!identifier || !session) return;
-  try {
-    const ids = await rpc('bm_pinto_find_membership_requests', {p_identifier: identifier});
-    if (token !== session || current !== memberSearchRevision) return;
-    memberDocumentIds = new Set(ids);
-  } catch {
-    if (token !== session || current !== memberSearchRevision) return;
-    get('membershipRequestStatus').textContent = 'No se pudo buscar el documento. Vuelve a intentarlo o busca por nombre o correo.';
-  } finally {
-    if (token === session && current === memberSearchRevision) {
-      memberLookupBusy = false;
-      renderMembers();
-    }
-  }
+async function searchMembers(){memberPage=1;await loadMembers();}
+async function loadMembers(){
+ const session=token;if(!session||memberActionBusy)return;const current=++memberLoadRevision;
+ const button=get('loadMembershipRequests');button.disabled=true;memberLookupBusy=true;memberRows=[];memberLoaded=false;renderMembers();get('membershipRequestStatus').textContent='Consultando solicitudes…';
+ try{
+  const data=await rpc('bm_pinto_admin_member_page_189',{p_filters:memberFilters(),p_page:memberPage,p_limit:registrationPageSize});
+  if(token!==session||current!==memberLoadRevision)return;
+  if(data?.version!==189||!Array.isArray(data.rows)||!data.counts||!Number.isInteger(data.total))throw Error('Página no disponible');
+  memberMeta=data;memberPage=data.page;memberRows=data.rows;memberRoutes=Object.fromEntries(memberRows.map(row=>[row.id,{campaign:row.is_campaign===true,state:row.card_state}]));memberManagementReady=true;memberLoaded=true;get('membershipRequestStatus').textContent='';
+ }catch(error){if(token===session&&current===memberLoadRevision){memberMeta=null;get('membershipRequestStatus').textContent=error.serverMessage||'No se pudieron consultar las solicitudes. Pulsa Actualizar para reintentar.';}}
+ finally{if(token===session&&current===memberLoadRevision){memberLookupBusy=false;button.disabled=false;renderMembers();}}
 }
-async function loadMembers() {
-  const session = token;
-  if (!session || memberActionBusy) return;
-  const revision = ++memberLoadRevision;
-  const button = get('loadMembershipRequests');
-  button.disabled = true;
-  get('membershipRequestStatus').textContent = 'Consultando solicitudes…';
-  try {
-    const [requests, routes, management] = await Promise.all([
-      rpc('bm_pinto_review_membership_test', {p_id: null}), rpc('bm_pinto_membership_card_routes', {}),
-      rpc('bm_pinto_manage_membership_requests', {}).catch(() => null),
-    ]);
-    if (token !== session || revision !== memberLoadRevision) return;
-    memberRows = requests;
-    memberRoutes = routes;
-    memberManagementReady = Array.isArray(management);
-    if (memberManagementReady) applyMemberManagement(management);
-    memberLoaded = true;
-    get('membershipRequestStatus').textContent = memberManagementReady ? '' : 'La gestión de archivo no está disponible. Actualiza las solicitudes o contacta con el administrador.';
-    if (memberDocumentQuery()) await searchMembers();
-    else renderMembers();
-  } catch {
-    if (token === session) get('membershipRequestStatus').textContent = 'No se pudieron consultar las solicitudes de socios.';
-  } finally {
-    button.disabled = false;
-  }
-}
+async function reloadMemberPage(message){const session=token;await loadMembers();if(token===session)get('membershipRequestStatus').textContent=message;}
+
 get('loadMembershipRequests').onclick = loadMembers;
-get('memberSearch').addEventListener('input', searchMembers);
+get('memberSearch').addEventListener('input',()=>{clearTimeout(memberSearchTimer);memberSearchTimer=setTimeout(searchMembers,250);});
 for (const id of ['memberState', 'memberKind']) get(id).addEventListener('change', () => {
-  memberPage = 1; get('membershipRequestStatus').textContent = ''; renderMembers();
+  memberPage=1;void loadMembers();
 });
 get('clearMemberFilters').onclick = () => {
   get('memberSearch').value = '';
@@ -1176,8 +1042,7 @@ get('clearMemberFilters').onclick = () => {
   searchMembers();
 };
 for (const [id, offset] of [['memberPrevious', -1], ['memberNext', 1]]) get(id).onclick = () => {
-  memberPage += offset;
-  renderMembers();
+  memberPage+=offset;void loadMembers();
   get('memberPageInformation').scrollIntoView({block: 'center'});
 };
 get('refresh').addEventListener('click', async () => {
@@ -1190,12 +1055,11 @@ get('refresh').addEventListener('click', async () => {
 });
 function clearPanelSession() {
   memberLoadRevision++;
-  memberSearchRevision++;
+  clearTimeout(registrationSearchTimer);clearTimeout(memberSearchTimer);registrationMeta=null;memberMeta=null;registrationError=false;registrationLoading=false;exportBusy=false;exportEpoch++;
   memberRows = [];
   memberRoutes = {};
   memberLoaded = false;
   memberPage = 1;
-  memberDocumentIds = null;
   memberLookupBusy = false;
   memberActionBusy = false;
   memberManagementReady = false;
@@ -1235,7 +1099,7 @@ async function applyPanelSession(session) {
   if(current!==accessRevision)return;
   if(!admin){get('status').textContent='Tu cuenta no tiene permisos de administración.';return;}
   token=session.access_token;
-  try { await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';void loadMembers(); }
+  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;membershipFee=config.membership.membershipFee;document.querySelector('[data-campaign-membership]').textContent=config.membership.season;await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';void loadMembers(); }
   catch { if(current===accessRevision)get('status').textContent='No se pudo cargar el panel. Pulsa Actualizar o vuelve a abrirlo.'; }
 }
 window.ClubAuth.subscribe(applyPanelSession);

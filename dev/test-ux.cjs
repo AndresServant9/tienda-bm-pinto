@@ -38,8 +38,9 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
  }finally{dom.window.close();}
  const membership=new JSDOM(fs.readFileSync(path.join(root,'socios.html'),'utf8'),{url:'https://example.test/socios',runScripts:'outside-only'});const m=membership.window;
  try{
-   m.ClubAuth={current:()=>({user:{email:'adulto@example.test',user_metadata:{full_name:'Adulto ficticio',phone:'600000000'}}}),subscribe:()=>{}};
+   m.ClubAuth={current:()=>({user:{email:'adulto@example.test',user_metadata:{full_name:'Adulto ficticio',phone:'600000000'}}}),subscribe:()=>{}};m.ClubCampaign={load:async()=>({membership:{season:'2026/2027',membershipFee:35}})};
    m.eval(fs.readFileSync(path.join(root,'socios.js'),'utf8'));
+   await tick();
    m.document.querySelector('#useMemberAccount').click();const form=m.document.querySelector('#profile');assert.equal(form.elements.email.value,'adulto@example.test');assert.equal(form.elements.identifier.value,'');
    assert.equal(m.document.querySelector('#useOtherMember'),null);
    assert.match(m.document.querySelector('#useMemberAccount').textContent,/Rellenar con mis datos/);

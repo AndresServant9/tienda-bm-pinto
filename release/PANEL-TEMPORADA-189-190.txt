@@ -1,0 +1,52 @@
+Panel paginado y configuración compartida · 6 de diciembre de 2026
+
+Actualización para publicar · 6 de diciembre de 2026
+SQL 189 aplicado en producción como 20261206220306 y SQL 190 como 20261206220427. Configuración pública comprobada por HTTPS: campañas deportiva y de socios 2026/2027, cuota base de socios 35 €. Los tres endpoints de consulta/exportación del panel rechazan peticiones anónimas. Las tablas/vistas privadas conservan sus restricciones y las tres definiciones anteriores están respaldadas en Supabase y en D:/Copias-seguridad/Balonmano-Pinto/publicacion-189-190-20261206-230053.
+Este commit incorpora los archivos de interfaz para su publicación automática en Cloudflare desde main. El checkout de tienda se conserva. Los avisos del asesor sobre funciones SECURITY DEFINER corresponden a los endpoints públicos previstos y a las funciones de administrador con comprobaciones internas; los nuevos objetos privados tienen RLS o acceso revocado. La protección contra contraseñas filtradas continúa como aviso previo del proyecto, fuera del alcance de este despliegue.
+
+Estado al preparar la rama
+Preparado en desarrollo/panel-temporada-189. No publicado ni aplicado a Supabase de producción en este bloque. Main y la tienda pública conservan su versión anterior. Los ensayos se realizan con datos ficticios en bases locales independientes.
+
+Panel (SQL 189)
+Las inscripciones y solicitudes de socios se consultan en páginas de 20 filas desde el servidor. Búsqueda, filtros y orden estable se aplican antes de devolver cada página. El servidor ajusta la página si una validación o eliminación deja vacía la última.
+Los importes, contadores y resúmenes de packs corresponden a todos los resultados filtrados. Las tareas pendientes muestran los recuentos generales de la campaña. Validar y ver siguiente conserva la posición del listado y permite continuar al avanzar de página.
+CSV, listado de jugadores y Excel de packs consultan expresamente todos los resultados de los filtros. La exportación usa una única sentencia SQL para evitar omisiones entre lotes si los datos cambian. Cambiar filtros o cerrar sesión durante su descarga cancela el resultado pendiente. Se conserva la protección contra fórmulas en CSV.
+La respuesta de validación de socios ya no devuelve el justificante en base64. Descargar un justificante sigue siendo una acción separada. Validación, archivo y auditoría se delegan a las operaciones existentes; este bloque no reescribe sus reglas financieras.
+Todos los RPC privados requieren una cuenta verificada y permisos de administrador comprobados en el servidor. Las vistas y funciones auxiliares no están expuestas a anon ni authenticated.
+
+Alcance de rendimiento
+Se reduce la descarga y el número de elementos dibujados en el navegador; ya no se cargan los listados completos al abrir el panel. Las sumas y tareas globales todavía requieren evaluar el conjunto en el servidor. No se afirma que cada consulta tenga coste constante ni se han medido tiempos en producción.
+Se usa paginación por número de página, adecuada al tamaño actual del club. Para volúmenes mucho mayores se podrá pasar a cursores; la exportación ya evita recorrer páginas independientes.
+
+Configuración compartida (SQL 190)
+Formularios y panel consultan una configuración pública mínima con categorías, cuotas, descuentos y fechas. La campaña deportiva y la de socios se mantienen separadas. La tabla privada guarda las reglas de cada año y bloquea cambios cuando ya existen registros de esa campaña, incluidos los antiguos sin versión de privacidad.
+Las fechas de pagos guardados se resuelven por la campaña de su inscripción, no por el año que esté abierto al consultarlos. Los registros antiguos sin versión permanecen en 2026/2027. Los importes de inscripción siguen guardados en su resumen.
+La cuota base de socios y su consulta personal se conectan a la regla de su campaña. No se modifica la política actual de descuentos ni se abren campañas nuevas.
+Los formularios no usan un año de reserva si falla la consulta: detienen el envío e indican el problema. No se persiste esta configuración en el navegador, para evitar reglas antiguas. La carga simultánea en una misma pantalla comparte petición.
+
+Límite importante antes de abrir 2027/2028
+Este bloque NO completa la migración de todos los procedimientos históricos a otra temporada. Existen operaciones de socios y comprobaciones de descuento que siguen referidas a 2026/2027. Se han añadido comprobaciones de preparación que impiden abrir por accidente una campaña con servidor pendiente de adaptar.
+No cambiar membership_backend_year ni registration_backend_year para saltarse esas comprobaciones. Antes de activar la campaña siguiente hay que adaptar y probar esos procedimientos, sus envíos de carné y textos legales. La configuración de cuotas tampoco sustituye su validación financiera en el servidor. Las reglas futuras se pueden preparar, pero no se deben activar únicamente cambiando un año.
+No se ha añadido una pantalla administrativa para editar campañas. Ese control permanece privado y requiere un despliegue explícito.
+
+Orden para publicar cuando se solicite
+1. Verificar copia de seguridad y estado de las migraciones previas hasta 188.
+2. Aplicar supabase/migrations/20261206210413_panel_paginado_189.sql.
+3. Aplicar supabase/migrations/20261206210503_temporada_compartida_190.sql.
+   Las copias sql/189-panel-paginado.sql y sql/190-temporada-compartida.sql son idénticas a las respectivas migraciones. Usar una ruta u otra, nunca aplicar ambas como migraciones diferentes.
+   SQL 190 guarda la definición previa de los tres procedimientos que adapta y falla si su forma ya no coincide con la inspeccionada. No modifica filas reales de solicitudes, compras o inscripciones.
+4. Publicar panel.html, panel.js, socios.html, socios.js, inscripciones.html, inscripcion.js, temporada-club.js y temporada-base.json. El JSON es la semilla de pruebas/Node; los navegadores obtienen las reglas del servidor.
+5. Comprobar con una sesión normal de administrador páginas/filtros, total global, exportación desde página 2 y validar y ver siguiente. Comprobar inscripción y alta de socio con sus importes actuales. La tienda y su checkout no se modifican.
+6. Si se revierte la interfaz, restaurar los archivos anteriores. Los endpoints añadidos pueden quedar sin uso. Revertir los tres procedimientos adaptados desde la copia privada solo tras revisar que no existen cambios posteriores; no restaurar definiciones automáticamente sobre versiones nuevas.
+No desplegar dev/panel-fixtures.sql ni dev/campaign-fixtures.sql: son dependencias mínimas exclusivas de pruebas locales.
+
+Pruebas
+npm run test:panel: 47 inscripciones, 45 socios, páginas, filtros combinados, DNI, recuentos, totales, exportación completa desde página 2, validación/archivo, permisos y limpieza de datos al cerrar sesión. La prueba DOM también verifica respuestas antiguas, errores de red y cancelación de exportaciones.
+npm run test:campaign: 588 comparaciones de cuotas con la versión publicada de partida, años/fechas, campañas separadas, fechas históricas conservadas, reglas inmutables, repetición de migración, errores y reintentos de configuración, bloqueo de formularios e importes/concepto de socios según campaña.
+npm run test:integration: cuatro ensayos HTTP/DOM con bases ficticias independientes: inscripción, reserva/envío concurrente, Mi club y panel de administrador. El servidor solo escucha en localhost y las páginas de ensayo bloquean llamadas a producción.
+También se comprobaron recursos/CSP de producción y las regresiones de tienda, cabeceras, Mi club, calendario y gestiones. Las pruebas locales sustituyen algunas dependencias financieras previas por fixtures; no equivalen a un ensayo real de cobro ni al envío de carnés.
+
+Vista local
+npm run dev; abrir http://127.0.0.1:8140/panel con admin@example.test / PruebaLocal123!.
+Para revisar formularios: http://127.0.0.1:8140/inscripciones y http://127.0.0.1:8140/socios.
+No se han creado usuarios reales ni enviado correos en estas pruebas.
