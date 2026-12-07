@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/partidos","/dev*","/sql*","/supabase*","/release*","/functions*","/lib*","/package*","/README.md","/.dev-data*","/.git*","/node_modules*"],"exclude":[]}
+{"version":1,"include":["/api/partidos","/dev","/dev/*","/sql","/sql/*","/supabase","/supabase/*","/release","/release/*","/functions","/functions/*","/lib","/lib/*","/package.json","/package-lock.json","/README.md","/dev-guard.js","/.dev-data","/.dev-data/*","/.git","/.git/*","/.github","/.github/*","/node_modules","/node_modules/*"],"exclude":[]}
