@@ -117,6 +117,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
           <button id="tabRegistrations" type="button" role="tab" aria-selected="true" aria-controls="registrationsPane" data-panel-tab="registrationsPane">Inscripciones</button>
           <button id="tabMembers" type="button" role="tab" aria-selected="false" aria-controls="membersPane" data-panel-tab="membersPane" tabindex="-1">Socios</button>
           <button id="tabReminders" type="button" role="tab" aria-selected="false" aria-controls="remindersPane" data-panel-tab="remindersPane" tabindex="-1">Recordatorios</button>
+          <button id="tabSeasons" type="button" role="tab" aria-selected="false" aria-controls="seasonsPane" data-panel-tab="seasonsPane" tabindex="-1">Temporadas</button>
           <button id="tabCoaches" type="button" role="tab" aria-selected="false" aria-controls="coachesPane" data-panel-tab="coachesPane" tabindex="-1">Entrenadores</button>
         </div>
         <button id="logout" class="secondary" type="button">Cerrar sesión</button>
@@ -128,6 +129,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
       <button id="reviewReceipts" class="secondary" type="button">Justificantes por revisar</button>
     </div>
     <div class="filter-grid">
+    <label>Temporada <select id="registrationSeason" disabled><option value="">Campaña actual</option></select></label>
     <label>Equipo <select id="team"><option value="">Todos los equipos</option></select></label>
     <label>Categoría <select id="categoryFilter"><option value="">Todas las categorías</option></select></label>
     <label>Pack inicial <select id="kitFilter">
@@ -205,7 +207,8 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <details class="surface" open>
       <summary>Solicitudes de socios <span data-campaign-membership></span></summary>
       <div class="filter-grid">
-        <label>Nombre, correo o DNI/NIE completo<input id="memberSearch" type="search" autocomplete="off"></label>
+        <label>Temporada <select id="memberSeason" disabled><option value="">Campaña actual</option></select></label>
+      <label>Nombre, correo o DNI/NIE completo<input id="memberSearch" type="search" autocomplete="off"></label>
         <label>Estado<select id="memberState"><option value="pending">Pendientes de validar</option><option value="awaiting">Pendientes de justificante</option><option value="approved">Validadas</option><option value="card_issue">Carnés pendientes de envío o comprobación</option><option value="rejected">Rechazadas</option><option value="">Todos sin archivar</option><option value="archived">Archivadas</option></select></label>
         <label>Trámite<select id="memberKind"><option value="">Altas y renovaciones</option><option value="new">Alta</option><option value="renew">Renovación</option></select></label>
       </div>
@@ -224,6 +227,19 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
       </nav>
       <ul id="membershipRequests"></ul>
     </details>
+    </section>
+    <section id="seasonsPane" role="tabpanel" aria-labelledby="tabSeasons" hidden>
+      <section class="surface">
+        <div class="section-heading"><h2>Temporadas y campañas</h2><button id="campaignAdminRefresh" class="secondary" type="button">Actualizar</button></div>
+        <p>Prepara y abre inscripciones y socios por separado. Los equipos, la asistencia y la tienda mantienen su temporada.</p>
+        <p id="campaignCurrent"></p><p id="campaignAdminStatus" role="status" aria-live="polite"></p>
+        <div id="campaignCards"></div>
+      </section>
+      <details class="surface"><summary>Últimos cambios de campaña</summary><ul id="campaignHistory"></ul></details>
+      <dialog id="campaignReview" aria-label="Revisar cambio de campaña" hidden>
+        <div id="campaignReviewBody"></div><p id="campaignReviewStatus" role="status" aria-live="polite"></p>
+        <div class="actions"><button id="campaignCancel" class="secondary" type="button">Cancelar</button><button id="campaignApply" type="button">Aplicar cambio</button></div>
+      </dialog>
     </section>
     <section id="coachesPane" role="tabpanel" aria-labelledby="tabCoaches" hidden>
       <section class="surface" aria-labelledby="coachHeading">
@@ -261,7 +277,8 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
   </section>
 </main>
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
-<script src="temporada-club.js?v=190" defer></script><script src="panel.js?v=189" defer></script>
+<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=194" defer></script>
+<link rel="stylesheet" href="temporadas-admin.css?v=194"><script src="temporadas-admin.js?v=194" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 <link rel="stylesheet" href="entrenadores-admin.css?v=178"><script src="entrenadores-admin.js?v=178" defer></script>
 </html>

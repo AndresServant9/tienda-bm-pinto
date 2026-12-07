@@ -10,7 +10,11 @@ const currency = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'E
 let draft;
 let reviewRequestId = crypto.randomUUID();
 let membershipCampaign,campaignError;
-const campaignReady=window.ClubCampaign.load().then(config=>{membershipCampaign=config.membership;document.querySelector('h1').textContent='Socios '+membershipCampaign.season;document.title='Socios '+membershipCampaign.season+' · Club Balonmano Pinto';document.querySelector('#membershipFeeNote').textContent='Cuota anual de socio de '+currency.format(membershipCampaign.membershipFee)+'. El club revisará tu justificante y te enviará el carné al validar la solicitud.';}).catch(error=>{campaignError=error.message||'No se pudo consultar la campaña. Recarga la página para reintentar.';clearStatus();for(const form of [profile,renewal])form.querySelector('button[type=submit]').disabled=true;});
+const campaignReady=window.ClubCampaign.load().then(config=>{membershipCampaign=config.membership;document.querySelector('h1').textContent='Socios '+membershipCampaign.season;document.title='Socios '+membershipCampaign.season+' · Club Balonmano Pinto';document.querySelector('#membershipFeeNote').textContent='Cuota anual de socio de '+currency.format(membershipCampaign.membershipFee)+'. El club revisará tu justificante y te enviará el carné al validar la solicitud.';if(membershipCampaign.open===false)throw Error('Las altas y renovaciones de '+membershipCampaign.season+' todavía no están abiertas.');}).catch(error=>{membershipCampaign=null;campaignError=error.message||'No se pudo consultar la campaña. Recarga la página para reintentar.';clearStatus();for(const form of [profile,renewal])form.querySelector('button[type=submit]').disabled=true;});
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+campaignReady.then(()=>{if(membershipCampaign)window.ClubCampaign.linkPrivacy?.(document,membershipCampaign.privacyVersion);});
+for(const input of document.querySelectorAll('input[name=birth]')){input.min='1900-01-01';input.max=today;}
+renewal.elements.identifier.addEventListener('input',()=>{renewal.elements.birth.value='';renewal.elements.birth.required=false;document.querySelector('#renewalBirthField').hidden=true;});
 const memberDataActions=document.querySelector('#memberDataActions');
 if(memberDataActions && window.ClubAuth){
   const showActions=session=>{memberDataActions.hidden=!session;};
@@ -72,6 +76,7 @@ for (const form of [profile, renewal]) {
     const kind = form === profile ? 'new' : 'renew';
     const data = Object.fromEntries(new FormData(form));
     delete data.identifier;
+    if(!data.birth)delete data.birth;
     let reservation;
     const requestId = kind === 'new' ? reviewRequestId : crypto.randomUUID();
     if (kind === 'new') {
@@ -115,7 +120,7 @@ for (const form of [profile, renewal]) {
       statusMessage.textContent = 'Comprobando el histórico de socios…';
       statusMessage.dataset.kind = 'info';
       try {
-        const result = await fetch(new URL('/rest/v1/rpc/bm_pinto_check_membership_test_renewal', api), {
+        const result = await fetch(new URL('/rest/v1/rpc/bm_pinto_check_membership_renewal_192', api), {
           method: 'POST',
           headers: {apikey: key, 'Content-Type': 'application/json'},
           body: JSON.stringify({p_identifier: normalized}),
@@ -123,11 +128,14 @@ for (const form of [profile, renewal]) {
         });
         if (result.status === 429) throw Error('Hay demasiadas consultas. Inténtalo dentro de un minuto.');
         if (!result.ok) throw Error('No se pudo comprobar el padrón. Inténtalo de nuevo.');
-        if (await result.json() !== true) {
+        const check=await result.json();
+        if(typeof check?.eligible!=='boolean'||typeof check.needs_birth!=='boolean')throw Error('No se pudo comprobar el padrón. Inténtalo de nuevo.');
+        if (!check.eligible) {
           statusMessage.dataset.kind = 'error';
           statusMessage.textContent = 'Ese documento no consta en las temporadas admitidas para renovar. Revisa el DNI o NIE o contacta con el club.';
           return;
         }
+        if(check.needs_birth){document.querySelector('#renewalBirthField').hidden=false;renewal.elements.birth.required=true;if(!data.birth){statusMessage.dataset.kind='error';statusMessage.textContent='Completa tu fecha de nacimiento para renovar.';renewal.elements.birth.disabled=false;renewal.elements.birth.focus();return;}}
       } catch (error) {
         statusMessage.dataset.kind = 'error';
         statusMessage.textContent = error.message;

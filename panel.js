@@ -10,10 +10,21 @@ let rows = [];
 let revision = 0;
 let registrationPage = 1;
 let membershipFee;
+let supportsSeasonFilters=false;
+function configurePanelCampaigns(config){
+ membershipFee=config.membership.membershipFee;supportsSeasonFilters=config.panelSeasonFilters===true;
+ const fallback=Number(config.membership.season.slice(0,4)),years=config.years||[fallback];
+ for(const [id,kind] of [['registrationSeason','registration'],['memberSeason','membership']]){
+  const select=get(id);select.replaceChildren();for(const year of years){const option=document.createElement('option');option.value=year;option.textContent=year+'/'+(year+1);select.append(option);}
+  select.value=config[kind]?.year||fallback;select.disabled=!supportsSeasonFilters;
+ }
+ document.querySelector('[data-campaign-membership]').textContent=config.membership.season;
+}
+
 const registrationPageSize = 20;
 let registrationMeta=null,registrationLoading=false,registrationError=false,memberMeta=null,registrationSearchTimer,memberSearchTimer,exportBusy=false,exportEpoch=0;
-function registrationFilters(){return Object.fromEntries([['reference','reference'],['team','team'],['category','categoryFilter'],['kit','kitFilter'],['account','accountFilter'],['from','registrationFrom'],['until','registrationUntil'],['state','paymentState'],['mode','paymentMode'],['due','dueFilter']].map(([key,id])=>[key,get(id).value]));}
-function memberFilters(){return {query:get('memberSearch').value,state:get('memberState').value,kind:get('memberKind').value};}
+function registrationFilters(){return {...(supportsSeasonFilters?{season:get('registrationSeason').value}:{}),...Object.fromEntries([['reference','reference'],['team','team'],['category','categoryFilter'],['kit','kitFilter'],['account','accountFilter'],['from','registrationFrom'],['until','registrationUntil'],['state','paymentState'],['mode','paymentMode'],['due','dueFilter']].map(([key,id])=>[key,get(id).value]))};}
+function memberFilters(){return {...(supportsSeasonFilters?{season:get('memberSeason').value}:{}),query:get('memberSearch').value,state:get('memberState').value,kind:get('memberKind').value};}
 function decodeRegistration(row){row.paymentFlags=row.payment_flags;row.accountEmail=row.account_email;row.accountLinked=row.account_linked;for(const dorsal of row.dorsals||[]){const player=row.summary.players[dorsal.player_index];if(player)player.dorsal=dorsal.number;}return row;}
 
 const panelTabs = [...document.querySelectorAll('[data-panel-tab]')];
@@ -24,6 +35,7 @@ function selectPanel(id) {
     tab.tabIndex = selected ? 0 : -1;
     get(tab.dataset.panelTab).hidden = !selected;
   }
+  if (id === 'seasonsPane' && token) window.ClubCampaignAdmin?.refresh();
   if (id === 'membersPane' && token && !memberLoaded) loadMembers();
 }
 for (const [index, tab] of panelTabs.entries()) {
@@ -570,7 +582,7 @@ get('checkScheduledReminder').onclick = async event => {
 };
 function resetPageAndRender(){registrationPage=1;void load().catch(()=>{});}
 
-for (const id of ['team', 'paymentState', 'paymentMode', 'accountFilter', 'dueFilter', 'categoryFilter', 'kitFilter', 'registrationFrom', 'registrationUntil']) {
+for (const id of ['registrationSeason', 'team', 'paymentState', 'paymentMode', 'accountFilter', 'dueFilter', 'categoryFilter', 'kitFilter', 'registrationFrom', 'registrationUntil']) {
   get(id).addEventListener('change', resetPageAndRender);
 }
 function changeRegistrationPage(offset) {
@@ -842,7 +854,7 @@ function renderMembers() {
         const fee = Number(data.membership_discount || 0);
         const installment = Number(data.installment_discount || 0);
         discounts.textContent = [
-          fee ? 'Descuento en la cuota de socio: ' + money.format(fee) + ' · Cuota calculada: ' + money.format(membershipFee - fee) : '',
+          fee ? 'Descuento en la cuota de socio: ' + money.format(fee) + ' · Cuota calculada: ' + money.format((request.base_fee ?? membershipFee) - fee) : '',
           installment ? 'Ajuste en la última cuota de inscripción: ' + money.format(installment) : '',
         ].filter(Boolean).join(' · ');
       }
@@ -1025,6 +1037,7 @@ async function loadMembers(){
   if(token!==session||current!==memberLoadRevision)return;
   if(data?.version!==189||!Array.isArray(data.rows)||!data.counts||!Number.isInteger(data.total))throw Error('Página no disponible');
   memberMeta=data;memberPage=data.page;memberRows=data.rows;memberRoutes=Object.fromEntries(memberRows.map(row=>[row.id,{campaign:row.is_campaign===true,state:row.card_state}]));memberManagementReady=true;memberLoaded=true;get('membershipRequestStatus').textContent='';
+  if(Number.isInteger(data.season_year))document.querySelector('[data-campaign-membership]').textContent=data.season_year+'/'+(data.season_year+1);
  }catch(error){if(token===session&&current===memberLoadRevision){memberMeta=null;get('membershipRequestStatus').textContent=error.serverMessage||'No se pudieron consultar las solicitudes. Pulsa Actualizar para reintentar.';}}
  finally{if(token===session&&current===memberLoadRevision){memberLookupBusy=false;button.disabled=false;renderMembers();}}
 }
@@ -1032,7 +1045,7 @@ async function reloadMemberPage(message){const session=token;await loadMembers()
 
 get('loadMembershipRequests').onclick = loadMembers;
 get('memberSearch').addEventListener('input',()=>{clearTimeout(memberSearchTimer);memberSearchTimer=setTimeout(searchMembers,250);});
-for (const id of ['memberState', 'memberKind']) get(id).addEventListener('change', () => {
+for (const id of ['memberSeason', 'memberState', 'memberKind']) get(id).addEventListener('change', () => {
   memberPage=1;void loadMembers();
 });
 get('clearMemberFilters').onclick = () => {
@@ -1054,6 +1067,7 @@ get('refresh').addEventListener('click', async () => {
   }
 });
 function clearPanelSession() {
+  supportsSeasonFilters=false;for(const id of ['registrationSeason','memberSeason']){get(id).replaceChildren();get(id).disabled=true;}
   memberLoadRevision++;
   clearTimeout(registrationSearchTimer);clearTimeout(memberSearchTimer);registrationMeta=null;memberMeta=null;registrationError=false;registrationLoading=false;exportBusy=false;exportEpoch++;
   memberRows = [];
@@ -1099,8 +1113,10 @@ async function applyPanelSession(session) {
   if(current!==accessRevision)return;
   if(!admin){get('status').textContent='Tu cuenta no tiene permisos de administración.';return;}
   token=session.access_token;
-  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;membershipFee=config.membership.membershipFee;document.querySelector('[data-campaign-membership]').textContent=config.membership.season;await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';void loadMembers(); }
+  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;configurePanelCampaigns(config);await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';void loadMembers(); }
   catch { if(current===accessRevision)get('status').textContent='No se pudo cargar el panel. Pulsa Actualizar o vuelve a abrirlo.'; }
 }
 window.ClubAuth.subscribe(applyPanelSession);
 window.ClubAuth.getSession().then(applyPanelSession).catch(error=>{get('status').textContent=error.message;});
+
+window.addEventListener('club-campaigns-changed',async()=>{const session=token,current=accessRevision;if(!session)return;try{const config=await window.ClubCampaign.load();if(token!==session||current!==accessRevision)return;configurePanelCampaigns(config);registrationPage=1;memberPage=1;await Promise.all([load(),loadMembers()]);}catch{if(token===session)get('status').textContent='El cambio se guardó. Actualiza el panel para consultar la nueva campaña.';}});

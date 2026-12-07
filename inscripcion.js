@@ -68,6 +68,9 @@ if (typeof document !== 'undefined') {
  const pendingForm=document.querySelector('#registration');if(pendingForm){pendingForm.inert=true;pendingForm.setAttribute('aria-busy','true');pendingForm.addEventListener('submit',event=>{if(pendingForm.dataset.ready!=='true')event.preventDefault();});}
  (async()=>{
   const config=await campaign.load();Object.assign(season,config.registration);
+  campaign.linkPrivacy?.(document,season.privacyVersion);
+  const protocolSeason=document.querySelector('#protocolSeason');if(protocolSeason)protocolSeason.textContent=season.season;
+  if(season.open===false)throw Error('Las inscripciones de '+season.season+' todavía no están abiertas.');
   const renewal=await window.ClubRenewal?.context();
   if(renewal&&renewal.year!==season.year)throw Error('La temporada de renovación no coincide con la campaña abierta.');
   const h=document.querySelector('h1');if(h)h.textContent=(renewal?'Renovación ':'Inscripción ')+season.season;

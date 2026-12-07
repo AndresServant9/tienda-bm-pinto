@@ -1,0 +1,55 @@
+Preparación de 2027/2028 · 7 de diciembre de 2026
+
+Estado
+Rama desarrollo/campana-2027-191, preparada sobre la publicación 189/190. Los SQL nuevos y las funciones de correo NO se han desplegado. No se ha abierto 2027/2028, cambiado main, enviado correo ni modificado registros de producción. Se han consultado únicamente definiciones, permisos y metadatos necesarios para la adaptación.
+
+Qué cambia
+1. La temporada deportiva de equipos/asistencia conserva campaign_release_state.start_year. La campaña de altas deportivas pasa a campaign_ui_control_190.registration_year. Los socios conservan su selector independiente membership_year. Así se podrá admitir la inscripción siguiente sin desplazar equipos, asistencias o partidos de la actual.
+2. campaign_windows_191 controla preparación, apertura y fechas. La campaña siguiente se crea deshabilitada. Las renovaciones de socios no se admiten antes del 1 de junio del año de su campaña, aunque alguien habilite el interruptor antes. El cierre deportivo se mantiene en junio y el de socios en agosto, según las reglas existentes.
+3. Las validaciones del servidor, categorías, importes, prorrateo, justificante, versión de privacidad y comprobación de socio usan la campaña de la inscripción. Los descuentos del alta de socio se calculan solo con inscripciones de esa misma temporada; no aprovechan pagos de la anterior.
+4. La tienda comprueba la condición de socio de la temporada deportiva en curso. Abrir la inscripción siguiente no cambia esa comprobación. Su cálculo de precios y checkout no se modifican. Se conserva el nombre interno prepare_membership_quote_2026_impl por compatibilidad, pero ya no fija el año de las solicitudes.
+5. Se puede renovar desde las dos temporadas anteriores, incluyendo solicitudes nuevas ya validadas. Se guarda una copia del perfil utilizado al renovar. El alta pide nacimiento y la renovación lo solicita si falta. Cambiar el DNI en el formulario borra el nacimiento que se estaba completando. El endpoint público solo responde si existe y si falta nacimiento; no devuelve nombre, correo ni ficha.
+6. La cuenta personal conserva sus solicitudes de distintas campañas. Carnés, descarga, nombre y destinatario se resuelven por la solicitud y no por la campaña que esté abierta al consultarla.
+7. El correo obtiene temporada, plantilla y validez desde una consulta de administrador. Se prepara el carné de 2027/2028 con validez hasta el 31 de agosto de 2028 y la plantilla oficial de 2027 que ya existe en Storage. El envío de prueba sigue dirigido al buzón de ensayo configurado. No se reenvían carnés ya marcados como enviados ni se acepta un contexto inválido.
+8. Los recordatorios mantienen las fechas de cada inscripción. Si coinciden cuotas de varias campañas en un aviso, identifican la temporada de cada una. Se actualiza el enlace al dominio unificado de la tienda. Los vitalicios se sincronizan con la campaña de socios; no se encolan envíos anticipados mientras esté cerrada.
+9. Antes de abrir inscripciones se preparan las reservas de dorsales del año siguiente. La preparación es repetible mientras no se haya abierto ni registrado esa campaña. Conserva los dorsales actuales y sus excepciones históricas, no crea inscripciones y no cambia las asignaciones del año anterior.
+10. Los textos de privacidad, autorizaciones y protocolo ya archivados para ambas campañas coinciden salvo la temporada, según la comparación realizada. Se conserva ese texto y se identifica la versión correspondiente al seguir el enlace del formulario. No se ha hecho una revisión ni modificación de su contenido jurídico o sanitario.
+
+Protecciones y límites
+Los controles y reservas nuevos son privados, con RLS y sin acceso directo de anon/authenticated. Los RPC que consultan carnés verifican cuenta y permisos del administrador. Las funciones existentes conservan sus permisos; las pruebas reproducen los grants inspeccionados.
+SQL 192 conserva las definiciones anteriores de 33 procedimientos y rechaza sustituirlos si han cambiado desde la inspección. SQL 193 hace lo mismo con sus tres procedimientos anteriores. Solo se ignoran diferencias de fin de línea para que el ensayo sea reproducible en Windows y Linux. Ambos son transaccionales y repetibles.
+Las consultas al archivo importado de 2026/2027 y las antiguas herramientas de importación/sincronización no se reinterpretan como datos de la siguiente temporada. El histórico mantiene su año de origen. El número de socio, reglas electorales o el modelo para varias personas con un mismo DNI no cambian en este bloque.
+La apertura es una decisión explícita, no una tarea automática. No hay un panel nuevo para abrir campañas. La fecha concreta de apertura de inscripciones debe fijarse al preparar el lanzamiento; no se ha supuesto marzo o abril sin un día confirmado.
+
+Cómo ensayar localmente
+npm run dev:campaign
+  http://127.0.0.1:8141 muestra la campaña siguiente CERRADA.
+npm run dev:campaign -- --open-preview
+  Abre únicamente el ensayo ficticio, con fecha simulada 1 de junio de 2027. Se puede probar inscripción, alta/renovación y panel. Cuentas: familia@example.test y admin@example.test; contraseña PruebaLocal123!. El DNI ficticio 00000000T consta en el padrón anterior sin nacimiento, para probar esa solicitud de dato.
+  Todo vive en memoria y se descarta al detener el proceso. Las conexiones externas y el correo están bloqueados. No admite registro de usuarios reales ni procesa pedidos de tienda. Los botones de envío de carné indican que SMTP está deshabilitado.
+
+Pruebas realizadas
+test:campaign-next: 784 comparaciones SQL/JavaScript para ambos años; cierre y separación de campañas; renovación desde junio; nacimiento faltante; perfil congelado; solicitudes históricas; duplicados; permisos; detección de funciones modificadas y migraciones repetibles.
+Recorrido completo en base ficticia: reserva de dorsales repetidos históricos, inscripción con familia y justificante, rechazo de versión de otra campaña, pagos y descuentos por temporada, validación, contexto y descarga de carné, vencimientos y recordatorios tras cambiar de selector.
+Correo: ambas temporadas, plantilla/validez/asunto/adjunto, buzón de prueba, reintentos y contexto inválido. PDF, fetch y SMTP simulados: no acredita entrega de correo real.
+test:campaign-http: aplicación y SQL integrados en servidor aislado, campaña cerrada y apertura ficticia, renovación y nacimiento, bloqueo de carpetas privadas. No realiza peticiones a Supabase de producción.
+Regresiones: 588 comparaciones de cuotas de 190, panel, tienda, cabeceras, recursos y CSP. Catalogo/checkout de tienda conservados.
+
+Orden futuro de publicación, manteniendo 2026/2027
+1. Comparar main y definiciones del servidor con esta rama, revisar copia de seguridad reciente y guardar las funciones anteriores. Si el guard de una migración detecta cambios, revisar su diferencia; no eliminar la comprobación para forzarla.
+2. Aplicar UNA ruta de cada SQL, en este orden:
+   supabase/migrations/20261207110623_campanas_independientes_191.sql
+   supabase/migrations/20261207111019_reglas_campana_192.sql
+   supabase/migrations/20261207111903_carnes_por_campana_193.sql
+   Las copias sql/191-..., sql/192-... y sql/193-... son idénticas. No aplicarlas como migraciones adicionales.
+3. Desplegar supabase/functions/enviar-carne-socio-campana/index.ts y enviar-carne-socio-prueba/index.ts, conservando verify_jwt=true y los secretos existentes. Desplegar recordatorio-cuotas/index.ts conservando verify_jwt=false y su autenticación por secreto Cron. No cambiar programación ni destinatarios al hacer este despliegue. Los envíos vitalicios y la descarga de carné existentes ya eligen plantilla por temporada; no necesitan cambiar su código en este bloque.
+4. Publicar los archivos de interfaz de esta rama. Comprobar alta, renovación con/sin nacimiento, privacidad, cuota y estado de campaña con una cuenta normal, además del panel. Una prueba real de recepción del carné se hace solo con destinatario autorizado y solicitud ficticia identificada.
+5. Mantener los selectores y las ventanas en 2026/2027. Publicar este código no equivale a abrir la campaña siguiente.
+Nunca desplegar dev/fixtures, el servidor de ensayo o .dev-data como funciones ni ejecutar sus SQL en producción.
+
+Preparación de la apertura futura (no ejecutada)
+Ampliado por release/TEMPORADAS-ADMIN-194.txt. Instalar también SQL 194 y usar Gestión del club → Temporadas para preparar dorsales, revisar y abrir cada campaña. No modificar los selectores manualmente: el panel incorpora bloqueo de altas en curso, revisión, control de cambios y registro de la operación.
+La configuración comercial de tienda y los equipos/partidos mantienen su propia temporada.
+
+Reversión
+Restaurar primero la interfaz y las funciones de correo anteriores. Las copias function_upgrades_192 y function_upgrades_193 permiten revisar y recuperar definiciones previas, siempre comprobando cambios posteriores antes de ejecutarlas. No restablecer valores por defecto o selectores a ciegas si ya se han registrado solicitudes de la temporada siguiente. Los datos se conservan; este bloque no incluye borrados.

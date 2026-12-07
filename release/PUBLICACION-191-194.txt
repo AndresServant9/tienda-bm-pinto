@@ -1,0 +1,33 @@
+Publicación de la gestión de temporadas · 7 de diciembre de 2026
+
+Base anterior de producción: da9dba7ed62fd1ec1faf5606fff02e88ebd2f7f3.
+Código revisado y probado: 57b6bde y 8d8be07, rama desarrollo/campana-2027-191.
+
+Migraciones instaladas mediante el conector de Supabase:
+20261207145509 campanas_independientes_191
+20261207145557 reglas_campana_192
+20261207145627 carnes_por_campana_193
+20261207145710 administracion_temporadas_194
+Los prefijos de los archivos locales corresponden a su generación original. Las versiones anteriores son las registradas en producción; no ejecutar db push para volver a aplicarlas por su fecha local.
+
+Funciones de correo desplegadas, conservando secretos, destinatarios y configuración de acceso:
+enviar-carne-socio-campana v8, verify_jwt=true
+enviar-carne-socio-prueba v8, verify_jwt=true
+recordatorio-cuotas v2, verify_jwt=false con autenticación por secreto Cron existente
+No se han creado solicitudes ni solicitado envíos para este despliegue.
+
+Estado comprobado antes de publicar la interfaz:
+Temporada de equipos y tienda 2026/2027.
+Campañas públicas de inscripciones y socios 2026/2027, abiertas.
+Campañas 2027/2028 cerradas. Ninguna apertura programada automáticamente.
+8 pedidos, 76 filas de membresía, 3 solicitudes de socio y 0 nuevas inscripciones: recuentos iguales a los previos.
+Tablas de administración y preparación privadas, con RLS y sin SELECT de anon/authenticated.
+Programación Cron existente conservada.
+
+Copia de configuración, definiciones anteriores de funciones y código de correo:
+D:/Copias-seguridad/Balonmano-Pinto/publicacion-191-194-20261207-155409/configuracion-y-funciones-antes.json
+También existe una copia local excluida de Git en .dev-data/deploy194-backup.json.
+
+Acceso: https://tienda-bm-pinto.pages.dev/panel → Temporadas.
+Instrucciones de uso: release/TEMPORADAS-ADMIN-194.txt.
+La operación de abrir una campaña se deja al administrador en la fecha acordada. Publicar esta versión no abre 2027/2028.

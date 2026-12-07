@@ -64,6 +64,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <form id="profile">
       <h2>Alta de socio</h2><p>Completa los datos de quien será socio. El correo electrónico es el contacto para gestionar su alta.</p><div id="memberDataActions" class="member-data-actions" hidden><button type="button" id="useMemberAccount">Rellenar con mis datos</button><small id="memberDataHelp" role="status">Copia los datos disponibles de tu cuenta. Revísalos antes de continuar.</small></div>
       <label>Nombre y apellidos del socio <input name="fullName" autocomplete="name" maxlength="120" required></label>
+      <label>Fecha de nacimiento del socio <input name="birth" type="date" autocomplete="bday" required></label>
       <label>DNI o NIE <input name="identifier" maxlength="12" required></label>
       <label>Municipio <input name="town" autocomplete="address-level2" maxlength="100" required></label>
       <label>Correo electrónico <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
@@ -75,6 +76,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <form id="renewal" hidden>
       <h2>Renovar como socio</h2>
       <label>DNI o NIE del socio <input name="identifier" maxlength="12" required></label>
+      <label id="renewalBirthField" hidden>Fecha de nacimiento del socio <input name="birth" type="date" autocomplete="bday"><small>Falta este dato en tu ficha. Solo tendrás que completarlo una vez.</small></label>
       <button type="submit">Revisar renovación</button>
     </form>
     <p id="status" role="status" hidden></p>
@@ -93,7 +95,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 </main>
 <script src="transferencias.js?v=104" defer></script>
 <script src="justificantes.js?v=103" defer></script>
-<script src="temporada-club.js?v=190" defer></script><script src="socios.js?v=190" defer></script>
+<script src="temporada-club.js?v=191" defer></script><script src="socios.js?v=192" defer></script>
 </html>
 
 

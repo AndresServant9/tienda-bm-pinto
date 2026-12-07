@@ -19,12 +19,18 @@
   "test:hub": "node dev/test-hub-188.cjs && node dev/test-hub.cjs",
   "test:panel": "node dev/test-panel-189.cjs && node dev/test-panel-ui-189.cjs",
   "test:campaign": "node dev/test-campaign-190.cjs && node dev/test-campaign-ui-190.cjs",
+  "dev:campaign": "node dev/campaign-server-193.cjs",
+  "test:campaign-next": "node dev/test-campaign-192.cjs && node dev/test-campaign-journey-193.cjs && node dev/test-campaign-mail-193.cjs && node dev/test-campaign-ui-192.cjs",
+  "test:campaign-http": "node dev/test-campaign-http-193.cjs",
   "test:integration": "node dev/test-integration-190.cjs",
   "test:gestiones": "node dev/test-gestiones.cjs",
   "test:ux": "node dev/test-ux.cjs",
   "test:coaches": "node dev/test-coaches.cjs && node dev/test-coaches-ui.cjs",
   "test:coach-area": "node dev/test-coach-area.cjs && node dev/test-coach-area-ui.cjs",
-  "test:coach-roster-fix": "node dev/test-coach-roster-fix.cjs"
+  "test:coach-roster-fix": "node dev/test-coach-roster-fix.cjs",
+  "dev:temporadas": "node dev/campaign-server-193.cjs --admin-preview",
+  "test:temporadas": "node dev/test-campaign-admin-194.cjs && node dev/test-campaign-admin-ui-194.cjs && node dev/test-campaign-journey-193.cjs --admin-194",
+  "test:temporadas-http": "node dev/test-campaign-admin-http-194.cjs"
  },
  "dependencies": {
   "@electric-sql/pglite": "0.3.14"

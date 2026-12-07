@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto'),{createCampaignDatabase}=require('./campaign-database-192.cjs'),campaign=require('../temporada-club.js'),calc=require('../inscripcion.js');
+(async()=>{const db=await createCampaignDatabase();const q=async(sql,args=[])=>(await db.query(sql,args)).rows;const first=async(sql,args=[])=>(await q(sql,args))[0];const clock=async day=>db.exec("create or replace function bm_pinto.campaign_today_191() returns date language sql stable set search_path='' as $$select date '"+day+"'$$;");
+try{
+ const actor='14000000-0000-4000-8000-000000000001',admin='14000000-0000-4000-8000-000000000003';await q("insert into auth.users(id,email,email_confirmed_at) values($1,'familia@example.test',now()),($2,'admin@example.test',now())",[actor,admin]);await q("select set_config('request.jwt.claim.sub',$1,false)",[actor]);await clock('2026-11-10');
+ assert.equal((await first('select public.bm_pinto_campaign_settings_190() value')).value.registrationYear,2026);
+ await db.exec('update bm_pinto.campaign_ui_control_190 set registration_year=2027 where singleton');
+ assert.equal((await first('select public.bm_pinto_campaign_settings_190() value')).value.registrationOpen,false);assert.equal((await first('select start_year from bm_pinto.campaign_release_state')).start_year,2026,'El equipo y la asistencia conservan su temporada');
+ await assert.rejects(()=>q("select bm_pinto.campaign_year_191('registration',true)"),e=>e.code==='23514');
+ await db.exec('update bm_pinto.campaign_windows_191 set registration_enabled=true where start_year=2027');await clock('2027-06-01');
+ let comparisons=0;for(const year of [2026,2027]){await q('update bm_pinto.campaign_ui_control_190 set registration_year=$1',[year]);const rules=campaign.season(year,campaign.defaults);for(const day of ['06-01','09-01','09-16','11-10','12-01'].map(suffix=>year+'-'+suffix).concat((year+1)+'-01-10',(year+1)+'-05-15'))for(const category of rules.categories)for(const hasKit of [false,true])for(const member of [false,true])for(const siblings of [1,2]){
+  const birth=(category.minBirth||year-24)+'-01-10',player={name:'Jugador ficticio',birth,category,team:'standard',hasKit,member};const others=siblings===2?[{...player,name:'Otro ficticio'}]:[];const expected=calc.calculate([player,...others],false,day,rules).lines[0].payments;const actual=(await first('select bm_pinto.expected_payments_192($1,$2,$3,$4) value',[JSON.stringify({...player,category:category.name}),siblings,member,day])).value;assert.deepEqual(actual.map(Number),expected);comparisons++;
+ }}
+ await db.exec('update bm_pinto.campaign_ui_control_190 set registration_year=2027,membership_year=2027');
+ await assert.rejects(()=>q("select bm_pinto.campaign_year_191('membership',true)"),/preparada/);
+ // Solo ensayo local de los procedimientos; el bloque de carnés habilitará su preparación.
+ await db.exec('update bm_pinto.campaign_windows_191 set membership_ready=true,membership_enabled=true where start_year=2027');await clock('2027-05-31');await assert.rejects(()=>q("select bm_pinto.campaign_year_191('membership',true)"),e=>e.code==='23514');await clock('2027-06-01');assert.equal((await first("select bm_pinto.campaign_year_191('membership',true) value")).value,2027);
+ const hash=(await first("select encode(sha256(convert_to('00000000T','UTF8')),'hex') value")).value;
+ await q("insert into bm_pinto.memberships(season,identifier_hash) values('2026/2027',$1)",[hash]);await q("insert into bm_pinto.membership_renewal_directory values('2026/2027',$1,'Persona ficticia','familia@example.test',$2::jsonb)",[hash,JSON.stringify({town:'Pinto',phone:'600000000'})]);
+ assert.equal((await first("select bm_pinto.member_matches_for_192('00000000T',2027) value")).value,false);const check=(await first("select public.bm_pinto_check_membership_renewal_192('00000000T') value")).value;assert.equal(check.eligible,true);assert.equal(check.needs_birth,true);assert.deepEqual(Object.keys(check).sort(),['eligible','needs_birth']);
+ const memberId=randomUUID(),receipt=Buffer.from('%PDF-1.4\n%%EOF').toString('base64'),privacy={version:'2027-2028-v3',acknowledged:true};
+ await assert.rejects(()=>q('select public.bm_pinto_submit_membership_request($1,$2,$3,$4,$5,$6)',[memberId,'00000000T','renew','{}',receipt,JSON.stringify(privacy)]),/nacimiento/);
+ await q('select public.bm_pinto_submit_membership_request($1,$2,$3,$4,$5,$6)',[memberId,'00000000T','renew',JSON.stringify({birth:'1980-04-15'}),receipt,JSON.stringify(privacy)]);
+ const stored=await first('select season,profile from bm_pinto.membership_test_requests where id=$1',[memberId]);assert.equal(stored.season,'2027/2028');assert.equal(stored.profile.birth,'1980-04-15');assert.equal(stored.profile.fullName,'Persona ficticia');
+ await q("update bm_pinto.membership_renewal_directory set full_name='Nombre posterior' where identifier_hash=$1",[hash]);assert.equal((await first('select bm_pinto.request_profile_192($1) value',[memberId])).value.fullName,'Persona ficticia','La solicitud conserva su ficha de origen');
+ await db.exec('update bm_pinto.campaign_ui_control_190 set membership_year=2026');const mine=(await first('select public.bm_pinto_my_membership_requests() value')).value;assert.ok(mine.some(r=>r.id===memberId&&r.season==='2027/2028'),'La cuenta conserva las solicitudes de otras temporadas');await db.exec('update bm_pinto.campaign_ui_control_190 set membership_year=2027');
+ await assert.rejects(()=>q('select public.bm_pinto_prepare_membership_quote($1,$2,$3)',[randomUUID(),'00000000T','familia@example.test']),/solicitud/);
+ await q("select set_config('request.jwt.claim.sub',$1,false)",[admin]);await q('select public.bm_pinto_review_membership_test($1,true)',[memberId]);assert.equal((await first('select approved_at is not null value from bm_pinto.membership_test_requests where id=$1',[memberId])).value,true);
+ await assert.rejects(()=>q("select public.bm_pinto_check_membership_renewal_192('00000000T')"),/socio/);
+ await db.exec("set role anon");await assert.rejects(()=>q("select * from bm_pinto.campaign_windows_191"),e=>e.code==='42501');await assert.rejects(()=>q("select bm_pinto.member_matches_for_192('00000000T',2027)"),e=>e.code==='42501');await db.exec('reset role');
+ await db.exec(fs.readFileSync('sql/191-campanas-independientes.sql','utf8'));await db.exec(fs.readFileSync('sql/192-reglas-campana.sql','utf8'));
+ const saved=(await first("select pg_get_functiondef('bm_pinto.member_matches(text)'::regprocedure) definition")).definition;
+ await db.exec("create or replace function bm_pinto.member_matches(identifier text) returns boolean language sql stable security definer set search_path='' as $$select false$$;");
+ await assert.rejects(()=>db.exec(fs.readFileSync('sql/192-reglas-campana.sql','utf8')),/ha cambiado/);await db.exec('rollback');await db.exec(saved);
+ console.log('PASS 191/192: '+comparisons+' comparaciones SQL/JS, campañas independientes y cerradas, renovación desde junio, nacimiento faltante, ficha congelada, histórico personal, duplicados, validación, permisos y migraciones repetibles.');
+}finally{await db.close();}})().catch(error=>{console.error(error.stack);process.exitCode=1;});

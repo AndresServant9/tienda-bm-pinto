@@ -1,0 +1,48 @@
+Gestión de temporadas desde el panel · 7 de diciembre de 2026
+
+Estado
+Rama desarrollo/campana-2027-191. Preparado y probado localmente; sin publicar en main, aplicar SQL a producción, abrir 2027/2028 ni enviar correos.
+
+Uso
+Gestión del club → Temporadas, con una cuenta de administrador.
+1. Seleccionar la campaña de Inscripciones o Socios.
+2. Elegir fecha y Guardar preparación. Conserva la campaña pública actual; NO programa una apertura automática.
+3. En inscripciones del año siguiente, Preparar dorsales antes de abrir. Repetir si se modifican las asignaciones actuales. Se respetan las excepciones históricas.
+4. Abrir campaña muestra una revisión con temporada anterior/nueva, fecha, cuotas y advertencias. Aplicar confirma el cambio. El servidor impide abrir antes de la fecha elegida; socios de la siguiente temporada nunca antes del 1 de junio.
+5. Cerrar nuevas solicitudes conserva las fichas, pagos y justificantes. No anula solicitudes existentes ni carnés.
+
+Los dos controles son independientes. Abrir inscripciones 2027/2028 no mueve los socios, la tienda, los equipos, la asistencia ni los partidos. La tienda mantiene su comprobación de socios ligada a la temporada deportiva. El cambio global de temporada de equipos no forma parte de este panel.
+
+Inscripciones y Socios tienen selector de temporada. Los listados, contadores, filtros, exportaciones y cuotas quedan referidos al año seleccionado. Las solicitudes antiguas se pueden revisar, rechazar o archivar por su identificador sin perderlas al cambiar de campaña. El formulario antiguo sigue en su archivo separado.
+
+Las cuotas y reglas se muestran para revisión. Este panel no permite editarlas: antes de recibir solicitudes deben prepararse las reglas de cada futura campaña. Las campañas disponibles ahora son 2026/2027 y 2027/2028.
+
+Revisión y permisos
+- El servidor exige administrador y correo verificado en cada consulta/cambio; las tablas privadas tienen RLS y no conceden acceso directo a usuarios.
+- Cambios registrados con cuenta, fecha y operación. La revisión caduca si cambia la configuración o los dorsales.
+- El cambio de campaña espera a que terminen las altas en curso; las altas usan un bloqueo compartido antes de leer el año para evitar mezclar campañas.
+- Reintentar una misma confirmación no aplica el cambio dos veces. Una misma petición no admite un contenido diferente.
+- Los datos del panel y del diálogo se limpian al salir; respuestas atrasadas de una sesión anterior se descartan.
+- Abrir socios habilita el circuito anual de carnés, incluidos los vitalicios. Se advierte antes de confirmar. Las solicitudes ordinarias siguen requiriendo validación.
+
+Instalación futura, SIN abrir campañas
+1. Seguir primero release/CAMPANA-2027-191-193.txt: SQL 191, 192, 193 en ese orden y desplegar las tres funciones de correo adaptadas. Comprobar las plantillas oficiales privadas 2026 y 2027.
+2. Ejecutar SQL 194: sql/194-administracion-temporadas.sql o su migración equivalente supabase/migrations/20261207134333_administracion_temporadas_194.sql, UNA de las dos copias. Es repetible y se detiene si las funciones que reemplaza han cambiado de forma inesperada. Conserva sus definiciones anteriores en bm_pinto.function_upgrades_194.
+3. Publicar los cambios del frontend de esta rama. Nuevos recursos: temporadas-admin.js y temporadas-admin.css. No omitirlos al preparar los recursos públicos.
+4. Entrar al panel con administrador, comprobar campañas y listados. Instalar 194 no abre ninguna campaña. En la fecha acordada, abrir desde el propio panel tras revisar.
+
+Ensayo local
+npm run dev:temporadas
+Abrir http://127.0.0.1:8141/panel
+Cuenta ficticia admin@example.test · contraseña PruebaLocal123!
+Fecha simulada 07/12/2026: permite preparar y revisar el bloqueo anticipado.
+Para simular el 01/06/2027: node dev/campaign-server-193.cjs --admin-preview --open-preview
+No usar ambas órdenes a la vez en el mismo puerto. La opción --open-preview con --admin-preview solo adelanta el reloj; no abre campañas sin confirmación en el panel.
+Base desechable en memoria. Al parar el servidor se pierde el ensayo. Sin conexiones a producción ni SMTP.
+
+Comprobaciones
+npm run test:temporadas
+npm run test:temporadas-http
+Se han comprobado SQL, interfaz y recorrido HTTP real contra SQL en memoria: preparación sin apertura, fechas y junio, plantilla ausente, dorsales desactualizados, cambios independientes, confirmación caducada y repetida, campañas históricas, permisos, cierre sin pérdida de datos, recorrido familiar y limpieza de sesión.
+Regresiones aprobadas: 784 comparaciones SQL/JS de campañas, 588 contra cuotas anteriores, panel paginado SQL/interfaz, creación/renovación de socios, plantillas y correos simulados, tienda/carrito/cabeceras/CSP.
+Límite: los bloqueos se ejercitan en una base local de una sola conexión; no se ha simulado concurrencia real de dos conexiones Postgres. La revisión visual final del panel queda disponible para el usuario.
