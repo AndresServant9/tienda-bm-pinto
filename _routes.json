@@ -1,1 +1,1 @@
-{"version":1,"include":["/api/partidos"],"exclude":[]}
+{"version":1,"include":["/api/partidos","/dev*","/sql*","/supabase*","/release*","/functions*","/lib*","/package*","/README.md","/.dev-data*","/.git*","/node_modules*"],"exclude":[]}
