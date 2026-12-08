@@ -1,0 +1,20 @@
+Limpieza de registros ficticios y vista personal · 8 de diciembre de 2026
+
+Ejecutado en producción con el ámbito revisado:
+- Retiradas 3 solicitudes de socio de ensayo, sus 2 registros de envío de carné, 2 archivos y 1 reserva de descuento.
+- Retiradas 5 cuentas de acceso usadas en los ensayos y sus 4 identificadores asociados. Sesiones y tokens de renovación de esas cuentas revocados.
+- Comprobado previamente que no tenían pedidos, roles de administrador/entrenador, fichas familiares ni ficheros de Storage asociados.
+- Se conserva la cuenta personal real. No se han modificado los 8 pedidos, 18 líneas ni 8 justificantes de tienda.
+- Conservados 76 registros de membresía, 208 entradas del histórico de socios, 658 registros de importaciones antiguas, 192 fichas históricas de jugadores y 10 fichas familiares.
+- La única coincidencia restante de la búsqueda de marcadores está en las cabeceras del antiguo formulario de inscripción; sus datos de personas son reales y no se han borrado.
+
+El borrado se hizo en una transacción con identificadores concretos, comprobaciones de identidad y de referencias, y verificación de recuentos protegidos. No se aplicaron borrados por coincidencias amplias de texto, ni se publican en el repositorio las direcciones o identificadores de los datos retirados.
+Copia privada antes del borrado: D:/Copias-seguridad/Balonmano-Pinto/limpieza-pruebas-20261208/copia-previa.json.
+El inventario y el script específico del borrado quedan excluidos de Git en .dev-data.
+
+SQL 195, instalado en producción, corrige bm_pinto_my_membership_requests():
+Las solicitudes archivadas quedan fuera de Mis inscripciones y del resumen Mi club. Se mantienen los permisos, el filtro por correo verificado, las solicitudes de temporadas anteriores y las pendientes/aprobadas/rechazadas sin archivar. El administrador puede seguir consultando el archivo.
+La migración 195 no borra filas y se puede repetir. La limpieza específica anterior se realizó separadamente.
+
+Validación local: dev/test-member-archives-195.cjs. Archivadas ocultas al usuario y consultables por admin, otras familias aisladas, campañas anteriores conservadas, acceso anónimo bloqueado, 5 filas ficticias del ensayo local intactas tras repetir la migración.
+Validación en producción: 0 solicitudes ficticias y 0 cuentas con los marcadores de los ensayos; permisos de la consulta personal conservados; campañas públicas en 2026/2027.

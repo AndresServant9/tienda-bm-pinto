@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto'),{createCampaignDatabase}=require('./campaign-database-192.cjs');
+(async()=>{const db=await createCampaignDatabase({admin194:true}),actor='14000000-0000-4000-8000-000000000001',admin='14000000-0000-4000-8000-000000000003',other='14000000-0000-4000-8000-000000000004';const q=async(s,a=[])=>(await db.query(s,a)).rows,one=async(s,a=[])=>(await q(s,a))[0];
+try{
+ await db.exec(fs.readFileSync('sql/195-ocultar-solicitudes-archivadas.sql','utf8'));
+ await q("insert into auth.users(id,email,email_confirmed_at) values($1,'familia@example.test',now()),($2,'admin@example.test',now()),($3,'otra@example.test',now())",[actor,admin,other]);
+ const records={};for(const kind of ['pending','approved','rejected','archived','other']){const id=randomUUID();records[kind]=id;await q("insert into bm_pinto.membership_test_requests(id,season,identifier_hash,kind,profile,receipt,mime,awaiting_receipt,approved_at,rejected_at) values($1,'2026/2027',$2,'new',$3,decode('','hex'),'application/pdf',true,$4,$5)",[id,id.replaceAll('-','').repeat(2),JSON.stringify({fullName:'Caso ficticio '+kind,email:kind==='other'?'otra@example.test':'familia@example.test'}),kind==='approved'?'2026-12-01':null,['rejected','archived'].includes(kind)?'2026-12-01':null]);}
+ await q('insert into bm_pinto.membership_request_archives(request_id,archived_by) values($1,$2)',[records.archived,admin]);
+ await q("select set_config('request.jwt.claim.sub',$1,false)",[actor]);await db.exec('update bm_pinto.campaign_ui_control_190 set membership_year=2027');
+ const mine=(await one('select public.bm_pinto_my_membership_requests() v')).v;assert.deepEqual(new Set(mine.map(r=>r.id)),new Set([records.pending,records.approved,records.rejected]));assert.ok(mine.every(r=>r.season==='2026/2027'),'Conserva las solicitudes anteriores');
+ await q("select set_config('request.jwt.claim.sub',$1,false)",[other]);assert.deepEqual((await one('select public.bm_pinto_my_membership_requests() v')).v.map(r=>r.id),[records.other]);
+ await q("select set_config('request.jwt.claim.sub',$1,false)",[admin]);assert.equal((await one("select public.bm_pinto_admin_member_page_189('{\"season\":\"2026\",\"state\":\"archived\"}',1,20) v")).v.rows[0].id,records.archived);
+ await db.exec('set role anon');await assert.rejects(()=>q('select public.bm_pinto_my_membership_requests()'),e=>e.code==='42501');await db.exec('reset role');await q("select set_config('request.jwt.claim.sub','',false)");await assert.rejects(()=>q('select public.bm_pinto_my_membership_requests()'),e=>e.code==='42501');
+ await db.exec(fs.readFileSync('sql/195-ocultar-solicitudes-archivadas.sql','utf8'));assert.equal(Number((await one('select count(*) n from bm_pinto.membership_test_requests')).n),5);
+ console.log('PASS 195: archivadas ocultas al usuario y consultables por admin, solicitudes vigentes/rechazadas y temporadas previas conservadas, otra familia aislada, acceso anónimo denegado, sin borrados y migración repetible.');
+}finally{await db.close();}})().catch(error=>{console.error(error.stack,error.where||'');process.exitCode=1;});
