@@ -39,11 +39,15 @@ function membershipRequest(row) {
 }
 
 async function loadMembershipRequests(session) {
-  const rows = await post('/rest/v1/rpc/bm_pinto_my_membership_requests', {}, session);
+  const [rows, own] = await Promise.all([
+    post('/rest/v1/rpc/bm_pinto_my_membership_requests', {}, session).catch(() => null),
+    post('/rest/v1/rpc/bm_pinto_account_membership_196', {}, session).catch(() => null),
+  ]);
   if (token !== session) return;
-  get('membershipRequests').replaceChildren(...rows.map(membershipRequest));
-  get('membershipRequestsStatus').textContent = rows.length ? '' :
-    'No hay solicitudes de socio asociadas al correo de esta cuenta.';
+  window.ClubMemberAccount?.render(get('ownMembership'), own);
+  get('membershipRequests').replaceChildren(...(rows || []).map(membershipRequest));
+  get('membershipRequestsStatus').textContent = rows === null ? 'No se pudieron consultar las solicitudes. Actualiza para reintentar.' : rows.length ? '' :
+    'No hay solicitudes realizadas desde esta aplicación.';
 }
 
 async function post(path, data, token) {
@@ -271,7 +275,7 @@ async function applyFamilySession(session) {
   if(session?.user.id && session.user.id === familyUserId){token=next;return;}
   familyUserId=session?.user.id || null;
   token = next;
-  enrollments.replaceChildren(); get('membershipRequests').replaceChildren();
+  enrollments.replaceChildren(); get('membershipRequests').replaceChildren(); get('ownMembership')?.replaceChildren();
   get('membershipRequestsStatus').textContent = ''; get('membershipDiscount').hidden = true;
   paymentFilter.value = ''; get('familyFilterEmpty').hidden = true;
   form.hidden = Boolean(token); get('family').hidden = !token;

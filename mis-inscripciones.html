@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Mis inscripciones · Club Balonmano Pinto</title><link rel="stylesheet" href="calendario-cuotas.css?v=166">
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=177"><script src="/club-auth.js?v=114" defer></script><script src="/club-shell.js?v=179" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=177"><script src="/club-auth.js?v=114" defer></script><script src="/club-shell.js?v=196" defer></script>
 <style>
   body { margin: 0; background: #f4f2ee; color: #222; font: 1rem system-ui, sans-serif; }
   main { max-width: 48rem; margin: auto; padding: 1rem; }
@@ -30,7 +30,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 </style>
 <link rel="stylesheet" href="cuenta.css">
 <style>select { font: inherit; max-width: 100%; min-height: 44px; } li { margin-block: .8rem; overflow-wrap: anywhere; } input[type=file] { max-width:100%; } #family > button { margin: .25rem; }</style>
-<main>
+<link rel="stylesheet" href="cuenta-socio.css?v=196"><script src="cuenta-socio.js?v=196" defer></script><main>
   <header class="club-header"><div>Club Balonmano Pinto<h1>Mis inscripciones</h1></div>
 <nav class="club-nav" aria-label="Navegación del club" hidden>
   <a href="/">Tienda</a>
@@ -49,6 +49,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <p><a href="ficha-jugador.html">Fichas de mi familia</a></p>
     <button id="refreshEnrollments" type="button">Actualizar estado</button>
     <button id="signout" type="button">Cerrar sesión</button>
+    <section class="surface" aria-labelledby="ownMembershipTitle"><h2 id="ownMembershipTitle">Tu condición de socio</h2><div id="ownMembership"></div></section>
     <section aria-labelledby="membershipRequestsTitle">
       <h2 id="membershipRequestsTitle">Mis solicitudes de socio</h2>
       <p id="membershipRequestsStatus" role="status"></p>
@@ -69,7 +70,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <p><a href="privacidad.html">Privacidad y autorizaciones</a></p>
 </main>
 <script src="justificantes.js?v=103" defer></script>
-<script src="calendario-cuotas.js?v=166" defer></script><script src="mis-inscripciones.js?v=187" defer></script>
+<script src="calendario-cuotas.js?v=166" defer></script><script src="mis-inscripciones.js?v=196" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 </html>
 

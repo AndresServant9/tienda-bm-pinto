@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis datos · Club Balonmano Pinto</title><meta name="robots" content="noindex"><meta name="theme-color" content="#a60832">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="cuenta.css"><link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="cuenta-socio.css?v=196"><link rel="stylesheet" href="mis-datos.css?v=196">
+<script src="club-auth.js?v=187" defer></script><script src="club-shell.js?v=196" defer></script><script src="cuenta-socio.js?v=196" defer></script><script src="mis-datos.js?v=196" defer></script></head>
+<body><main><header class="club-header"><div><p>Club Balonmano Pinto</p><h1>Mis datos</h1></div></header>
+<p><a href="/mi-club">← Volver a Mi club</a></p>
+<p id="accountPageStatus" class="form-message" role="status" aria-live="polite"></p>
+<button id="accountPageLogin" type="button" hidden>Iniciar sesión</button>
+<div id="accountPageContent" hidden>
+ <section class="surface" aria-labelledby="accountContactTitle"><h2 id="accountContactTitle">Datos de tu cuenta</h2>
+ <p>Son los datos del titular de la cuenta. Las fichas de jugadores y los trámites ya enviados se revisan por separado.</p>
+ <form id="accountProfileForm">
+  <div class="account-profile-grid"><label>Nombre y apellidos<input name="fullName" autocomplete="name" minlength="3" maxlength="120" required></label><label>Teléfono de contacto<input name="phone" type="tel" autocomplete="tel" minlength="7" maxlength="40" required></label></div>
+  <fieldset><legend>DNI/NIE del titular</legend><p id="accountIdentifierHelp"></p><label>DNI/NIE<input name="identifier" autocomplete="off" maxlength="12" aria-describedby="accountIdentifierHelp"></label><p id="accountIdentifierSupport" hidden>Si necesitas corregirlo, <a href="mailto:balonmanopinto1@gmail.com?subject=Corregir%20DNI%20de%20mi%20cuenta">contacta con el club</a>.</p></fieldset>
+  <p id="accountSaveStatus" class="form-message" role="status" aria-live="polite"></p>
+  <div class="actions"><button id="accountProfileSave" type="submit">Guardar cambios</button><button id="accountProfileReset" class="secondary" type="button" disabled>Descartar cambios</button></div>
+ </form></section>
+ <section class="surface" aria-labelledby="accountMembershipTitle"><h2 id="accountMembershipTitle">Tu condición de socio</h2><div id="accountMembership"></div><p>También se consulta el padrón de socios de los formularios anteriores.</p></section>
+ <section class="surface" aria-labelledby="accountAccessTitle"><h2 id="accountAccessTitle">Acceso a la cuenta</h2><p>Correo verificado</p><p id="accountProfileEmail" class="account-profile-email"></p>
+ <p>Para cambiar el correo, <a href="mailto:balonmanopinto1@gmail.com?subject=Cambio%20de%20correo%20de%20mi%20cuenta">contacta con el club</a>. Revisaremos el cambio para conservar tus pedidos y fichas vinculadas.</p>
+ <a class="action" href="/recuperar-cuenta">Cambiar contraseña</a></section>
+</div></main></body></html>

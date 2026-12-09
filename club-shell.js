@@ -7,7 +7,7 @@
   bar.innerHTML = `<a href="/#mis-pedidos" data-public-orders>Mis pedidos</a><button type="button" class="club-primary" data-login>Iniciar sesión</button>
     <details class="club-account-menu" hidden><summary aria-label="Abrir menú de mi cuenta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Mi cuenta</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
       <div class="club-account-panel"><p class="club-account-caption">CUENTA DEL CLUB</p><p class="club-account-name"></p>
-        <a href="/mi-club" data-account-link>Mi club</a><a href="/#mis-pedidos" data-account-link>Mis pedidos</a><a href="/mis-inscripciones" data-account-link>Mis inscripciones</a>
+        <a href="/mis-datos" data-account-link>Mis datos</a><a href="/mi-club" data-account-link>Mi club</a><a href="/#mis-pedidos" data-account-link>Mis pedidos</a><a href="/mis-inscripciones" data-account-link>Mis inscripciones</a>
         <a href="/entrenadores" data-coach-link hidden>Área de entrenadores</a>
         <div class="club-admin-options" hidden><p class="club-account-caption">ADMINISTRACIÓN</p><a href="/panel" data-admin-link hidden>Gestión del club</a><a href="/#gestion-pedidos" data-admin-link hidden>Pedidos de la tienda</a><a href="/revisar-datos" data-admin-link hidden>Revisar datos</a></div>
         <button type="button" data-logout>Cerrar sesión</button>

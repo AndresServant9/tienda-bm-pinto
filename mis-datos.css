@@ -1,0 +1,5 @@
+.account-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.account-profile-grid label{min-width:0}
+#accountProfileForm fieldset{margin:1rem 0;padding:.75rem 1rem 1rem;border:1px solid #dedbd5;border-radius:.65rem;min-width:0}
+#accountProfileForm legend{font-weight:700;padding-inline:.35rem}#accountProfileForm input:disabled{background:#f4f2ee;color:#555;opacity:1}
+#accountProfileForm .secondary{background:white;color:#a60832;border:1px solid #bcb7b0}.account-profile-email{font-weight:700;overflow-wrap:anywhere}
+@media(max-width:580px){.account-profile-grid{grid-template-columns:1fr;gap:0}.actions>*{flex:1 1 11rem}}

@@ -6,7 +6,7 @@ const fixture=()=>({version:188,admin:false,registrations:[{id:'reg',payments:st
  orders:[{id:'order',reference:'Compra',total_cents:5700,created_at:'2026-11-28',payment_status:'confirmed',scope:'Pedido familiar',profile:'a'}]});
 (async()=>{const dom=new JSDOM(fs.readFileSync(path.join(root,'mi-club.html'),'utf8'),{url:'https://example.test/mi-club',runScripts:'outside-only'}),w=dom.window,d=w.document;let changed,hold=null,failSession=false,session={user:{id:'owner',email:'familia@example.test'}},data=fixture();const calls=[];
  w.ClubAuth={getSession:async()=>{if(failSession)throw Error('Sesión no disponible');return session;},subscribe:fn=>changed=fn,
-  authorized:async name=>{assert.ok(name.endsWith('bm_pinto_my_club_summary_188'),'El resumen no descarga fichas ni listas antiguas');calls.push(name);return hold?await hold:structuredClone(data);}};
+  authorized:async name=>{assert.ok(name.endsWith('bm_pinto_my_club_summary_196'),'El resumen no descarga fichas ni listas antiguas');calls.push(name);return hold?await hold:structuredClone(data);}};
  const flush=async()=>{for(let i=0;i<4;i++)await tick();},refresh=()=>d.getElementById('hubRefresh').click();
  try{
   w.eval(fs.readFileSync(path.join(root,'calendario-cuotas.js'),'utf8'));w.eval(fs.readFileSync(path.join(root,'mi-club.js'),'utf8'));await flush();

@@ -16,9 +16,10 @@ async function getSheetSource(){
  })().catch(e=>{sheetSource=undefined;throw e;});
  return sheetSource;
 }
-(async()=>{await fs.mkdir(path.join(root,'.dev-data'),{recursive:true});const db=await createDatabase(path.join(root,'.dev-data',process.env.BM_PINTO_DEVELOPMENT_DATA||'database'),{sessions182:true,sessions183:true,matches185:process.env.BM_PINTO_MATCHES_DEMO==='1',plans186:process.env.BM_PINTO_MATCHES_DEMO==='1',performance187:process.env.BM_PINTO_PERFORMANCE_DEMO==='1',hub188:true,panel189:true,season190:true});
+(async()=>{await fs.mkdir(path.join(root,'.dev-data'),{recursive:true});const db=await createDatabase(path.join(root,'.dev-data',process.env.BM_PINTO_DEVELOPMENT_DATA||'database'),{sessions182:true,sessions183:true,matches185:process.env.BM_PINTO_MATCHES_DEMO==='1',plans186:process.env.BM_PINTO_MATCHES_DEMO==='1',performance187:process.env.BM_PINTO_PERFORMANCE_DEMO==='1',hub188:true,panel189:true,season190:true,profile196:true});
  await require('./seed-family.cjs').seedDemoFamily(db);
  await require('./seed-adult.cjs').seedDemoAdult(db);
+ for(const account of demoAccounts)await db.query("update auth.users set raw_user_meta_data=$2::jsonb where id=$1 and coalesce(raw_user_meta_data,'{}'::jsonb)='{}'::jsonb",[account.user.id,JSON.stringify(account.user.user_metadata)]);
  if(process.env.BM_PINTO_MATCHES_DEMO==='1')await require('./seed-matches.cjs').seedMatches(db);
  if(process.env.BM_PINTO_ATTENDANCE_DEMO==='1')await require('./seed-attendance.cjs').seedAttendance(db);
  const server=http.createServer(async(req,res)=>{try{
@@ -34,7 +35,11 @@ async function getSheetSource(){
    const send=(value,status=200)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(value));};
    const demoAccount=demoAccounts.find(a=>'Bearer '+a.token===req.headers.authorization);
    if(endpoint==='/auth/v1/token'){const account=demoAccounts.find(a=>body.email===a.user.email||body.refresh_token===a.refresh);if(!account)return send({message:'Usa una cuenta ficticia: familia@example.test, otra@example.test o admin@example.test'},400);return send({access_token:account.token,refresh_token:account.refresh,expires_in:3600,token_type:'bearer',user:account.user});}
-   if(endpoint==='/auth/v1/user')return demoAccount?send(demoAccount.user):send({message:'Inicia sesion de prueba'},401);
+   if(endpoint==='/auth/v1/user'){
+    if(!demoAccount)return send({message:'Inicia sesion de prueba'},401);
+    const action=async()=>{const row=(await db.query('select raw_user_meta_data from auth.users where id=$1',[demoAccount.user.id])).rows[0];return send({...demoAccount.user,user_metadata:Object.keys(row?.raw_user_meta_data||{}).length?row.raw_user_meta_data:demoAccount.user.user_metadata});};
+    serial=serial.then(action,action);await serial;return;
+   }
    if(endpoint==='/auth/v1/logout')return send({});
    if(endpoint.startsWith('/auth/'))return send({message:'Solo acceso con cuenta ficticia. No se envian correos.'},400);
    const rpc=endpoint.split('/').pop();
@@ -79,6 +84,7 @@ async function getSheetSource(){
    Object.assign(calls,{bm_pinto_coach_matches_185:['select public.bm_pinto_coach_matches_185($1) as data',[body.p_team_key]],bm_pinto_player_matches_185:['select public.bm_pinto_player_matches_185($1::uuid) as data',[body.p_player_id]]});
    Object.assign(calls,{bm_pinto_coach_venues_186:['select public.bm_pinto_coach_venues_186() as data',[]],bm_pinto_coach_add_venue_186:['select public.bm_pinto_coach_add_venue_186($1,$2,$3) as data',[body.p_name,body.p_town,body.p_address]],bm_pinto_coach_save_match_186:['select public.bm_pinto_coach_save_match_186($1,$2,$3::date,$4::time,$5::uuid,$6::timestamp,$7,$8,$9,$10::date,$11::time,$12,$13) as data',[body.p_team,body.p_identity,body.p_date,body.p_time,body.p_venue,body.p_meeting,body.p_place,body.p_expected,body.p_source_status,body.p_override_date,body.p_override_time,body.p_status,body.p_confirmed]]});
    calls.bm_pinto_my_club_summary_188=['select public.bm_pinto_my_club_summary_188() as data',[]];
+   Object.assign(calls,{bm_pinto_my_club_summary_196:['select public.bm_pinto_my_club_summary_196() as data',[]],bm_pinto_account_profile_196:['select public.bm_pinto_account_profile_196() as data',[]],bm_pinto_account_membership_196:['select public.bm_pinto_account_membership_196() as data',[]],bm_pinto_save_account_profile_196:['select public.bm_pinto_save_account_profile_196($1,$2,$3,$4) as data',[body.p_name,body.p_phone,body.p_identifier??null,body.p_expected??0]]});
    calls.bm_pinto_campaign_settings_190=['select public.bm_pinto_campaign_settings_190() as data',[]];
    Object.assign(calls,{bm_pinto_admin_registration_page_189:['select public.bm_pinto_admin_registration_page_189($1::jsonb,$2,$3) as data',[JSON.stringify(body.p_filters||{}),body.p_page??1,body.p_limit??20]],bm_pinto_admin_registration_export_189:['select public.bm_pinto_admin_registration_export_189($1::jsonb) as data',[JSON.stringify(body.p_filters||{})]],bm_pinto_admin_member_page_189:['select public.bm_pinto_admin_member_page_189($1::jsonb,$2,$3) as data',[JSON.stringify(body.p_filters||{}),body.p_page??1,body.p_limit??20]],bm_pinto_admin_validate_member_189:['select public.bm_pinto_admin_validate_member_189($1) as data',[body.p_id]],bm_pinto_admin_archive_member_189:['select public.bm_pinto_admin_archive_member_189($1,$2) as data',[body.p_id,body.p_archived]]});
    if(!calls[rpc])return send({code:'TEST_ONLY',message:'Funcion no incluida en el ensayo local'},400);
