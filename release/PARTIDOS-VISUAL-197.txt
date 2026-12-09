@@ -1,0 +1,21 @@
+Partidos · Rediseño visual 197 · 10 de diciembre de 2026
+
+Preparado en desarrollo/partidos-197.
+
+La tarjeta del próximo partido da prioridad a fecha, hora y equipos. Las pestañas A/B se agrupan como selector; fase y jornada se muestran como metadatos. La sede y la convocatoria tienen bloques propios y la confirmación del entrenador se diferencia por texto y color.
+
+En móvil se elimina un contenedor visual redundante y los equipos aparecen uno debajo del otro para poder leer los nombres largos. La lista de próximos encuentros conserva su desplegable. Las acciones de calendario y Federación pasan a un segundo nivel visual.
+
+Se corrige la colisión entre .player-card article y la tarjeta del partido: el estilo general de la ficha eliminaba el relleno horizontal y parte del borde.
+
+Archivos de interfaz: partidos-equipo.js, partidos-equipo.css y partidos-gestion.js. Se actualizan sus versiones de caché en ficha-jugador.html y entrenadores.html.
+
+No requiere SQL ni cambios en la base de datos. Conserva los permisos, la preparación de calendarios, las fases, los cambios y confirmaciones del entrenador y los enlaces oficiales.
+
+Comprobado:
+- dev/test-matches-ui-185.cjs: variantes A/B, enlaces seguros, textos escapados y respuestas tardías.
+- dev/test-match-plans-ui-186.cjs: separación familia/entrenador, sede, convocatoria, cambios y confirmación. Se adaptan las expectativas de texto al bloque nuevo.
+- Sintaxis de ambos archivos JavaScript.
+- Navegador local en escritorio y a 390 y 320 px: sin desbordamiento horizontal; nombres completos y formulario del entrenador accesibles.
+
+La vista previa utiliza exclusivamente ejemplos locales, sin crear registros ni contactar con la base de datos.

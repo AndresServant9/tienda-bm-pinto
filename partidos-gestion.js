@@ -11,13 +11,15 @@
   function display(){info.replaceChildren();const plan=e._plan,valid=e._confirmed;
    if(e._stale)info.append(node('p','Federación ha cambiado el partido. Pendiente de revisión por el entrenador.','match-notice'));
    const venue=valid?plan.venue:null;
-   info.append(node('p',venue?'📍 '+venue.name+' · '+venue.town:'📍 Sede: por confirmar','match-venue'));
-   if(venue){info.append(node('p',venue.address,'match-help'));const map=node('a','Cómo llegar ↗','match-link match-secondary');map.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(venue.name+', '+venue.address+', '+venue.town);map.target='_blank';map.rel='noopener noreferrer';info.append(map);}
-   else if(e._source.location)info.append(node('p','Federación indica: '+e._source.location+'. Comprueba la dirección en su ficha oficial.','match-help'));
+   const grid=node('div',null,'match-details-grid'),venueBox=node('div',null,'match-detail match-detail-venue'),meetingBox=node('div',null,'match-detail match-detail-meeting');
+   venueBox.append(node('span','Sede','match-detail-label'),node('p',venue?venue.name+' · '+venue.town:'Por confirmar','match-venue'+(venue?'':' match-detail-pending')));
+   if(venue){venueBox.append(node('p',venue.address,'match-help'));const map=node('a','Cómo llegar ↗','match-map-link');map.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(venue.name+', '+venue.address+', '+venue.town);map.target='_blank';map.rel='noopener noreferrer';venueBox.append(map);}
+   else if(e._source.location)venueBox.append(node('p','Federación indica: '+e._source.location+'. Comprueba la dirección en su ficha oficial.','match-help'));
    const meeting=valid&&e.status==='pending'?plan.meeting_at:null;
-   info.append(node('p',meeting?'Convocatoria: '+meeting.slice(11,16):'Convocatoria: por confirmar','match-meeting'));
-   if(meeting&&plan.meeting_place)info.append(node('p','Punto de encuentro: '+plan.meeting_place,'match-help'));
-   const complete=e.status!=='pending'||Boolean(venue&&meeting&&e.time);info.append(node('p',valid?(complete?'✓ Información confirmada por el entrenador':'✓ Revisado por el entrenador · Hay datos por confirmar'):'Información pendiente de confirmar por el entrenador',valid?'match-confirmed':'match-help'));
+   meetingBox.append(node('span','Convocatoria','match-detail-label'),node('p',meeting?meeting.slice(11,16):'Por confirmar','match-meeting'+(meeting?'':' match-detail-pending')));
+   if(meeting&&plan.meeting_place)meetingBox.append(node('p','Punto de encuentro: '+plan.meeting_place,'match-help'));
+   grid.append(venueBox,meetingBox);info.append(grid);
+   const complete=e.status!=='pending'||Boolean(venue&&meeting&&e.time);info.append(node('p',valid?(complete?'✓ Información confirmada por el entrenador':'✓ Revisado por el entrenador · Hay datos por confirmar'):'Pendiente de confirmar por el entrenador',valid?'match-confirmation-status match-confirmed':'match-confirmation-status match-unconfirmed'));
    if(valid&&plan.override_date)info.append(node('p','Fecha y horario ajustados por el entrenador.','match-help'));
   }display();if(!canEdit)return;
   const details=node('details',null,'match-editor'),summary=node('summary','Gestionar y confirmar partido');details.append(summary);card.append(details);let loaded=false;
