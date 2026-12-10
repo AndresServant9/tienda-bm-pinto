@@ -1,0 +1,16 @@
+203 · Temporadas de actividades
+
+Familias y entrenadores ven automáticamente la temporada activa configurada
+desde la gestión del club, sin selector de temporada. El servidor aplica la
+misma regla aunque se envíe manualmente otra temporada en la consulta.
+
+Administración tiene un desplegable con la temporada activa, la siguiente y
+las temporadas en las que ya hay actividades. Elegir otra actualiza el listado.
+Crear y editar actividades utiliza también un desplegable; una actividad nueva
+parte de la temporada que se está consultando.
+
+La consulta conserva los permisos de acceso a familias y los estados de actividad.
+No modifica la campaña activa, actividades existentes, pagos, entregas ni cuotas.
+
+Aplicar 203-temporadas-actividades.sql después de 200 y publicar HTML y JavaScript.
+Verificación: test-activity-seasons-203.cjs y test-activities-ui-200.cjs.

@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const root=path.resolve(__dirname,'..');
 async function createDatabase(dataDir,options={}){
+ if(options.seasons203)options.account202=true;
  if(options.account202){options.activities200=true;options.profile196=true;}
  if(options.activities200)options.season190=true;
  if(options.profile196)options.hub188=true;
@@ -55,6 +56,7 @@ async function createDatabase(dataDir,options={}){
   if(options.distribution201)await db.exec(fs.readFileSync(path.join(root,'sql/201-repartos-material.sql'),'utf8'));
  }
  if(options.account202)await db.exec(fs.readFileSync(path.join(root,'sql/202-datos-cuenta-y-conceptos.sql'),'utf8'));
+ if(options.seasons203)await db.exec(fs.readFileSync(path.join(root,'sql/203-temporadas-actividades.sql'),'utf8'));
  return db;
 }
 module.exports={createDatabase};

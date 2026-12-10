@@ -35,7 +35,8 @@
   "test:actividades": "node dev/test-activities-200.cjs && node dev/test-activities-ui-200.cjs",
   "dev:actividades": "node dev/activities-server-200.cjs",
   "test:repartos": "node dev/test-distribution-201.cjs && node dev/test-distribution-ui-201.cjs",
-  "test:datos-actividades": "node dev/test-account-activities-202.cjs && node dev/test-activities-ui-200.cjs"
+  "test:datos-actividades": "node dev/test-account-activities-202.cjs && node dev/test-activities-ui-200.cjs",
+  "test:temporadas-actividades": "node dev/test-activity-seasons-203.cjs && node dev/test-activities-ui-200.cjs"
  },
  "dependencies": {
   "@electric-sql/pglite": "0.3.14"

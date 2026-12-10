@@ -2,11 +2,11 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Actividades · Balonmano Pinto</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832">
 <link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="actividades.css?v=202">
-<script src="club-auth.js?v=187" defer></script><script src="club-shell.js?v=200" defer></script><script src="actividades-repartos.js?v=201" defer></script><script src="actividades.js?v=202" defer></script></head>
+<script src="club-auth.js?v=187" defer></script><script src="club-shell.js?v=200" defer></script><script src="actividades-repartos.js?v=201" defer></script><script src="actividades.js?v=203" defer></script></head>
 <body><main class="activities-page"><header class="club-header"><p>Club Balonmano Pinto</p><h1>Actividades</h1><p>Participa, pide material y consulta los pagos de tu familia.</p></header>
 <p id="activityStatus" class="activity-status" role="status">Comprobando tu cuenta…</p><button id="activityLogin" hidden>Iniciar sesión</button>
 <div id="activityContent" hidden>
-<section class="activity-toolbar"><label>Temporada<input id="activitySeason" pattern="20[0-9]{2}/20[0-9]{2}" maxlength="9" placeholder="2026/2027"></label>
+<section class="activity-toolbar"><p id="activitySeasonText"></p><label id="activitySeasonLabel" hidden>Temporada<select id="activitySeason" disabled></select></label>
 <label>Mostrar<select id="activityFilter"><option value="">Todas las actividades</option><option value="material">Lotería y calendarios</option><option value="registration">Campus y torneos</option><option value="pending">Con gestiones pendientes</option></select></label>
 <button id="activityRefresh" class="secondary">Actualizar</button><button id="activityNew" hidden>Crear actividad</button></section>
 <div id="activityNotices" class="activity-notices" aria-live="polite"></div><div id="activityList" class="activity-grid"></div></div></main>
@@ -17,7 +17,7 @@
 <p id="activityListSummary" class="activity-muted" role="status" hidden></p><div id="activityParties"></div><nav id="activityPages" class="activity-toolbar" aria-label="Páginas"><button id="activityPrev" class="secondary">Anterior</button><span id="activityPage"></span><button id="activityNext" class="secondary">Siguiente</button></nav></dialog>
 <dialog id="activityEditor" class="activity-dialog"><div class="activity-heading"><h2>Configurar actividad</h2><button data-close="activityEditor" class="secondary">Cerrar</button></div><form id="activityConfig">
 <div class="activity-fields"><label>Plantilla<select name="template"><option value="other">Actividad nueva</option><option value="lottery">Venta de lotería</option><option value="calendar">Calendario del club</option><option value="easter">Torneo Semana Santa</option><option value="christmas">Campus Navidad</option><option value="beach">Torneo de balonmano playa</option></select></label>
-<label>Temporada<input name="season" required pattern="20[0-9]{2}/20[0-9]{2}"></label><label class="wide">Nombre<input name="title" required minlength="3" maxlength="120"></label>
+<label>Temporada<select name="season" required></select></label><label class="wide">Nombre<input name="title" required minlength="3" maxlength="120"></label>
 <label>Modalidad<select name="mode"><option value="material">Material: entregas y devoluciones</option><option value="registration">Inscripción: precio por participante</option></select></label>
 <label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicada</option><option value="closed">Cerrada</option></select></label>
 <label>Precio general (€)<input name="price" type="number" min="0" max="10000" step="0.01" required></label><label>Unidades sugeridas por petición<input name="default_quantity" type="number" min="1" max="1000" required value="1"></label>
