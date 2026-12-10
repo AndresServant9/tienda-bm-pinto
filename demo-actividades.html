@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="connect-src &apos;none&apos;; form-action &apos;none&apos;"><title>Vista previa · Actividades · Balonmano Pinto</title><meta name="theme-color" content="#a60832">
-<link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="demo-actividades.css?v=200">
-<script src="demo-actividades-auth.js?v=200" defer></script><script src="demo-actividades-ui.js?v=200" defer></script></head>
+<link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="demo-actividades.css?v=200-compact">
+<script src="demo-actividades-auth.js?v=200" defer></script><script src="demo-actividades-ui.js?v=200-compact" defer></script></head>
 <body><main class="activities-page"><header class="club-header"><p>Club Balonmano Pinto</p><h1>Actividades</h1><p>Participa, pide material y consulta los pagos de tu familia.</p></header>
 <p id="activityStatus" class="activity-status" role="status">Comprobando tu cuenta…</p><button id="activityLogin" hidden>Iniciar sesión</button>
 <div id="activityContent" hidden>
@@ -14,7 +14,7 @@
 <div id="activityInfo"></div><p id="activityDetailStatus" class="activity-status" role="status"></p><div id="activityActions"></div>
 <form id="activityFilters" class="activity-toolbar" hidden><label>Familia o participante<input id="activitySearch" type="search"></label><label>Equipo<select id="activityTeam"></select></label>
 <label>Estado<select id="activityState"><option value="">Todos</option><option value="requests">Peticiones pendientes</option><option value="review">Pagos en revisión</option><option value="debt">Importe pendiente</option><option value="credit">Saldo a devolver</option></select></label><button>Filtrar</button></form>
-<div id="activityParties"></div><nav id="activityPages" class="activity-toolbar" aria-label="Páginas"><button id="activityPrev" class="secondary">Anterior</button><span id="activityPage"></span><button id="activityNext" class="secondary">Siguiente</button></nav></dialog>
+<p id="activityListSummary" class="activity-muted" role="status" hidden></p><div id="activityParties"></div><nav id="activityPages" class="activity-toolbar" aria-label="Páginas"><button id="activityPrev" class="secondary">Anterior</button><span id="activityPage"></span><button id="activityNext" class="secondary">Siguiente</button></nav></dialog>
 <dialog id="activityEditor" class="activity-dialog"><div class="activity-heading"><h2>Configurar actividad</h2><button data-close="activityEditor" class="secondary">Cerrar</button></div><form id="activityConfig">
 <div class="activity-fields"><label>Plantilla<select name="template"><option value="other">Actividad nueva</option><option value="lottery">Venta de lotería</option><option value="calendar">Calendario del club</option><option value="easter">Torneo Semana Santa</option><option value="christmas">Campus Navidad</option><option value="beach">Torneo de balonmano playa</option></select></label>
 <label>Temporada<input name="season" required pattern="20[0-9]{2}/20[0-9]{2}"></label><label class="wide">Nombre<input name="title" required minlength="3" maxlength="120"></label>
