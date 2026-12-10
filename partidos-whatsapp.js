@@ -1,6 +1,6 @@
 (() => {
  'use strict';
- const drafts=new Map(),rosters=new Map();
+ const MAX_PLAYERS=16,drafts=new Map(),rosters=new Map();
  let generation=0,account=window.ClubAuth?.current()?.user?.id||null;
  const node=(tag,text,cls)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(cls)el.className=cls;return el;};
  const line=value=>String(value||'').replace(/[\r\n\t]+/g,' ').trim();
@@ -24,9 +24,12 @@
    parts.push('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent([venue.name,venue.address,venue.town].filter(Boolean).map(line).join(', ')));
   }else parts.push('📍 Sede por confirmar');
   if(!event._confirmed||!venue||!meeting||!kickoff)parts.push('⚠️ Información pendiente de confirmar por el entrenador.');
+  if(event._calendar_stale)parts.push('⚠️ Calendario pendiente de actualizar. La fecha y la hora podrían haber cambiado.');
   if(draft.includePlayers){
+   const names=(draft.names||[]).map(line).filter(Boolean);
+   if(names.length>MAX_PLAYERS)throw new RangeError('Máximo 16 convocados.');
    const variant=['A','B','Rojo','Azul'].includes(team.variant)?'EQUIPO '+team.variant.toLocaleUpperCase('es'):'CONVOCADOS';
-   parts.push('*JUGADORES/AS '+variant+'*\n'+(draft.names||[]).map(line).filter(Boolean).join('\n'));
+   parts.push('*JUGADORES/AS '+variant+'*\n'+names.map((name,index)=>(index+1)+'. '+name).join('\n'));
   }else parts.push('Lista de convocados: por confirmar.');
   return parts.join('\n\n');
  }
@@ -64,7 +67,7 @@
   const info=node('p','La hora y la sede se toman de la información confirmada del partido.','match-help'),edit=node('button','Cambiar convocatoria o sede','match-secondary');edit.type='button';
   edit.onclick=()=>{const editor=card.querySelector('.match-editor');if(editor){editor.open=true;editor.scrollIntoView({block:'start',behavior:'smooth'});editor.querySelector('summary')?.focus();}};
   const includeLabel=node('label',undefined,'match-callup-include'),include=node('input');include.type='checkbox';include.checked=state.includePlayers;includeLabel.append(include,node('span','Incluir lista de jugadores convocados'));
-  const selection=node('div',undefined,'match-callup-selection'),selectionHelp=node('p','Selecciona a los jugadores para este mensaje. La lista no se publica en las fichas ni cambia la asistencia.','match-help'),rosterStatus=node('p','', 'match-help'),retry=node('button','Reintentar carga','match-secondary');
+  const selection=node('div',undefined,'match-callup-selection'),selectionHelp=node('p','Selecciona hasta 16 jugadores para este mensaje. La lista no se publica en las fichas ni cambia la asistencia.','match-help'),rosterStatus=node('p','', 'match-help'),retry=node('button','Reintentar carga','match-secondary');
   retry.type='button';retry.hidden=true;rosterStatus.setAttribute('role','status');
   const bulk=node('div',undefined,'match-callup-bulk'),all=node('button','Seleccionar todos','match-secondary'),none=node('button','Quitar selección','match-secondary'),count=node('p','', 'match-callup-count'),list=node('div',undefined,'match-callup-list');
   all.type=none.type='button';bulk.append(all,none);selection.append(selectionHelp,rosterStatus,retry,bulk,count,list);
@@ -75,7 +78,8 @@
   function names(){return (players||[]).filter(p=>state.selected.has(p.key)).map(p=>state.aliases.get(p.key)||p.name);}
   function refresh(){
    selection.hidden=!state.includePlayers;
-   count.textContent=state.selected.size+' jugador'+(state.selected.size===1?' seleccionado':'es seleccionados');
+   count.textContent=state.selected.size+' / '+MAX_PLAYERS+' convocados';
+   all.textContent=players?.length>MAX_PLAYERS?'Seleccionar primeros 16':'Seleccionar todos';
    all.disabled=none.disabled=loading||!loaded;
    preview.value=message(event,team,{notice:state.notice,includePlayers:state.includePlayers,names:names()});
   }
@@ -87,7 +91,7 @@
     if(player.extra)row.append(node('small','Habitual de '+player.origin_team,'match-callup-origin'));
     const aliasBox=node('details',undefined,'match-callup-alias'),aliasLabel=node('label','Nombre para el mensaje (opcional)'),alias=node('input');alias.type='text';alias.maxLength=120;alias.placeholder=player.name;alias.value=state.aliases.get(player.key)||'';aliasLabel.append(alias);aliasBox.append(node('summary','Cambiar nombre en el mensaje'),aliasLabel);aliasBox.hidden=!check.checked;row.append(aliasBox);
     row.dataset.selected=String(check.checked);
-    check.onchange=()=>{check.checked?state.selected.add(player.key):state.selected.delete(player.key);aliasBox.hidden=!check.checked;row.dataset.selected=String(check.checked);status.textContent='';refresh();};
+    check.onchange=()=>{if(check.checked&&!state.selected.has(player.key)&&state.selected.size>=MAX_PLAYERS){check.checked=false;status.textContent='Máximo 16 convocados. Desmarca a un jugador para elegir otro.';return;}check.checked?state.selected.add(player.key):state.selected.delete(player.key);aliasBox.hidden=!check.checked;row.dataset.selected=String(check.checked);status.textContent='';refresh();};
     alias.oninput=()=>{state.aliases.set(player.key,line(alias.value));status.textContent='';refresh();};
     list.append(row);
    }
@@ -98,6 +102,7 @@
     const rows=await roster(group.key,actor);if(!active())return;
     players=rows.filter(p=>!p.start_date||p.start_date<=event.date);loaded=true;
     const eligible=new Set(players.map(p=>p.key));for(const selected of state.selected)if(!eligible.has(selected))state.selected.delete(selected);
+    for(const selected of [...state.selected].slice(MAX_PLAYERS))state.selected.delete(selected);
     rosterStatus.textContent=players.length?'Incluye los jugadores habituales incorporados antes de este partido.':'No hay jugadores disponibles para esta fecha.';
     renderPlayers();
    }catch(error){if(!active())return;rosterStatus.textContent='No se pudo consultar la plantilla. Vuelve a intentarlo para preparar la lista.';retry.hidden=false;
@@ -108,12 +113,13 @@
   include.onchange=()=>{state.includePlayers=include.checked;status.textContent='';refresh();if(include.checked)void loadPlayers();};
   details.addEventListener('toggle',()=>{if(details.open&&state.includePlayers)void loadPlayers();});
   retry.onclick=loadPlayers;
-  all.onclick=()=>{for(const p of players||[])state.selected.add(p.key);renderPlayers();refresh();};
+  all.onclick=()=>{state.selected.clear();for(const p of (players||[]).slice(0,MAX_PLAYERS))state.selected.add(p.key);status.textContent='';renderPlayers();refresh();};
   none.onclick=()=>{state.selected.clear();renderPlayers();refresh();};
   copy.onclick=copyPreview.onclick=async()=>{
    if(!active())return;
    if(state.includePlayers&&(!loaded||loading)){details.open=true;status.textContent='Espera a que se cargue la plantilla para copiar la lista.';void loadPlayers();return;}
    if(state.includePlayers&&!state.selected.size){details.open=true;status.textContent='Selecciona al menos un jugador o desmarca la opción de incluir la lista.';return;}
+   if(state.includePlayers&&state.selected.size>MAX_PLAYERS){details.open=true;status.textContent='Máximo 16 convocados. Revisa la selección antes de copiar.';return;}
    const text=message(event,team,{notice:state.notice,includePlayers:state.includePlayers,names:names()});copy.disabled=copyPreview.disabled=true;
    try{await navigator.clipboard.writeText(text);if(active())status.textContent='Mensaje copiado. Ya puedes pegarlo en WhatsApp.';}
    catch{if(active()){details.open=true;preview.value=text;preview.focus();preview.select();status.textContent='No se pudo copiar automáticamente. Selecciona y copia el texto de la vista previa.';}}

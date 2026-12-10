@@ -1,0 +1,32 @@
+Calendario pendiente de actualizar y convocatorias de hasta 16 · 199
+10 de diciembre de 2026
+
+Preparado en desarrollo/calendario-convocados-199 como continuación de la función publicada de WhatsApp.
+
+Calendario:
+- Se conserva la última respuesta correcta de Federación como copia pública de respaldo, durante un máximo de siete días desde su checked_at original.
+- Cloudflare mantiene una copia separada de la caché normal de 15 minutos. Si falla la consulta, devuelve la copia disponible con stale=true y Cache-Control: no-store. Las consultas JSON e ICS comparten esa copia.
+- La caché de Cloudflare puede expulsar entradas y está limitada al centro de datos. Se complementa con una copia pública en el dispositivo; si no se permite el almacenamiento, se utiliza la memoria de la página.
+- La copia del dispositivo usa una lista cerrada de campos del calendario. No conserva cuentas, planes de entrenadores, convocados, justificantes ni datos familiares.
+- El aviso Pendiente de actualizar muestra la fecha de la última consulta correcta. La respuesta fallida no rejuvenece la copia. Una consulta correcta retira el aviso.
+- Las copias anteriores a siete días, las de otros equipos o temporadas y los datos inválidos no se reutilizan.
+- Si no hay ninguna copia correcta, se explica que el calendario sigue pendiente y no se inventan partidos.
+- WhatsApp y la descarga ICS también advierten cuando el calendario está pendiente de actualizar.
+
+Convocados:
+- Máximo de 16 jugadores por mensaje.
+- La lista se numera consecutivamente desde 1, incluso después de sustituir jugadores.
+- El intento de marcar al jugador 17 se rechaza y pide desmarcar otro.
+- En plantillas de más de 16, la acción en bloque indica Seleccionar primeros 16. No se recorta una lista de 17 silenciosamente al copiar.
+- Se mantiene la separación entre partidos y variantes, la exclusión de equipaciones y el uso de la lista solo para entrenadores y WhatsApp.
+
+Comprobaciones:
+- dev/test-calendar-endpoint-199.cjs: copia de respaldo, caducidad, fecha original, recuperación, ICS con aviso, separación de equipos y fallos de caché.
+- dev/test-calendar-browser-199.cjs: conservación tras recargar, lista de campos públicos, caducidad, recuperación y almacenamiento deshabilitado.
+- dev/test-callup-limit-199.cjs: 16 permitidos, 17 rechazados, selección en bloque y sustituciones sin saltos.
+- Pruebas existentes de calendario, endpoint, fases, WhatsApp y recursos de producción.
+- Navegador local: se recuperan partidos guardados al simular una caída, se copia una lista numerada de 16, se rechaza el 17 y desaparece el aviso al simular recuperación.
+
+No requiere SQL, servicios adicionales ni cambios en los permisos.
+
+Referencia de Cache API consultada: https://developers.cloudflare.com/workers/runtime-apis/cache/

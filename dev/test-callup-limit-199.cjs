@@ -1,0 +1,22 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
+(async()=>{
+ const dom=new JSDOM('<article id="card"></article>',{url:'https://example.test/entrenadores',runScripts:'outside-only'}),w=dom.window,d=w.document;let copied='';
+ const players=Array.from({length:18},(_,index)=>({key:'p'+index,name:'Jugador '+(index+1),start_date:'2026-07-01'}));
+ w.ClubAuth={current:()=>({user:{id:'coach-example'}}),subscribe:()=>()=>{},authorized:async()=>({total:18,players})};
+ Object.defineProperty(w.navigator,'clipboard',{value:{writeText:async text=>{copied=text;}}});
+ w.eval(fs.readFileSync('partidos-whatsapp.js','utf8'));
+ const api=w.ClubMatchWhatsApp,event={id:'match',date:'2027-01-19',time:'09:30',home:'Pinto',away:'Rival',status:'pending',round:'J9',_calendar_stale:true},team={id:227449,variant:'Azul'};
+ const full=api.message(event,team,{includePlayers:true,names:players.slice(0,16).map(p=>p.name)});
+ assert.ok(full.includes('1. Jugador 1\n2. Jugador 2'));assert.ok(full.endsWith('16. Jugador 16'));assert.ok(full.includes('Calendario pendiente de actualizar'));
+ assert.throws(()=>api.message(event,team,{includePlayers:true,names:players.slice(0,17).map(p=>p.name)}),/Máximo 16 convocados/,'Nunca recortar en silencio una lista de 17');
+ api.attach(d.getElementById('card'),{event,team,group:{key:'benjamin:mixed'},season:'2026/2027'});
+ const include=d.querySelector('.match-callup-include input');include.checked=true;include.dispatchEvent(new w.Event('change'));await new Promise(resolve=>setTimeout(resolve,0));
+ const all=[...d.querySelectorAll('button')].find(button=>button.textContent==='Seleccionar primeros 16');assert.ok(all);all.click();
+ let checks=d.querySelectorAll('.match-callup-choice input');assert.equal([...checks].filter(check=>check.checked).length,16);assert.equal(d.querySelector('.match-callup-count').textContent,'16 / 16 convocados');
+ checks[16].checked=true;checks[16].dispatchEvent(new w.Event('change'));assert.equal(checks[16].checked,false);assert.ok(d.querySelector('.match-whatsapp-status').textContent.includes('Máximo 16'));
+ checks[0].checked=false;checks[0].dispatchEvent(new w.Event('change'));checks[16].checked=true;checks[16].dispatchEvent(new w.Event('change'));assert.equal([...checks].filter(check=>check.checked).length,16);
+ d.querySelector('.match-whatsapp-copy').click();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.ok(copied.includes('1. Jugador 2\n2. Jugador 3'));assert.ok(copied.endsWith('16. Jugador 17'));assert.ok(!copied.includes('17. Jugador'));
+ dom.window.close();
+ console.log('PASS 199 convocatoria: numeración consecutiva, máximo 16 al marcar/en bloque/al generar, sustitución de jugadores sin saltos y aviso de calendario pendiente en WhatsApp.');
+})().catch(error=>{console.error(error.stack);process.exitCode=1;});

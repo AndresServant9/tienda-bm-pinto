@@ -5,15 +5,26 @@
  const cached=new Map(),pendingCalendars=new Map(),dateFormat=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'});
  const madridDay=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-');};
  async function calendar(team){
-  const old=cached.get(team);if(old&&Date.now()-old.at<900000)return old.data;
+  const old=cached.get(team);if(old&&Date.now()-old.at<(old.data.stale?60000:900000))return old.data;
   if(pendingCalendars.has(team))return pendingCalendars.get(team);
-  const task=(async()=>{const response=await fetch('/api/partidos?equipo='+encodeURIComponent(team));if(!response.ok)throw Error('No disponible');const data=await response.json();if(data.team!==Number(team)||data.season!=='2026/2027'||!Array.isArray(data.events)||data.events.length>500)throw Error('Respuesta inválida');cached.set(team,{data,at:Date.now()});return data;})();
+  const task=(async()=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+   try{
+    const response=await fetch('/api/partidos?equipo='+encodeURIComponent(team),{signal:controller.signal});if(!response.ok)throw Error('No disponible');
+    let data=await response.json();if(data.team!==Number(team)||data.season!=='2026/2027'||!Array.isArray(data.events)||data.events.length>500)throw Error('Respuesta inválida');
+    if(window.ClubPublicCalendar){const stale=data.stale===true;data=window.ClubPublicCalendar.remember(team,data);if(stale)data={...data,stale:true};}
+    cached.set(team,{data,at:Date.now()});return data;
+   }catch(error){
+    const saved=window.ClubPublicCalendar?.read(team);if(!saved)throw error;const data={...saved,stale:true};cached.set(team,{data,at:Date.now()});return data;
+   }finally{clearTimeout(timeout);}
+  })();
   pendingCalendars.set(team,task);try{return await task;}finally{if(pendingCalendars.get(team)===task)pendingCalendars.delete(team);}
  }
 
  function schedule(box,data,team,context={}){
   box.replaceChildren();const today=madridDay(),ordered=[...data.events].sort((a,b)=>(a.date+(a.time||'99:99')).localeCompare(b.date+(b.time||'99:99'))),upcoming=ordered.filter(e=>e.status==='pending'&&e.date>=today),postponed=ordered.filter(e=>e.status==='postponed'&&e.date>=today),cancelled=ordered.filter(e=>e.status==='cancelled'&&e.date>=today),next=upcoming[0];
-  const stamp=new Date(data.checked_at);if(Number.isFinite(stamp.getTime()))box.append(node('p','Actualizado '+new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}).format(stamp),'match-updated'));
+  const stamp=new Date(data.checked_at);if(Number.isFinite(stamp.getTime()))box.append(node('p',(data.stale?'Última actualización correcta: ':'Actualizado ')+new Intl.DateTimeFormat('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'}).format(stamp),'match-updated'));
+  if(data.stale){const warning=node('p','Pendiente de actualizar. Federación no responde; se muestra el último calendario guardado. La fecha y la hora podrían haber cambiado.','match-notice match-stale');warning.setAttribute('role','status');box.append(warning);}
   function fixture(e,featured=false){
    const card=node('article',null,'match-fixture'+(featured?' match-next':'')+' match-status-'+e.status);
    const heading=node('div',null,'match-fixture-heading');
@@ -36,7 +47,7 @@
    if(e.status==='postponed')card.append(node('p','Aplazado · Comprueba la nueva fecha','match-notice'));
    if(window.ClubMatchPlans)window.ClubMatchPlans.attach(card,{event:e,team,canEdit:context.canEdit,onChange:context.onChange});
    else card.append(node('p','Sede: por confirmar','match-venue'),node('p','Convocatoria: por confirmar','match-meeting'));
-   if(featured&&context.canEdit&&e.status==='pending'&&window.ClubMatchWhatsApp)window.ClubMatchWhatsApp.attach(card,{event:e,team,group:context.group,season:context.season});
+   if(featured&&context.canEdit&&e.status==='pending'&&window.ClubMatchWhatsApp)window.ClubMatchWhatsApp.attach(card,{event:{...e,_calendar_stale:data.stale===true},team,group:context.group,season:context.season});
    if(e.status==='finished')card.append(node('p','Finalizado · Resultado en Federación','match-help'));
    const source=link('Ver detalles oficiales ↗',e.official_url||official+'#v=ver&p=club&club=295&t=21&s=1&se=0&temp=2627');
    if(source){const footer=node('div',null,'match-fixture-footer');source.classList.add('match-official-link');footer.append(source);card.append(footer);}return card;
@@ -63,7 +74,7 @@
    const tabs=node('div',null,'match-tabs'),content=node('div',null,'match-team-content');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Equipos de '+group.name);section.append(tabs,content);groups.append(section);
    if(!group.teams?.length){content.append(node('p','Calendario pendiente de vincular.'));const a=link('Ver equipos del club en la Federación',official+'#v=ver&p=club&club=295&t=21&s=1&se=0');if(a)content.append(a);continue;}
    let revision=0;
-   const select=async team=>{const version=++revision;for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.id===String(team.id)));content.replaceChildren(node('h4',team.name,'match-team-title'));const target=node('div');target.setAttribute('aria-live','polite');content.append(target);const a=link('Ver todos los equipos del club en Federación ↗',official+'#v=ver&p=club&club=295&t=21&s=1&se=0&temp=2627');if(a){a.classList.add('match-club-link');content.append(a);}target.append(node('p','Consultando próximos partidos…'));try{if(data.season!=='2026/2027'||!link('',team.url))throw Error('Sin calendario');const raw=await calendar(team.id),feed=window.ClubMatchPlans?await window.ClubMatchPlans.prepare(raw,team):raw;if(version!==revision||!target.isConnected)return;schedule(target,feed,team,{canEdit:options.coach===true,group,season:data.season,onChange:()=>select(team)});}catch{if(version!==revision||!target.isConnected)return;target.replaceChildren(node('p','No se han podido actualizar los partidos. Puedes consultarlos en el calendario oficial.','match-notice'));}};
+   const select=async team=>{const version=++revision;for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.id===String(team.id)));content.replaceChildren(node('h4',team.name,'match-team-title'));const target=node('div');target.setAttribute('aria-live','polite');content.append(target);const a=link('Ver todos los equipos del club en Federación ↗',official+'#v=ver&p=club&club=295&t=21&s=1&se=0&temp=2627');if(a){a.classList.add('match-club-link');content.append(a);}target.append(node('p','Consultando próximos partidos…'));try{if(data.season!=='2026/2027'||!link('',team.url))throw Error('Sin calendario');const raw=await calendar(team.id),feed=window.ClubMatchPlans?await window.ClubMatchPlans.prepare(raw,team):raw;if(version!==revision||!target.isConnected)return;schedule(target,feed,team,{canEdit:options.coach===true,group,season:data.season,onChange:()=>select(team)});}catch{if(version!==revision||!target.isConnected)return;const warning=node('p','Pendiente de actualizar. No se pudo consultar la Federación y todavía no hay un calendario guardado para este equipo. Puedes abrir el calendario oficial.','match-notice match-stale');warning.setAttribute('role','status');target.replaceChildren(warning);}};
    for(const team of group.teams){const b=node('button',['A','B','Rojo','Azul'].includes(team.variant)?'Equipo '+team.variant:team.variant||'Equipo');b.type='button';b.dataset.id=team.id;b.onclick=()=>select(team);tabs.append(b);}select(group.teams[0]);
   }
  }
