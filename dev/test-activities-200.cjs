@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),{randomUUID}=require('node:crypto'),{createDatabase}=require('./database.cjs'),{seedDemoFamily}=require('./seed-family.cjs');
 const users={family:'14000000-0000-4000-8000-000000000001',other:'14000000-0000-4000-8000-000000000002',admin:'14000000-0000-4000-8000-000000000003',coach:'20000000-0000-4000-8000-000000000004'};
-async function setup(){
- const db=await createDatabase(undefined,{activities200:true});await seedDemoFamily(db);
+async function setup(options={}){
+ const db=await createDatabase(undefined,{activities200:true,...options});await seedDemoFamily(db);
  const q=async(s,a=[])=>(await db.query(s,a)).rows;
  await q("insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values($1,'entrenador@example.test',now(),'{\"full_name\":\"Entrenador de ejemplo\"}') on conflict do nothing",[users.coach]);
  await q('insert into bm_pinto.coach_accounts(user_id,active,granted_by,updated_by) values($1,true,$2,$2) on conflict do nothing',[users.coach,users.admin]);

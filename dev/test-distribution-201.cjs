@@ -1,0 +1,29 @@
+const assert=require('node:assert/strict'),{randomUUID}=require('node:crypto'),{setup,users}=require('./test-activities-200.cjs');
+(async()=>{const {db,q,as,cmd,detail}=await setup({distribution201:true});try{
+ const preview=async(id,basis='family',team='',batch=null)=>(await q('select public.bm_pinto_activity_distribution_preview_201($1,$2,$3,10,$4) d',[id,basis,team,batch]))[0].d;
+ const apply=async(p,action='prepare',keys=p.targets.filter(t=>t.eligible).map(t=>t.key),key=randomUUID())=>(await q('select public.bm_pinto_activity_distribution_apply_201($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9) d',[p.activity_id,p.basis,p.team,p.quantity,action,JSON.stringify(keys),p.digest,key,p.batch_id]))[0].d;
+ // Temporada siguiente: la campaña se obtiene del registro moderno, no del archivo.
+ await db.exec("update bm_pinto.registration_test_details set details=jsonb_set(details,'{privacy}','{\"version\":\"2027-2028-1\"}')");
+ await as(users.admin);const make=async title=>(await cmd('configure',{title,season:'2027/2028',mode:'material',status:'published',price_cents:500,default_quantity:10})).id;
+ const a=await make('Lotería por hermanos'),b=await make('Lotería por familia');
+ await as(users.coach);let p=await preview(a,'player');assert.equal(p.targets.length,2,'Solo los dos hijos de la inscripción moderna');assert.equal(p.targets.reduce((n,t)=>n+t.quantity,0),20);assert.equal(p.season,'2027/2028');
+ const key=randomUUID(),batch=await apply(p,'prepare',undefined,key);assert.deepEqual(await apply(p,'prepare',undefined,key),batch,'Reintento idempotente');let party=(await detail(a)).parties[0];assert.equal(party.balance.charge_cents,0);assert.equal(party.requests.filter(r=>r.status==='pending').length,2);
+ const ready=await preview(a,'player','',batch.id);assert.equal(ready.targets.filter(t=>t.eligible).length,2);await apply(ready,'deliver');party=(await detail(a)).parties[0];assert.equal(party.balance.units,20);assert.equal(party.balance.charge_cents,10000);
+ assert.equal((await preview(a,'player')).targets.filter(t=>t.eligible).length,0);assert.equal((await preview(a,'family')).targets.filter(t=>t.eligible).length,0);
+ p=await preview(b,'family','benjamin:mixed');assert.equal(p.targets.length,1);assert.equal(p.targets[0].people.length,2,'Una familia reúne hermanos de equipos distintos');assert.equal(p.targets[0].quantity,10);await apply(p,'deliver');party=(await detail(b)).parties[0];assert.equal(party.balance.charge_cents,5000);assert.equal((await preview(b,'player','alevin:male')).targets.filter(t=>t.eligible).length,0,'El hermano no recibe otro reparto desde otro equipo');
+ const c=await (async()=>{await as(users.admin);return make('Reparto concurrente');})();await as(users.coach);const stale=await preview(c,'player');await apply(stale,'deliver',[stale.targets[0].key]);await assert.rejects(()=>apply(stale,'deliver'),e=>e.code==='PT409');
+ const fresh=await preview(c,'player');assert.equal(fresh.targets.filter(t=>t.eligible).length,1);await apply(fresh,'deliver');assert.equal((await detail(c)).parties[0].balance.charge_cents,10000);
+ await db.exec('reset role');const family=(await q('select family_id from bm_pinto.family_accounts where user_id=$1',[users.family]))[0].family_id,adult='20100000-0000-4000-8000-000000000001';
+ await q("insert into bm_pinto.family_players(id,family_id,full_name,birth,identity_key) values($1,$2,'Adulto de ejemplo','2000-01-01','adulto-reparto')",[adult,family]);
+ await q("update bm_pinto.registration_tests set summary=jsonb_set(summary,'{players}',(summary->'players')||'[{\"name\":\"Adulto de ejemplo\",\"category\":\"Sénior\",\"division\":\"male\",\"team\":\"standard\"}]') where id='16000000-0000-4000-8000-000000000001'");
+ await q("insert into bm_pinto.family_registration_players values('16000000-0000-4000-8000-000000000001',2,$1)",[adult]);
+ await as(users.admin);const d=await make('Adultos independientes');p=await preview(d,'family');assert.equal(p.targets.length,2);assert.equal(p.targets.filter(t=>t.eligible).length,1,'El adulto sin cuenta propia queda pendiente de vincular');
+ await db.exec('reset role');await q('update bm_pinto.family_players set personal_account=$1 where id=$2',[users.other,adult]);await as(users.coach);p=await preview(d,'family');assert.equal(p.targets.filter(t=>t.eligible).length,2);
+ await assert.rejects(()=>apply(p,'deliver',['clave-inventada']),e=>e.code==='PT409');await apply(p,'deliver');
+ await as(users.family);assert.equal((await detail(d)).parties.length,1);assert.equal((await detail(d)).parties[0].balance.units,10);await as(users.other);assert.equal((await detail(d)).parties.length,1);assert.equal((await detail(d)).parties[0].balance.units,10,'El adulto paga en su cuenta, no en la de sus padres');
+ await as(users.admin);const old=(await cmd('configure',{title:'Temporada anterior',season:'2026/2027',mode:'material',status:'published',price_cents:500})).id;assert.equal((await preview(old)).targets.length,0,'No recupera el archivo histórico ni inscripciones de otra temporada');
+ await as(users.family);await assert.rejects(()=>preview(a),e=>e.code==='42501');await assert.rejects(()=>apply(p),e=>e.code==='42501');await assert.rejects(()=>q('select * from bm_pinto.activity_distribution_claims_201'),e=>e.code==='42501');assert.equal((await detail(a)).parties[0].balance.units,20);
+ await as(users.other);assert.equal((await detail(a)).parties.length,0);await as(null,'anon');await assert.rejects(()=>preview(a),e=>e.code==='42501');
+ await db.exec('reset role');await db.exec(require('node:fs').readFileSync(require('node:path').resolve(__dirname,'../sql/201-repartos-material.sql'),'utf8'));
+ console.log('PASS 201: temporada 2027, solo inscripciones modernas, hermanos por familia o jugador, equipos distintos, preparación sin deuda, entrega en bloque, reintentos, concurrencia, aislamiento y migración repetible.');
+}finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

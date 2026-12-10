@@ -1,0 +1,23 @@
+REPARTO INICIAL DE MATERIAL · VERSIÓN 201
+
+Preparado para las inscripciones de la aplicación de la temporada elegida, incluida 2027/2028.
+No consulta ni incorpora las inscripciones del formulario antiguo.
+La instalación no ejecuta repartos ni crea cargos.
+
+Acceso: Actividades → actividad de material publicada → Reparto inicial en bloque.
+Disponible para administración y entrenadores.
+
+- Por jugador: diez unidades para cada hijo; dos hermanos reciben veinte unidades.
+- Por familia: diez unidades compartidas entre hermanos, aunque pertenezcan a equipos distintos.
+- Los adultos se gestionan con su cuenta propia, separada de la de sus padres.
+- Se elige un equipo o todos los equipos, las unidades y los destinatarios antes de confirmar.
+- Preparar deja peticiones pendientes de entrega sin generar deuda.
+- Registrar entrega actualiza las unidades y el importe. Una entrega preparada puede confirmarse después, completa o parcialmente.
+- Las devoluciones, los pagos y los justificantes usan la gestión habitual de Actividades.
+- Los repartos iniciales previos y las gestiones manuales que requieren revisión se excluyen y se explican en la lista.
+- Una familia ya incluida no recibe otra asignación inicial desde el equipo de un hermano.
+- Los envíos repetidos no duplican unidades. Si cambia la lista, se requiere volver a calcular.
+
+Pruebas: dev/test-distribution-201.cjs y dev/test-distribution-ui-201.cjs.
+Incluyen temporada 2027/2028, hermanos de equipos distintos, adultos independientes, exclusión del archivo antiguo y otras temporadas,
+preparación, entrega posterior, reintentos, concurrencia, roles e identidad familiar.

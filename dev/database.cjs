@@ -51,6 +51,7 @@ async function createDatabase(dataDir,options={}){
  if(options.activities200){
   await db.exec(fs.readFileSync(path.join(__dirname,'activity-storage-fixtures-200.sql'),'utf8'));
   await db.exec(fs.readFileSync(path.join(root,'sql/200-actividades.sql'),'utf8'));
+  if(options.distribution201)await db.exec(fs.readFileSync(path.join(root,'sql/201-repartos-material.sql'),'utf8'));
  }
  return db;
 }

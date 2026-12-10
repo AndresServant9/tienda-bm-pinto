@@ -1,5 +1,5 @@
 const {setup,users}=require('./test-activities-200.cjs');
-async function seedActivities(){const env=await setup(),{as,cmd,home,detail}=env;await as(users.admin);
+async function seedActivities(){const env=await setup({distribution201:true}),{as,cmd,home,detail}=env;await as(users.admin);
  const season=(await home()).season,base={season,status:'published',due_dates:['2026-12-20'],mode:'material',default_quantity:10};
  const lottery=(await cmd('configure',{...base,title:'Venta de lotería · ejemplo',description:'Papeletas de 5 €. Pide más al equipo y devuelve las que no hayas vendido.',conditions:'Las entregas y devoluciones las confirma el entrenador al recibir el material.',price_cents:500})).id;
  const calendar=(await cmd('configure',{...base,title:'Calendario del club · ejemplo',description:'Calendarios del club. Cada unidad cuesta 10 €.',price_cents:1000,default_quantity:1})).id;
