@@ -1,0 +1,21 @@
+202 · Datos personales y concepto de pago de actividades
+
+Mis datos recupera nombre y teléfono tanto del registro de tienda/inscripción
+como de los datos editados posteriormente. Al guardar se mantienen sincronizadas
+las etiquetas actuales y las anteriores, preservando la auditoría y los controles
+del DNI/NIE. Consultar el perfil no modifica los datos de la cuenta.
+
+Actividades incorpora Copiar concepto junto a Copiar IBAN. El concepto se compone
+de las actividades seleccionadas y los participantes inscritos; para material,
+los jugadores de esa familia; si faltan, el titular o responsable confirmado.
+No usa el correo como nombre. Se actualiza al cambiar el reparto del pago,
+se limita a 140 caracteres y se limpia al cerrar. Sin actividades seleccionadas
+no se habilita Copiar concepto. Si se deniega el portapapeles el texto queda
+visible para copiarlo manualmente.
+
+Despliegue: aplicar 202-datos-cuenta-y-conceptos.sql después de 196 y 200 y
+publicar los archivos del cambio. No se modifican importes, entregas, pedidos,
+cuotas, registros históricos ni la selección de destinatarios de los repartos.
+
+Verificación: test-account-activities-202, test-activities-ui-200,
+test-account-profile-196 y test-account-profile-ui-196.

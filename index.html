@@ -454,8 +454,8 @@ async function loadCheckoutContact() {
   const metadata = historyUser?.user_metadata;
   const contact = {
     email: historyUser?.email || '',
-    recipient: metadata?.store_name || '',
-    phone: metadata?.store_phone || '',
+    recipient: metadata?.full_name?.trim() || metadata?.store_name || '',
+    phone: metadata?.phone?.trim() || metadata?.store_phone || '',
   };
   if (!contact.recipient || !contact.phone) {
     try {
@@ -637,7 +637,7 @@ historyEmailForm.onsubmit = async event => {
       const name = historyEmailForm.elements.profileName.value.trim();
       const phone = historyEmailForm.elements.profilePhone.value.trim();
       if (!name || !phone) throw Error('Introduce tu nombre completo y teléfono.');
-      body.data = {store_name: name, store_phone: phone, club_identifier_pending:identifier};
+      body.data = {full_name: name, phone, store_name: name, store_phone: phone, club_identifier_pending:identifier};
     }
     const path = register ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
     const result = await clubRequest(path, {body});

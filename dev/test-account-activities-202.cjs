@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{seedActivities}=require('./seed-activities-200.cjs'),{users}=require('./test-activities-200.cjs');
+(async()=>{const {db,q,as,cmd,ids,scope}=await seedActivities();try{
+ const profile=async()=>(await q('select public.bm_pinto_account_profile_196() data'))[0].data;
+ const bill=async id=>(await q('select public.bm_pinto_activity_bill_200($1) data',[id]))[0].data;
+ await db.exec('reset role');await q('update auth.users set raw_user_meta_data=$2::jsonb where id=$1',[users.family,JSON.stringify({store_name:'Madre del registro',store_phone:'600123456',other:'conservar'})]);
+ await as(users.family);let p=await profile();assert.equal(p.name,'Madre del registro');assert.equal(p.phone,'600123456');assert.equal(p.revision,0);
+ await db.exec('reset role');assert.equal((await q('select raw_user_meta_data data from auth.users where id=$1',[users.family]))[0].data.full_name,undefined,'Consultar no modifica el registro de la cuenta');
+ await as(users.family);p=(await q('select public.bm_pinto_save_account_profile_196($1,$2,null,$3) data',['Nombre actualizado','600654321',p.revision]))[0].data;assert.equal(p.name,'Nombre actualizado');assert.equal(p.phone,'600654321');
+ await db.exec('reset role');const metadata=(await q('select raw_user_meta_data data from auth.users where id=$1',[users.family]))[0].data;assert.equal(metadata.full_name,metadata.store_name);assert.equal(metadata.phone,metadata.store_phone);assert.equal(metadata.other,'conservar');
+ const audit=(await q('select changes from bm_pinto.account_profile_audit_196 where user_id=$1 order by id desc limit 1',[users.family]))[0].changes;assert.equal(audit.name_before,'Madre del registro');assert.equal(audit.phone_before,'600123456');
+ await q("update auth.users set raw_user_meta_data=raw_user_meta_data||'{\"store_name\":\"Nombre antiguo\",\"store_phone\":\"600000001\"}' where id=$1",[users.family]);
+ await as(users.family);assert.equal((await profile()).name,'Nombre actualizado','Los datos editados tienen preferencia sobre las etiquetas antiguas');assert.equal((await profile()).phone,'600654321');
+ const parties=(await q('select public.bm_pinto_activity_200($1) data',[ids.lottery]))[0].data.parties;const id=parties[0].id;
+ const b=await bill(id);assert.equal(b.parties.find(p=>p.id===id).transfer_name,'Ana de ejemplo, Pablo de ejemplo');assert.equal(b.parties.find(p=>p.title.startsWith('Campus')).transfer_name,'Ana de ejemplo');assert.doesNotMatch(JSON.stringify(b),/@/);
+ await as(users.other);await assert.rejects(()=>bill(id),e=>e.code==='42501');await assert.rejects(()=>q('select bm_pinto.activity_transfer_name_202($1)',[id]),e=>e.code==='42501');
+ await as(users.coach);await assert.rejects(()=>bill(id),e=>e.code==='42501');
+ await db.exec('reset role');await q('update auth.users set raw_user_meta_data=$2::jsonb where id=$1',[users.other,JSON.stringify({store_name:'Padre sin jugador',store_phone:'600000002'})]);await as(users.admin);
+ const own=await cmd('open_party',{activity_id:ids.lottery,scope:'u:'+users.other});assert.equal((await bill(own.party_id)).parties.find(p=>p.id===own.party_id).transfer_name,'Padre sin jugador','Sin jugador se usa el titular de la cuenta, aunque la etiqueta antigua fuera su correo');
+ await db.exec('reset role');await q("update bm_pinto.family_players set birth='1990-01-01' where 'f:'||family_id::text=$1",[scope.key]);await as(users.family);assert.equal((await bill(id)).parties.find(p=>p.id===id).transfer_name,'Responsable de ejemplo','Sin menores se usa un responsable confirmado de esa familia');
+ await as(null,'anon');await assert.rejects(profile,e=>e.code==='42501');await assert.rejects(()=>bill(id),e=>e.code==='42501');
+ await db.exec('reset role');await db.exec(fs.readFileSync(path.join(__dirname,'../sql/202-datos-cuenta-y-conceptos.sql'),'utf8'));await as(users.family);assert.equal((await profile()).name,'Nombre actualizado');
+ console.log('PASS 202: datos del registro recuperados sin escritura, edición sincronizada con tienda, auditoría, prioridad del perfil editado, conceptos de hijos/participantes o responsable, cuentas anteriores, aislamiento, permisos y migración repetible.');
+}finally{await db.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});

@@ -246,7 +246,7 @@ if (typeof document !== 'undefined') {
     setStatus(signupStatus, 'Solicitando código…', 'info');
     try {
       const {ok, data} = await accountRequest('/auth/v1/signup', {
-        email, password, data: {store_name: name, store_phone: phone, club_identifier_pending:identifier},
+        email, password, data: {full_name: name, phone, store_name: name, store_phone: phone, club_identifier_pending:identifier},
       });
       if (['user_already_exists', 'email_exists'].includes(data.code) || data.identities?.length === 0) {
         accountEmail.value = email;

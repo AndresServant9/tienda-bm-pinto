@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Actividades · Balonmano Pinto</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832">
-<link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="actividades.css?v=201">
-<script src="club-auth.js?v=187" defer></script><script src="club-shell.js?v=200" defer></script><script src="actividades-repartos.js?v=201" defer></script><script src="actividades.js?v=201" defer></script></head>
+<link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="actividades.css?v=202">
+<script src="club-auth.js?v=187" defer></script><script src="club-shell.js?v=200" defer></script><script src="actividades-repartos.js?v=201" defer></script><script src="actividades.js?v=202" defer></script></head>
 <body><main class="activities-page"><header class="club-header"><p>Club Balonmano Pinto</p><h1>Actividades</h1><p>Participa, pide material y consulta los pagos de tu familia.</p></header>
 <p id="activityStatus" class="activity-status" role="status">Comprobando tu cuenta…</p><button id="activityLogin" hidden>Iniciar sesión</button>
 <div id="activityContent" hidden>
@@ -32,6 +32,6 @@
 <label>Forma de pago<select name="method"><option value="bank">Transferencia</option><option value="cash">Efectivo</option></select></label><label>Fecha<input name="paid_on" type="date" required></label>
 <label>Total de este pago (€)<input name="amount" type="number" min="0.01" max="100000" step="0.01" readonly required></label></div><div id="activityAllocations"></div>
 <label id="activityReceiptLabel">Justificante (PDF, JPG o PNG, máximo 5 MB)<input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png"></label>
-<label>Nota<textarea name="note" maxlength="1000" rows="2"></textarea></label><div id="activityBank" class="activity-hint"><strong>Transferencia al Club Balonmano Pinto</strong><p>IBAN: ES25 0081 0367 1800 0179 6783</p><p id="activityTransferConcept"></p><button type="button" id="activityCopyBank" class="secondary">Copiar IBAN</button></div>
+<label>Nota<textarea name="note" maxlength="1000" rows="2"></textarea></label><div id="activityBank" class="activity-hint"><strong>Transferencia al Club Balonmano Pinto</strong><p>IBAN: ES25 0081 0367 1800 0179 6783</p><p><strong>Concepto</strong><span id="activityTransferConcept"></span></p><div class="activity-buttons"><button type="button" id="activityCopyBank" class="secondary">Copiar IBAN</button><button type="button" id="activityCopyConcept" class="secondary" disabled>Copiar concepto</button></div></div>
 <p id="activityPayStatus" class="activity-status" role="status"></p><button id="activityPaySubmit">Enviar justificante</button></form></dialog>
 </body></html>
