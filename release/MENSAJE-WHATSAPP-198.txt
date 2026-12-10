@@ -1,0 +1,26 @@
+Mensaje del próximo partido para WhatsApp · 198 · 10 de diciembre de 2026
+
+Preparado en desarrollo/whatsapp-partidos-198.
+
+En el próximo partido del área de entrenadores se añade Copiar para WhatsApp y un desplegable Preparar mensaje y convocados.
+
+El mensaje contiene saludo/avisos, jornada, equipos, fecha, hora de convocatoria y del partido, sede y enlace a Maps. No contiene una línea de equipaciones, por indicación del usuario.
+
+La hora de convocatoria y la sede se toman del partido confirmado por el entrenador. Si faltan datos o Federación ha cambiado el partido, el mensaje los mantiene por confirmar. El botón Cambiar convocatoria o sede abre el editor existente, donde se puede modificar la propuesta inicial de una hora antes.
+
+La lista es exclusivamente para entrenadores y para copiarla en WhatsApp. No se publica en las fichas familiares, no es una convocatoria oficial almacenada y no modifica la asistencia.
+
+La plantilla se consulta al pedir la lista, incluye a los habituales cuya incorporación es anterior o igual a la fecha del partido y permite seleccionar todos, quitar la selección o marcar jugadores. Se puede abreviar el nombre de una persona solo para el mensaje.
+
+Cada equipo de Federación y cada partido tiene un borrador independiente: Azul/Rojo y A/B no comparten selección ni avisos. El borrador se mantiene en memoria mientras se permanece en los partidos de ese equipo, incluido un cambio entre sus variantes o la confirmación de los datos del partido. Se descarta al salir de ese apartado, recargar la página o cerrar/cambiar la cuenta. No se guardan nombres ni selecciones en almacenamiento persistente del navegador.
+
+Copiar no envía mensajes. Hay vista previa y alternativa de selección manual cuando el navegador no permite usar el portapapeles. La copia que incluye jugadores exige una plantilla cargada y al menos una persona seleccionada.
+
+No requiere SQL ni nuevos permisos. Reutiliza la consulta de plantilla del entrenador, que comprueba el rol en servidor. El módulo de WhatsApp no se carga en la página familiar.
+
+Comprobado:
+- dev/test-match-whatsapp-198.cjs: datos confirmados y pendientes, fecha/hora, habituales, alias, separación entre variantes, alternativa de copia y aislamiento entre cuentas.
+- Pruebas existentes de partidos, fases, editor y enlaces; comprobación de recursos y contenido de tienda/carrito conservado.
+- Navegador local: selección y copia real de un mensaje con jugadores ficticios, incluidos los botones superior e inferior. Revisión a 390 y 320 px sin desbordamiento horizontal.
+
+La vista previa utiliza exclusivamente ejemplos locales, sin crear registros ni enviar comunicaciones.
