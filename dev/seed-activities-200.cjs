@@ -1,0 +1,14 @@
+const {setup,users}=require('./test-activities-200.cjs');
+async function seedActivities(){const env=await setup(),{as,cmd,home,detail}=env;await as(users.admin);
+ const season=(await home()).season,base={season,status:'published',due_dates:['2026-12-20'],mode:'material',default_quantity:10};
+ const lottery=(await cmd('configure',{...base,title:'Venta de lotería · ejemplo',description:'Papeletas de 5 €. Pide más al equipo y devuelve las que no hayas vendido.',conditions:'Las entregas y devoluciones las confirma el entrenador al recibir el material.',price_cents:500})).id;
+ const calendar=(await cmd('configure',{...base,title:'Calendario del club · ejemplo',description:'Calendarios del club. Cada unidad cuesta 10 €.',price_cents:1000,default_quantity:1})).id;
+ const camp=(await cmd('configure',{...base,mode:'registration',title:'Campus Navidad · ejemplo',description:'Actividad ficticia para revisar el recorrido de inscripción y pago.',price_cents:5000,default_quantity:1,capacity:40,due_dates:['2026-12-15','2026-12-22'],options:[{id:'general',label:'Campus',price_cents:5000},{id:'comida',label:'Campus con comida',price_cents:6500}],event_date:'2026-12-28'})).id;
+ for(const [title,template]of [['Torneo Semana Santa · borrador','easter'],['Torneo balonmano playa · borrador','beach']])await cmd('configure',{...base,title,template,mode:'registration',price_cents:0,status:'draft'});
+ await as(users.family);const scope=(await home()).scopes.find(s=>s.key.startsWith('f:'));const request=await cmd('request',{activity_id:lottery,scope:scope.key,quantity:10});
+ await as(users.coach);await cmd('movement',{party_id:request.party_id,quantity:10,kind:'delivery',request_id:request.id});await cmd('movement',{party_id:request.party_id,quantity:5,kind:'delivery'});await cmd('movement',{party_id:request.party_id,quantity:3,kind:'return'});
+ await as(users.admin);const paid_on=new Date().toISOString().slice(0,10);await cmd('payment',{scope:scope.key,method:'cash',kind:'payment',amount_cents:4000,paid_on,allocations:[{party_id:request.party_id,amount_cents:4000}],note:'Cobro de ejemplo en efectivo'});
+ await as(users.family);await cmd('request',{activity_id:lottery,scope:scope.key,quantity:5,note:'Recogeremos las papeletas en el entrenamiento.'});await cmd('request',{activity_id:calendar,scope:scope.key,quantity:1});
+ await cmd('enroll',{activity_id:camp,scope:scope.key,participant:scope.people[0].key,option:'general'});
+ return {...env,ids:{lottery,calendar,camp},scope};
+}module.exports={seedActivities};

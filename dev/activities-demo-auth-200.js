@@ -1,0 +1,8 @@
+/* Solo localhost: no contiene credenciales ni llama a producción. */
+(() => {
+ const people={family:{id:'14000000-0000-4000-8000-000000000001',email:'familia@example.test'},coach:{id:'20000000-0000-4000-8000-000000000004',email:'entrenador@example.test'},admin:{id:'14000000-0000-4000-8000-000000000003',email:'admin@example.test'}};
+ let role='family',listeners=[];const current=()=>({access_token:'demo-'+role,refresh_token:'demo-local',expires_at:Math.floor(Date.now()/1000)+3600,user:people[role]});
+ window.ClubAuth={current,getSession:async()=>current(),subscribe:fn=>{listeners.push(fn);return()=>listeners=listeners.filter(f=>f!==fn);},isAdmin:async()=>role==='admin',emailVerification:()=>null,
+ authorized:async(path,body)=>{const response=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer demo-'+role},body:JSON.stringify(body||{})});const data=await response.json();if(!response.ok){const e=Error(data.message);e.serverMessage=data.message;e.code=data.code;throw e;}return data;},signOut:async()=>{},signIn:async()=>current()};
+ document.addEventListener('DOMContentLoaded',()=>{const bar=document.createElement('aside');bar.className='activity-hint';bar.setAttribute('aria-label','Pruebas con datos ficticios');bar.append(document.createTextNode('DESARROLLO · Datos ficticios · Ver como: '));for(const [r,label]of [['family','Familia'],['coach','Entrenador'],['admin','Administración']]){const b=document.createElement('button');b.textContent=label;b.style.margin='.3rem';b.onclick=()=>{role=r;listeners.forEach(f=>f(current()));};bar.append(b);}document.querySelector('main').prepend(bar);});
+})();

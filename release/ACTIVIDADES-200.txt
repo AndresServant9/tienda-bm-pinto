@@ -1,0 +1,51 @@
+ACTIVIDADES DEL CLUB · VERSIÓN 200
+
+Rama de desarrollo: desarrollo/actividades-200.
+SQL aplicado a producción el 10/12/2026; migración 20261210134853.
+La activación no crea actividades, solicitudes ni cobros de ejemplo.
+Vista previa local: http://127.0.0.1:8160/actividades
+Se alternan Familia, Entrenador y Administración en la franja de pruebas.
+Solo hay personas ficticias. Los datos se guardan en memoria y desaparecen al detener el servidor.
+
+FUNCIONES
+- Lotería y calendarios: peticiones, entregas, más unidades, devoluciones y correcciones con motivo.
+- Pedir material no genera deuda. Solo lo entregado menos lo devuelto genera importe.
+- Campus y torneos: participantes vinculados, opciones/precios, plazas y fechas.
+- Administración: plantillas editables, temporadas, condiciones, publicación y cierre, equipos destinatarios, aforo y hasta seis vencimientos.
+- Cobros parciales en efectivo o banco; se pueden combinar. Solo administración confirma ingresos y registra efectivo o devoluciones.
+- Un pago y un justificante pueden cubrir varias actividades de la misma familia sin duplicar ingreso.
+- Los cobros ya confirmados se conservan al devolver material: aparece saldo a devolver hasta registrar su reintegro.
+- Filtros de equipo, nombre y estado. Páginas de veinte familias.
+- Avisos dentro de la aplicación para peticiones y justificantes pendientes. No envía correos ni WhatsApp.
+- Acceso desde Mi cuenta, Mi club y Área de entrenadores.
+
+IDENTIDADES Y JUSTIFICANTES
+- Familias: menores de familias cuya relación ya está confirmada; adultos por su propia cuenta.
+- El club puede buscar familias y adultos ya vinculados para registrar entregas sin petición previa.
+- Una ficha antigua sin relación confirmada requiere que el club confirme primero ese vínculo en su ficha. No se unen personas por nombres, correos o DNI compartidos.
+- Los entrenadores consultan gestiones de los equipos; no pueden confirmar cobros ni descargar justificantes ajenos.
+- Justificantes nuevos en Storage privado (no bytea), máximo 5 MB. Acceso solo familia o administración, sin enlaces públicos, sin sobrescritura.
+- Reintentos idempotentes, movimientos conservados, precios y temporada protegidos una vez creadas gestiones.
+- No se cambia el control de tienda, cuotas deportivas, socios ni la futura aplicación de tesorería.
+
+CONFIGURACIÓN PARA EMPEZAR A USARLO
+1. Revisar la vista previa y decidir precios, fechas, condiciones y equipos reales de cada actividad.
+2. SQL aplicado: sql/200-actividades.sql, equivalente a supabase/migrations/20261210134853_actividades_familias_200.sql.
+3. Publicar los archivos de esta rama. Comprobar asesores de Supabase después de aplicar el SQL.
+4. Crear actividades reales como borrador, revisarlas y publicarlas desde Actividades. La migración no crea actividades ni deudas de producción.
+5. Ensayar una entrega y un pago controlados antes de comunicar el servicio a las familias.
+
+PRUEBAS LOCALES
+npm run test:actividades
+npm run dev:actividades (puerto 8160 por defecto)
+Requiere Node y las dependencias del proyecto.
+Probados: roles, familia ajena, identidad adulta, archivos privados, reintentos, cantidades, devoluciones,
+efectivo + banco, reparto único entre actividades, aforo, bajas, plantillas, configuración y cambio de cuenta.
+Las sesiones de Actividades no admiten guardar operaciones sin conexión: deben confirmarse en el servidor.
+
+LISTADOS COMPACTOS
+Entrenadores y administración ven filas con nombres de jugadores, unidades o participantes y saldo.
+Los formularios y los justificantes solo se construyen al desplegar una fila; se mantiene abierta tras guardar.
+Búsqueda automática por jugador o familia, filtros de equipo y estado y páginas de veinte familias.
+La demo móvil incorpora un campus con 50 participantes ficticios y lotería/calendarios con 20 familias.
+Enlace: https://preview-actividades-200.tienda-bm-pinto.pages.dev/demo-actividades

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Actividades · Balonmano Pinto</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832">
+<link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="actividades.css?v=200-compact">
+<script src="club-auth.js?v=187" defer></script><script src="club-shell.js?v=200" defer></script><script src="actividades.js?v=200-compact" defer></script></head>
+<body><main class="activities-page"><header class="club-header"><p>Club Balonmano Pinto</p><h1>Actividades</h1><p>Participa, pide material y consulta los pagos de tu familia.</p></header>
+<p id="activityStatus" class="activity-status" role="status">Comprobando tu cuenta…</p><button id="activityLogin" hidden>Iniciar sesión</button>
+<div id="activityContent" hidden>
+<section class="activity-toolbar"><label>Temporada<input id="activitySeason" pattern="20[0-9]{2}/20[0-9]{2}" maxlength="9" placeholder="2026/2027"></label>
+<label>Mostrar<select id="activityFilter"><option value="">Todas las actividades</option><option value="material">Lotería y calendarios</option><option value="registration">Campus y torneos</option><option value="pending">Con gestiones pendientes</option></select></label>
+<button id="activityRefresh" class="secondary">Actualizar</button><button id="activityNew" hidden>Crear actividad</button></section>
+<div id="activityNotices" class="activity-notices" aria-live="polite"></div><div id="activityList" class="activity-grid"></div></div></main>
+<dialog id="activityDetail" class="activity-dialog"><div class="activity-heading"><h2 id="activityTitle"></h2><button data-close="activityDetail" class="secondary">Volver a actividades</button></div>
+<div id="activityInfo"></div><p id="activityDetailStatus" class="activity-status" role="status"></p><div id="activityActions"></div>
+<form id="activityFilters" class="activity-toolbar" hidden><label>Familia o participante<input id="activitySearch" type="search"></label><label>Equipo<select id="activityTeam"></select></label>
+<label>Estado<select id="activityState"><option value="">Todos</option><option value="requests">Peticiones pendientes</option><option value="review">Pagos en revisión</option><option value="debt">Importe pendiente</option><option value="credit">Saldo a devolver</option></select></label><button>Filtrar</button></form>
+<p id="activityListSummary" class="activity-muted" role="status" hidden></p><div id="activityParties"></div><nav id="activityPages" class="activity-toolbar" aria-label="Páginas"><button id="activityPrev" class="secondary">Anterior</button><span id="activityPage"></span><button id="activityNext" class="secondary">Siguiente</button></nav></dialog>
+<dialog id="activityEditor" class="activity-dialog"><div class="activity-heading"><h2>Configurar actividad</h2><button data-close="activityEditor" class="secondary">Cerrar</button></div><form id="activityConfig">
+<div class="activity-fields"><label>Plantilla<select name="template"><option value="other">Actividad nueva</option><option value="lottery">Venta de lotería</option><option value="calendar">Calendario del club</option><option value="easter">Torneo Semana Santa</option><option value="christmas">Campus Navidad</option><option value="beach">Torneo de balonmano playa</option></select></label>
+<label>Temporada<input name="season" required pattern="20[0-9]{2}/20[0-9]{2}"></label><label class="wide">Nombre<input name="title" required minlength="3" maxlength="120"></label>
+<label>Modalidad<select name="mode"><option value="material">Material: entregas y devoluciones</option><option value="registration">Inscripción: precio por participante</option></select></label>
+<label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicada</option><option value="closed">Cerrada</option></select></label>
+<label>Precio general (€)<input name="price" type="number" min="0" max="10000" step="0.01" required></label><label>Unidades sugeridas por petición<input name="default_quantity" type="number" min="1" max="1000" required value="1"></label>
+<label>Apertura<input name="opens" type="date"></label><label>Cierre de solicitudes<input name="closes" type="date"></label><label>Fecha de la actividad<input name="event_date" type="date"></label><label>Plazas (en blanco: sin límite)<input name="capacity" type="number" min="1" max="10000"></label>
+<label class="wide">Descripción<textarea name="description" maxlength="5000" rows="3"></textarea></label><label class="wide">Condiciones, cancelaciones y devoluciones<textarea name="conditions" maxlength="5000" rows="3"></textarea></label>
+<label class="wide">Equipos destinatarios<select name="teams" multiple size="5"></select><small>Puedes elegir varios equipos. Sin selección: abierta a todas las cuentas.</small></label></div>
+<fieldset><legend>Opciones de precio (campus y torneos)</legend><div id="activityOptions"></div><button id="activityAddOption" type="button" class="secondary">Añadir opción</button></fieldset>
+<fieldset><legend>Vencimientos</legend><p>Se divide el importe en partes iguales entre estas fechas. Puedes registrar varios pagos parciales, en efectivo o por banco.</p><div id="activityDates"></div><button id="activityAddDate" type="button" class="secondary">Añadir vencimiento</button></fieldset>
+<p class="activity-hint">Al haber solicitudes se conservan los precios y la temporada. Para cambiarlos, crea otra actividad.</p><p id="activityConfigStatus" class="activity-status" role="status"></p><button>Guardar actividad</button></form></dialog>
+<dialog id="activityPayment" class="activity-dialog"><div class="activity-heading"><h2>Registrar pago</h2><button data-close="activityPayment" class="secondary">Cerrar</button></div><form id="activityPayForm">
+<p>Indica cuánto abonas a cada actividad, aunque sea solo una parte. El total se calcula automáticamente. Un justificante puede cubrir varias actividades de la misma familia.</p><div class="activity-fields"><label>Operación<select name="kind"><option value="payment">Cobro</option><option value="refund">Devolución a la familia</option></select></label>
+<label>Forma de pago<select name="method"><option value="bank">Transferencia</option><option value="cash">Efectivo</option></select></label><label>Fecha<input name="paid_on" type="date" required></label>
+<label>Total de este pago (€)<input name="amount" type="number" min="0.01" max="100000" step="0.01" readonly required></label></div><div id="activityAllocations"></div>
+<label id="activityReceiptLabel">Justificante (PDF, JPG o PNG, máximo 5 MB)<input name="receipt" type="file" accept="application/pdf,image/jpeg,image/png"></label>
+<label>Nota<textarea name="note" maxlength="1000" rows="2"></textarea></label><div id="activityBank" class="activity-hint"><strong>Transferencia al Club Balonmano Pinto</strong><p>IBAN: ES25 0081 0367 1800 0179 6783</p><p id="activityTransferConcept"></p><button type="button" id="activityCopyBank" class="secondary">Copiar IBAN</button></div>
+<p id="activityPayStatus" class="activity-status" role="status"></p><button id="activityPaySubmit">Enviar justificante</button></form></dialog>
+</body></html>

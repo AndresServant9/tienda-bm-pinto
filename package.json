@@ -31,7 +31,9 @@
   "test:coach-roster-fix": "node dev/test-coach-roster-fix.cjs",
   "dev:temporadas": "node dev/campaign-server-193.cjs --admin-preview",
   "test:temporadas": "node dev/test-campaign-admin-194.cjs && node dev/test-campaign-admin-ui-194.cjs && node dev/test-campaign-journey-193.cjs --admin-194",
-  "test:temporadas-http": "node dev/test-campaign-admin-http-194.cjs"
+  "test:temporadas-http": "node dev/test-campaign-admin-http-194.cjs",
+  "test:actividades": "node dev/test-activities-200.cjs && node dev/test-activities-ui-200.cjs",
+  "dev:actividades": "node dev/activities-server-200.cjs"
  },
  "dependencies": {
   "@electric-sql/pglite": "0.3.14"
