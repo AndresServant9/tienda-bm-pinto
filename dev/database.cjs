@@ -63,7 +63,7 @@ async function createDatabase(dataDir,options={}){
   await db.exec(fs.readFileSync(path.join(__dirname,'role-store-fixtures-204.sql'),'utf8'));
   await db.exec(fs.readFileSync(path.join(root,'sql/204-roles-gestion-tienda.sql'),'utf8'));
  }
- if(options.players205)await db.exec(fs.readFileSync(path.join(root,'sql/205-datos-jugadores.sql'),'utf8'));
+ if(options.players205){await db.exec(fs.readFileSync(path.join(root,'sql/205-datos-jugadores.sql'),'utf8'));await db.exec(fs.readFileSync(path.join(root,'sql/206-datos-jugadores-anios-validos.sql'),'utf8'));}
  return db;
 }
 module.exports={createDatabase};

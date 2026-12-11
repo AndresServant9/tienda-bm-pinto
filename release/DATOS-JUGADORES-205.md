@@ -1,6 +1,6 @@
 # Datos de jugadores · SQL 205
 
-Rama de desarrollo: `desarrollo/datos-jugadores`. SQL 205 aplicado en producción el 11/12/2026, versión `20261211194201`. La publicación de la interfaz se tramita en la PR 2.
+Rama de desarrollo: `desarrollo/datos-jugadores`. SQL 205 aplicado en producción el 11/12/2026, versión `20261211194201`. Interfaz publicada en main mediante la PR 2. La migración 206 limita el selector a años válidos sin modificar las fechas originales del archivo.
 
 ## Uso
 
@@ -52,3 +52,5 @@ Abrir `http://127.0.0.1:8165/datos-jugadores`. Todos los datos son ficticios. El
 3. Comprobar con una cuenta real de Administrador/Gestión la consulta por equipo y una extracción. Comprobar que Tienda y Entrenador siguen sin entrar.
 
 La migración es aditiva y repetible: crea una vista privada, dos RPC protegidas, funciones privadas y la auditoría. No cambia funciones de pedidos, cuotas, socios o permisos 204. Para revertir la interfaz, retirar su enlace y restaurar la versión anterior; los objetos 205 pueden permanecer privados hasta revisar su retirada con las dependencias.
+
+Ajuste de publicación: `sql/206-datos-jugadores-anios-validos.sql` aplicado en producción, versión `20261211194629`. Se excluyen del desplegable los años anteriores a 1900 o futuros; las fichas y sus valores originales se conservan.
