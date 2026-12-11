@@ -10,7 +10,7 @@ Solo Administrador y Gestión pueden consultar y extraer datos. Entrenador, Tien
 1. Seleccionar temporada, equipo, rama, año de nacimiento, procedencia o estado. La búsqueda admite nombre/apellidos con o sin tildes.
 2. Elegir columnas y pulsar «Consultar jugadores». No se cargan personas al entrar.
 3. Copiar una columna desde su cabecera, copiar la tabla para pegarla en Excel o descargar CSV (UTF-8 con BOM, separador `;`). Todas las extracciones incluyen el filtro completo, no solo la página visible. Las celdas que Excel podría ejecutar como fórmulas se neutralizan.
-4. Abrir la ficha pulsando el nombre. Se abre en otra pestaña, conservando el listado, sus filtros y su posición. La ficha permite volver a esta sección.
+4. Abrir la ficha pulsando el nombre. Se navega en la misma ventana para evitar relanzar la app instalada. «Volver al listado» recupera búsqueda, filtros, columnas, página y desplazamiento, también tras consultar la ficha de un hermano.
 
 Los datos deportivos se agrupan igual que en Entrenadores, sin dividir A/B. Primera Nacional se mantiene separada de Sénior/Territorial. El estado «Baja registrada» usa las bajas ya guardadas por el club, sin inferir bajas por falta de pago.
 
@@ -30,7 +30,7 @@ Los datos deportivos se agrupan igual que en Entrenadores, sin dividir A/B. Prim
 ## Verificación realizada
 
 - `node dev/test-players-205.cjs`: matriz de roles, correo verificado, revocación, campaña, documentos, históricos ambiguos, vínculos y filas en conflicto, filtros, dorsales, paginación, proyección de columnas, exportaciones y auditoría.
-- `node dev/test-players-ui-205.cjs`: consulta bajo petición, páginas, copias, CSV seguro, ficha, cambios durante una petición y borrado en memoria al cerrar sesión.
+- `node dev/test-players-ui-205.cjs`: consulta bajo petición, páginas, copias, CSV seguro, ficha, cambios durante una petición, recuperación de la búsqueda y borrado en memoria al cerrar sesión.
 - Regresión: roles 204, navegación, ficha adulta, rutas privadas y UX/CSP de tienda y socios.
 - Ensayo HTTP con UI conectada al PostgreSQL local: roles admitidos/rechazados, interfaz funcional, archivos internos bloqueados y CSP con scripts externos. Revisión visual en navegador y consola sin errores.
 - Lectura de la consulta sobre el esquema real: compatible, sin modificar datos. Se obtienen las 190 fichas históricas vigentes; las filas que ya no están vigentes se excluyen. No se han fusionado personas por parecido.
@@ -54,3 +54,5 @@ Abrir `http://127.0.0.1:8165/datos-jugadores`. Todos los datos son ficticios. El
 La migración es aditiva y repetible: crea una vista privada, dos RPC protegidas, funciones privadas y la auditoría. No cambia funciones de pedidos, cuotas, socios o permisos 204. Para revertir la interfaz, retirar su enlace y restaurar la versión anterior; los objetos 205 pueden permanecer privados hasta revisar su retirada con las dependencias.
 
 Ajuste de publicación: `sql/206-datos-jugadores-anios-validos.sql` aplicado en producción, versión `20261211194629`. Se excluyen del desplegable los años anteriores a 1900 o futuros; las fichas y sus valores originales se conservan.
+
+Ajuste de navegación: solo la configuración de búsqueda se conserva en `sessionStorage` de la pestaña y en su entrada de historial, ligada a la cuenta y con caducidad de ocho horas. No se guardan las filas de jugadores, DNI ni correos del resultado. Al volver se comprueban de nuevo los permisos y se consulta la página actualizada. Al cerrar sesión, cambiar de cuenta o perder permisos se elimina esa configuración. Este ajuste no requiere SQL.
