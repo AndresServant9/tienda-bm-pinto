@@ -1,0 +1,28 @@
+204 · Roles y accesos del club
+
+Administrador: conserva acceso completo. Es el único que puede asignar y retirar
+roles complementarios a cuentas existentes con correo verificado.
+Entrenador: cuenta normal y área de entrenadores, conservando el sistema actual.
+Gestión: fichas y datos de jugadores, inscripciones y cuotas, socios y carnés,
+recordatorios, actividades y temporadas. Sin pedidos ajenos ni gestión de roles.
+Tienda: cuenta normal y gestión de pedidos, lotes y justificantes de tienda.
+Familia/usuario: mantiene sus propias inscripciones, socios, actividades y compras.
+
+Los roles se pueden combinar. Ser socio, jugador o familiar no concede permisos.
+La asignación se realiza en Gestión del club → Roles y accesos. La administración
+general existente se conserva y no se modifica desde los roles complementarios.
+
+Se mantienen las políticas y verificaciones de titularidad. Los nuevos permisos
+se consultan en tablas privadas, no en metadatos editables ni solo en botones.
+La ficha de Gestión elimina los pedidos ajenos de la respuesta del servidor.
+Las asignaciones tienen auditoría y revisión de versiones; retirarlas tiene efecto
+en las operaciones del servidor sin requerir un nuevo JWT.
+
+Instalar la migración no asigna Gestión o Tienda a ninguna cuenta, no crea usuarios
+y no modifica pedidos, cuotas, pagos ni socios. El nuevo listado para consultar,
+copiar y exportar datos de jugadores se implementará sobre estos permisos.
+
+Validación: matriz SQL de roles, tienda y políticas de archivos, auditoría,
+concurrencia y revocación; interfaz de roles y navegación; panel con Gestión,
+campañas, fichas y tienda con CSP comprobado. La huella CSP de los scripts de
+registro se corrigió además en una publicación independiente.

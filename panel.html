@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Gestión del club · Club Balonmano Pinto</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=177"><script src="/club-auth.js?v=114" defer></script><script src="/club-shell.js?v=200" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=177"><script src="/club-auth.js?v=204" defer></script><script src="/club-shell.js?v=204" defer></script>
 <style>
   * { box-sizing: border-box; }
   body { font: 1rem/1.5 system-ui, sans-serif; background: #f4f2ee; color: #242424; margin: 0; }
@@ -118,7 +118,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
           <button id="tabMembers" type="button" role="tab" aria-selected="false" aria-controls="membersPane" data-panel-tab="membersPane" tabindex="-1">Socios</button>
           <button id="tabReminders" type="button" role="tab" aria-selected="false" aria-controls="remindersPane" data-panel-tab="remindersPane" tabindex="-1">Recordatorios</button>
           <button id="tabSeasons" type="button" role="tab" aria-selected="false" aria-controls="seasonsPane" data-panel-tab="seasonsPane" tabindex="-1">Temporadas</button>
-          <button id="tabCoaches" type="button" role="tab" aria-selected="false" aria-controls="coachesPane" data-panel-tab="coachesPane" tabindex="-1">Entrenadores</button>
+          <button id="tabCoaches" type="button" role="tab" aria-selected="false" aria-controls="coachesPane" data-panel-tab="coachesPane" tabindex="-1" hidden>Roles y accesos</button>
         </div>
         <button id="logout" class="secondary" type="button">Cerrar sesión</button>
       </div>
@@ -243,18 +243,18 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     </section>
     <section id="coachesPane" role="tabpanel" aria-labelledby="tabCoaches" hidden>
       <section class="surface" aria-labelledby="coachHeading">
-        <div class="section-heading"><h2 id="coachHeading">Entrenadores del club</h2><button id="showCoaches" class="secondary" type="button">Ver entrenadores actuales</button></div>
-        <p>Asigna este rol a una cuenta existente del club, aunque también sea socio, familiar o comprador. No concede permisos de administrador general.</p>
+        <div class="section-heading"><h2 id="coachHeading">Roles y accesos del club</h2><button id="showCoaches" class="secondary" type="button">Ver cuentas con roles</button></div>
+        <p>Una misma cuenta puede combinar Entrenador, Gestión y Tienda. Solo un administrador puede asignar o retirar estos roles. Ser familiar, jugador o socio no concede permisos de gestión.</p>
         <form id="coachSearchForm" class="inline-fields">
           <label>Nombre o correo de la cuenta<input name="query" type="search" maxlength="120" autocomplete="off" placeholder="Al menos dos caracteres" aria-controls="coachAccounts"></label>
-          <label>Mostrar<select name="filter"><option value="all">Todas las cuentas</option><option value="coaches">Solo entrenadores</option></select></label>
+          <label>Mostrar<select name="filter"><option value="all">Todas las cuentas</option><option value="staff">Cuentas con roles</option><option value="coaches">Entrenadores</option><option value="management">Gestión</option><option value="store">Tienda</option></select></label>
           <button type="submit">Buscar cuentas</button>
         </form>
         <p class="results-note">Si no aparece, debe crear su cuenta y verificar el correo. No hace falta otra cuenta ni volver a inscribirse.</p>
         <p id="coachStatus" role="status" aria-live="polite"></p><p id="coachCount"></p>
         <ul id="coachAccounts"></ul>
         <div class="pagination"><button id="coachPrevious" class="secondary" type="button" disabled>Anterior</button><button id="coachNext" class="secondary" type="button" disabled>Siguiente</button></div>
-        <div id="coachConfirmation" hidden><h3 id="coachConfirmTitle"></h3><p id="coachConfirmAccount"></p><p id="coachConfirmHelp"></p><div class="actions"><button id="coachCancel" class="secondary" type="button">Cancelar</button><button id="coachConfirm" type="button">Confirmar cambio</button></div></div>
+        <div id="coachConfirmation" hidden><h3 id="coachConfirmTitle">Cambiar roles</h3><p id="coachConfirmAccount"></p><fieldset id="roleSelection"><legend>Roles complementarios</legend></fieldset><p id="coachConfirmHelp"></p><div class="actions"><button id="coachCancel" class="secondary" type="button">Cancelar</button><button id="coachConfirm" type="button">Guardar roles</button></div></div>
       </section>
     </section>
     <section id="remindersPane" role="tabpanel" aria-labelledby="tabReminders" hidden>
@@ -277,8 +277,30 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
   </section>
 </main>
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
-<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=194" defer></script>
-<link rel="stylesheet" href="temporadas-admin.css?v=194"><script src="temporadas-admin.js?v=194" defer></script>
+<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=204" defer></script>
+<link rel="stylesheet" href="temporadas-admin.css?v=194"><script src="temporadas-admin.js?v=204" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
-<link rel="stylesheet" href="entrenadores-admin.css?v=178"><script src="entrenadores-admin.js?v=178" defer></script>
+<link rel="stylesheet" href="entrenadores-admin.css?v=178"><link rel="stylesheet" href="roles-admin.css?v=204"><script src="roles-admin.js?v=204" defer></script>
 </html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

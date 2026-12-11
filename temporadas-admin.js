@@ -54,7 +54,7 @@
   if(busy)return;const version=++epoch;status('Consultando campañas…');get('campaignAdminRefresh').disabled=true;
   try{
    const session=await window.ClubAuth.getSession();if(version!==epoch)return;
-   if(!session||!await window.ClubAuth.isAdmin())throw Error('Esta sección requiere una cuenta de administración.');
+   if(!session||!await (window.ClubAuth.canManageClub?window.ClubAuth.canManageClub():window.ClubAuth.isAdmin()))throw Error('Esta sección requiere permisos de gestión del club.');
    if(version!==epoch)return;user=session.user.id;
    const data=await rpc('state');if(version!==epoch)return;
    if(data?.version!==194||!Array.isArray(data.seasons)||!Array.isArray(data.history))throw Error('La gestión de temporadas no está disponible todavía en este servidor.');

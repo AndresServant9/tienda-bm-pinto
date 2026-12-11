@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const auth = window.ClubAuth;
+  const canManageStore=()=>auth.canManageStore?auth.canManageStore():auth.isAdmin();
   document.querySelector('header').classList.add('club-store-header');
   const ordersIntro=document.createElement('p');ordersIntro.className='club-orders-intro';
   document.querySelector('#myOrders h2').after(ordersIntro);
@@ -16,7 +17,7 @@
     if(!signedIn||!document.getElementById('historyOrders').children.length)search.hidden=true;
   }
   async function openStoreManagement(){
-    if(location.hash!=='#gestion-pedidos'||!await auth.isAdmin())return;
+    if(location.hash!=='#gestion-pedidos'||!await canManageStore())return;
     if(document.getElementById('cloudPanel').open)return;
     const session=await auth.getSession();if(!session)return;
     clubSession={accessToken:session.access_token,userId:session.user.id};
@@ -106,7 +107,7 @@
     try { await originalOpen(session); }
     catch(error) { if(version===revision)historyStatus.textContent=error.message; }
     if (version!==revision) return;
-    const admin=await auth.isAdmin();
+    const admin=await canManageStore();
     if (version!==revision || !admin) return;
     clubSession={accessToken:session.access_token,userId:session.user.id};
     document.getElementById('realClubButton').hidden=false;
@@ -121,7 +122,7 @@
   auth.subscribe(apply);auth.getSession().then(apply).catch(error=>{historyStatus.textContent=error.message;});
   // Antes de cada operación administrativa, obtener el token vigente sin otro inicio de sesión.
   cloudRpc = async (name,body={}) => {
-    if (!await auth.isAdmin()) throw Error('Tu cuenta no tiene permisos de administración.');
+    if (!await canManageStore()) throw Error('Tu cuenta no tiene permisos para gestionar pedidos.');
     const session=await auth.getSession();
     clubSession={accessToken:session.access_token,userId:session.user.id};
     return auth.authorized('/rest/v1/rpc/'+name,body);

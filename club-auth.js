@@ -156,7 +156,10 @@
   window.addEventListener('pageshow', () => { getSession().then(notify).catch(notify); });
   setInterval(() => { if (document.visibilityState === 'visible') getSession().catch(() => {}); }, 45000);
   window.addEventListener('storage', event => { if ([storageKey,epochKey].includes(event.key) || event.key === null) notify(); });
-  window.ClubAuth = {getSession, signIn, signOut, acceptSession, authorized, isAdmin, emailVerification:()=>emailLinkStatus,
+  async function roles(){return authorized('/rest/v1/rpc/bm_pinto_my_club_roles',{});}
+  async function canManageClub(){return (await roles()).manage_club===true;}
+  async function canManageStore(){return (await roles()).manage_store===true;}
+  window.ClubAuth = {getSession, signIn, signOut, acceptSession, authorized, isAdmin, roles, canManageClub, canManageStore, emailVerification:()=>emailLinkStatus,
     current:read, subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }};
   if (typeof location !== 'undefined' && /access_token|token_hash|(?:^|[?#&])error=/.test(location.hash + location.search)) emailLinkTask = acceptEmailLink();
 })();

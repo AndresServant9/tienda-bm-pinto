@@ -9,7 +9,7 @@
       <div class="club-account-panel"><p class="club-account-caption">CUENTA DEL CLUB</p><p class="club-account-name"></p>
         <a href="/mis-datos" data-account-link>Mis datos</a><a href="/mi-club" data-account-link>Mi club</a><a href="/#mis-pedidos" data-account-link>Mis pedidos</a><a href="/mis-inscripciones" data-account-link>Mis inscripciones</a><a href="/actividades" data-account-link>Actividades <span data-activity-notices></span></a>
         <a href="/entrenadores" data-coach-link hidden>Área de entrenadores</a>
-        <div class="club-admin-options" hidden><p class="club-account-caption">ADMINISTRACIÓN</p><a href="/panel" data-admin-link hidden>Gestión del club</a><a href="/#gestion-pedidos" data-admin-link hidden>Pedidos de la tienda</a><a href="/revisar-datos" data-admin-link hidden>Revisar datos</a></div>
+        <div class="club-admin-options" hidden><p class="club-account-caption">GESTIÓN</p><a href="/panel" data-management-link hidden>Gestión del club</a><a href="/#gestion-pedidos" data-store-link hidden>Pedidos de la tienda</a><a href="/revisar-datos" data-management-link hidden>Revisar datos</a><a href="/panel#roles" data-admin-link hidden>Roles y accesos</a></div>
         <button type="button" data-logout>Cerrar sesión</button>
       </div></details><button type="button" data-install hidden>Instalar app</button>`;
   host.prepend(bar);
@@ -57,6 +57,7 @@
     if(!session)bar.querySelector('.club-account-menu').open=false;
     bar.querySelectorAll('[data-account-link]').forEach(link => { link.hidden = !session || (restrictedStorefront && link.getAttribute('href') === '/mis-inscripciones'); });
     document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = true; });
+    document.querySelectorAll('[data-management-link],[data-store-link]').forEach(link=>{link.hidden=true;});
     document.querySelectorAll('[data-coach-link]').forEach(link => { link.hidden = true; });
     bar.querySelector('.club-admin-options').hidden=true;
     const [admin,roles] = session ? await Promise.all([auth.isAdmin(),auth.authorized('/rest/v1/rpc/bm_pinto_my_club_roles',{}).catch(()=>({coach:false}))]) : [false,{coach:false}];
@@ -64,12 +65,15 @@
     bar.querySelector('[href="/mis-inscripciones"]').hidden = !session || (restrictedStorefront && !admin);
     if(restrictedStorefront)bar.querySelector('[data-install]').hidden=true;
     document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = !admin; });
-    bar.querySelector('.club-admin-options').hidden=!admin;
+    const management=admin||roles?.manage_club===true,store=admin||roles?.manage_store===true;
+    document.querySelectorAll('[data-management-link]').forEach(link=>{link.hidden=!management;});
+    document.querySelectorAll('[data-store-link]').forEach(link=>{link.hidden=!store;});
+    bar.querySelector('.club-admin-options').hidden=!(admin||management||store);
     document.querySelectorAll('[data-coach-link]').forEach(link=>{link.hidden=!(admin||roles?.coach===true);});
-    window.dispatchEvent(new CustomEvent('club-access', {detail:{admin:Boolean(admin),coach:roles?.coach===true}}));
+    window.dispatchEvent(new CustomEvent('club-access', {detail:{admin:Boolean(admin),coach:roles?.coach===true,management,store}}));
     const activityBadge=bar.querySelector('[data-activity-notices]');activityBadge.textContent='';
     if(session)auth.authorized('/rest/v1/rpc/bm_pinto_activity_notices_200',{}).then(n=>{
-      if(version!==revision)return;const count=(admin||roles?.coach?n.requests:0)+(admin?n.review:0);
+      if(version!==revision)return;const count=(management||roles?.coach?n.requests:0)+(management?n.review:0);
       if(count)activityBadge.textContent=' ('+count+' pendientes)';
     }).catch(()=>{});
   }
