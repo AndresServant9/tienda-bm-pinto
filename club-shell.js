@@ -5,12 +5,13 @@
   const host = document.querySelector('header')?.parentElement || document.querySelector('main') || document.body;
   const bar = document.createElement('div'); bar.className = 'club-account-bar';
   bar.innerHTML = `<a href="/#mis-pedidos" data-public-orders>Mis pedidos</a><button type="button" class="club-primary" data-login>Iniciar sesión</button>
+    <button type="button" data-guest-share aria-label="Compartir app" title="Compartir app"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg><span class="club-share-label">Compartir app</span></button>
     <details class="club-account-menu" hidden><summary aria-label="Abrir menú de mi cuenta"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Mi cuenta</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></summary>
       <div class="club-account-panel"><p class="club-account-caption">CUENTA DEL CLUB</p><p class="club-account-name"></p>
         <a href="/mis-datos" data-account-link>Mis datos</a><a href="/mi-club" data-account-link>Mi club</a><a href="/#mis-pedidos" data-account-link>Mis pedidos</a><a href="/mis-inscripciones" data-account-link>Mis inscripciones</a><a href="/actividades" data-account-link>Actividades <span data-activity-notices></span></a>
         <a href="/entrenadores" data-coach-link hidden>Área de entrenadores</a>
         <div class="club-admin-options" hidden><p class="club-account-caption">GESTIÓN</p><a href="/panel" data-management-link hidden>Gestión del club</a><a href="/datos-jugadores" data-management-link hidden>Datos de jugadores</a><a href="/#gestion-pedidos" data-store-link hidden>Pedidos de la tienda</a><a href="/revisar-datos" data-management-link hidden>Revisar datos</a><a href="/panel#roles" data-admin-link hidden>Roles y accesos</a></div>
-        <button type="button" data-logout>Cerrar sesión</button>
+        <button type="button" data-share>Compartir app</button><button type="button" data-logout>Cerrar sesión</button>
       </div></details><button type="button" data-install hidden>Instalar app</button>`;
   host.prepend(bar);
   const verificationNotice = document.createElement('section');
@@ -41,6 +42,18 @@
   dialog.setAttribute('aria-labelledby','clubLoginTitle');
   dialog.innerHTML = '<h2 id="clubLoginTitle">Tu cuenta del club</h2><p>Una misma cuenta para tus pedidos, inscripciones y solicitudes de socio.</p><form id="clubCommonLogin"><label>Correo de la cuenta<input name="email" type="email" autocomplete="username" required></label><label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label><div class="club-dialog-actions"><button type="submit">Iniciar sesión</button><button type="button" data-close>Cerrar</button></div></form><p id="clubLoginStatus" role="status"></p><p><a href="/recuperar-cuenta">He olvidado mi contraseña</a></p><p><a href="/?crear-cuenta=1#mis-pedidos" data-create-account>No tengo cuenta · Crear cuenta del club</a></p>';
   document.body.append(dialog);
+  const shareUrl='https://tienda-bm-pinto.pages.dev/';
+  const shareDialog=document.createElement('dialog');shareDialog.id='clubShareDialog';shareDialog.setAttribute('aria-labelledby','clubShareTitle');
+  shareDialog.innerHTML='<h2 id="clubShareTitle">Compartir la app del club</h2><p>Envía el enlace por WhatsApp o cópialo para compartirlo.</p><label>Enlace de la app<input type="text" inputmode="url" readonly autocomplete="off" spellcheck="false" data-share-url></label><div class="club-dialog-actions"><button type="button" data-share-native>Compartir…</button><button type="button" data-share-copy>Copiar enlace</button><button type="button" data-share-close>Cerrar</button></div><p data-share-status role="status" aria-live="polite"></p>';
+  document.body.append(shareDialog);
+  const shareInput=shareDialog.querySelector('[data-share-url]'),shareStatus=shareDialog.querySelector('[data-share-status]'),nativeShare=shareDialog.querySelector('[data-share-native]'),copyShare=shareDialog.querySelector('[data-share-copy]');
+  shareInput.value=shareUrl;let shareRevision=0,shareReturnFocus;
+  function openShare(event){if(shareDialog.open)return;shareRevision++;shareStatus.textContent='';shareStatus.removeAttribute('data-kind');nativeShare.hidden=typeof navigator.share!=='function';nativeShare.disabled=false;copyShare.disabled=false;shareReturnFocus=event.currentTarget.hasAttribute('data-guest-share')?event.currentTarget:bar.querySelector('.club-account-menu>summary');shareDialog.showModal();(nativeShare.hidden?copyShare:nativeShare).focus();}
+  nativeShare.onclick=async()=>{const current=++shareRevision;nativeShare.disabled=copyShare.disabled=true;shareStatus.textContent='';shareStatus.removeAttribute('data-kind');try{await navigator.share({title:'Club Balonmano Pinto',text:'Tienda, inscripciones y socios del Club Balonmano Pinto.',url:shareUrl});}catch(error){if(current===shareRevision&&shareDialog.open&&error?.name!=='AbortError')shareStatus.textContent='No se pudo abrir la opción de compartir. Puedes copiar el enlace.';}finally{if(current===shareRevision)nativeShare.disabled=copyShare.disabled=false;}};
+  copyShare.onclick=async()=>{const current=++shareRevision;nativeShare.disabled=copyShare.disabled=true;shareStatus.textContent='';shareStatus.removeAttribute('data-kind');try{if(typeof navigator.clipboard?.writeText!=='function')throw Error('Copia manual');await navigator.clipboard.writeText(shareUrl);if(current===shareRevision&&shareDialog.open){shareStatus.textContent='Enlace copiado. Ya puedes pegarlo en WhatsApp.';shareStatus.dataset.kind='success';}}catch{if(current===shareRevision&&shareDialog.open){shareInput.focus();shareInput.select();shareStatus.textContent='Mantén pulsado el enlace y elige Copiar, o usa Ctrl+C en el ordenador.';}}finally{if(current===shareRevision)nativeShare.disabled=copyShare.disabled=false;}};
+  shareDialog.querySelector('[data-share-close]').onclick=()=>shareDialog.close();
+  shareDialog.addEventListener('close',()=>{shareRevision++;shareStatus.textContent='';if(shareReturnFocus?.isConnected&&!shareReturnFocus.hidden)shareReturnFocus.focus();});
+  bar.querySelector('[data-guest-share]').onclick=openShare;bar.querySelector('[data-share]').onclick=openShare;
   const form = dialog.querySelector('form'), status = dialog.querySelector('[role=status]');
   let revision = 0, installPrompt;
   function open() { status.textContent = ''; dialog.showModal(); form.elements.email.focus(); }
@@ -52,6 +65,7 @@
     const name = bar.querySelector('.club-account-name'); name.hidden = !session;
     name.textContent = session?.user?.email || '';
     bar.querySelector('[data-login]').hidden = Boolean(session);
+    bar.querySelector('[data-guest-share]').hidden = Boolean(session);
     bar.querySelector('.club-account-menu').hidden = !session;
     bar.querySelector('[data-public-orders]').hidden = !restrictedStorefront || Boolean(session);
     if(!session)bar.querySelector('.club-account-menu').open=false;
