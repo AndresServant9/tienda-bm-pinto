@@ -10,6 +10,7 @@ create table if not exists bm_pinto.membership_test_requests(id uuid primary key
 alter table bm_pinto.membership_test_requests add column if not exists rejected_at timestamptz;
 alter table bm_pinto.membership_test_requests add column if not exists awaiting_receipt boolean default false;
 create table if not exists bm_pinto.registration_history(source_spreadsheet text not null,source_sheet text not null,source_row integer,season text,player_key text,is_current boolean default true,profile jsonb,source_headers jsonb default '[]',source_values jsonb default '[]',primary key(source_spreadsheet,source_sheet,source_row));
+alter table bm_pinto.registration_history add column if not exists imported_at timestamptz default now();
 create or replace function public.bm_pinto_registration_test_payments(p_registration_id uuid) returns jsonb language plpgsql security definer set search_path='' as $body$
  declare s jsonb;plan jsonb:='[]';i integer;amount numeric;begin
  if not public.bm_pinto_is_admin() and not exists(select 1 from bm_pinto.registration_test_owners where registration_id=p_registration_id and user_id=auth.uid()) then raise exception 'Acceso reservado' using errcode='42501';end if;

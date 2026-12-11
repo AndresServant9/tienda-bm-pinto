@@ -141,6 +141,7 @@
  }
  async function load(session){const account=session?.user?.id||null;if(lastAccount===account)return;lastAccount=account;const current=++generation;clear();get('playerStatus').textContent=account?'Consultando ficha…':'Inicia sesión con tu cuenta del club para consultar las fichas.';if(!account)return;
   try{const admin=await (auth.canManageClub?auth.canManageClub():auth.isAdmin());if(current!==generation)return;isClubAdmin=admin;const back=params.get('return');get('backToPlayers').href=['panel.html','mis-inscripciones.html','mi-club.html'].includes(back)?back:admin?'panel.html':'mis-inscripciones.html';
+   if(back==='datos-jugadores.html'&&admin)get('backToPlayers').href=back;
    if(params.has('player'))await loadDossier(params.get('player'),current);
    else if(params.has('registration')||params.has('history'))await showSource(current);
    else{const rows=await rpc('bm_pinto_family_players');if(current!==generation)return;get('familyRoster').hidden=false;get('familyRoster').querySelector('h2').textContent=admin?'Fichas de jugadores':'Mis fichas';get('playerStatus').textContent=rows.length?'Selecciona una ficha para consultar sus datos, cuotas y pedidos.':'Todavía no hay fichas vinculadas. Se crean al confirmar la inscripción o al revisar el archivo.';for(const p of rows){const a=node('a',p.name+(p.category?' · '+p.category:''));a.href='ficha-jugador.html?player='+encodeURIComponent(p.id)+'&return='+encodeURIComponent(admin?'panel.html':'mis-inscripciones.html');get('familyRosterEntries').append(a);}}

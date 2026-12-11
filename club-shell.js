@@ -9,7 +9,7 @@
       <div class="club-account-panel"><p class="club-account-caption">CUENTA DEL CLUB</p><p class="club-account-name"></p>
         <a href="/mis-datos" data-account-link>Mis datos</a><a href="/mi-club" data-account-link>Mi club</a><a href="/#mis-pedidos" data-account-link>Mis pedidos</a><a href="/mis-inscripciones" data-account-link>Mis inscripciones</a><a href="/actividades" data-account-link>Actividades <span data-activity-notices></span></a>
         <a href="/entrenadores" data-coach-link hidden>Área de entrenadores</a>
-        <div class="club-admin-options" hidden><p class="club-account-caption">GESTIÓN</p><a href="/panel" data-management-link hidden>Gestión del club</a><a href="/#gestion-pedidos" data-store-link hidden>Pedidos de la tienda</a><a href="/revisar-datos" data-management-link hidden>Revisar datos</a><a href="/panel#roles" data-admin-link hidden>Roles y accesos</a></div>
+        <div class="club-admin-options" hidden><p class="club-account-caption">GESTIÓN</p><a href="/panel" data-management-link hidden>Gestión del club</a><a href="/datos-jugadores" data-management-link hidden>Datos de jugadores</a><a href="/#gestion-pedidos" data-store-link hidden>Pedidos de la tienda</a><a href="/revisar-datos" data-management-link hidden>Revisar datos</a><a href="/panel#roles" data-admin-link hidden>Roles y accesos</a></div>
         <button type="button" data-logout>Cerrar sesión</button>
       </div></details><button type="button" data-install hidden>Instalar app</button>`;
   host.prepend(bar);

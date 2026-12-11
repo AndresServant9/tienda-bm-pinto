@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos de jugadores · Club Balonmano Pinto</title><meta name="robots" content="noindex"><meta name="theme-color" content="#a60832">
+<link rel="stylesheet" href="cuenta.css"><link rel="stylesheet" href="club-shell.css?v=177"><link rel="stylesheet" href="datos-jugadores.css?v=205">
+<script src="club-auth.js?v=204" defer></script><script src="club-shell.js?v=205" defer></script><script src="datos-jugadores.js?v=205" defer></script></head>
+<body><main><header class="club-header"><div><p>Club Balonmano Pinto</p><h1>Datos de jugadores</h1></div></header>
+<p><a href="/panel">← Volver a Gestión del club</a></p>
+<p id="playersAccessStatus" class="form-message" role="status" aria-live="polite">Comprobando acceso…</p>
+<button id="playersLogin" type="button" hidden>Iniciar sesión</button>
+<div id="playersWorkspace" hidden>
+ <section class="surface" aria-labelledby="playersFiltersTitle"><h2 id="playersFiltersTitle">Buscar jugadores</h2>
+ <p>Consulta los datos de inscripción por temporada y equipo. Abre una ficha para revisar o modificar sus datos.</p>
+ <form id="playersFilters"><div class="players-filter-grid">
+  <label>Temporada<select name="season" required></select></label>
+  <label>Equipo<select name="team"><option value="">Todos los equipos</option></select></label>
+  <label>Rama<select name="division"><option value="">Todas</option><option value="male">Masculino</option><option value="female">Femenino</option><option value="mixed">Mixto</option><option value="pending">Por confirmar</option></select></label>
+  <label>Año de nacimiento<select name="birth_year"><option value="">Todos</option></select></label>
+  <label class="players-name-filter">Nombre o apellidos<input name="query" type="search" maxlength="120" autocomplete="off" placeholder="Buscar por nombre, con o sin tildes"></label>
+  <label>Procedencia<select name="source"><option value="">Todas</option><option value="application">Aplicación</option><option value="archive">Formulario anterior</option></select></label>
+  <label>Estado<select name="state"><option value="active">En plantilla</option><option value="withdrawn">Bajas registradas</option><option value="all">Todos</option></select></label>
+ </div><div class="actions"><button type="submit" id="playersSearch" disabled>Consultar jugadores</button><button type="reset" class="secondary">Limpiar filtros</button></div></form>
+ </section>
+ <section class="surface" aria-labelledby="playersResultsTitle"><div class="players-result-heading"><h2 id="playersResultsTitle">Listado de jugadores</h2><p id="playersCount">Elige los filtros y pulsa Consultar jugadores.</p></div>
+ <details id="playersColumnSettings"><summary>Elegir columnas</summary><div id="playersColumns" class="players-columns"></div></details>
+ <p class="players-document-note">El documento del jugador y el del responsable se muestran por separado. «Documento según archivo» conserva el dato antiguo sin atribuirlo al menor ni al adulto: su titular debe verificarse.</p>
+ <div class="players-export-actions"><button id="playersCopyTable" type="button" class="secondary" disabled>Copiar tabla para Excel</button><button id="playersExport" type="button" disabled>Descargar CSV para Excel</button></div>
+ <p class="players-export-help">Se copian o exportan todos los jugadores del filtro, con las columnas elegidas, aunque ocupen varias páginas. Usa los botones de las cabeceras para copiar una sola columna. Las solicitudes de copia y exportación quedan registradas.</p>
+ <p id="playersStatus" class="form-message" role="status" aria-live="polite"></p>
+ <div id="playersTableRegion" class="players-table-region" role="region" aria-label="Datos de jugadores" tabindex="0" hidden><table id="playersTable"><caption class="visually-hidden">Resultados de los filtros de jugadores</caption><thead></thead><tbody></tbody></table></div>
+ <div class="players-pagination"><button id="playersPrevious" class="secondary" type="button" disabled>Anterior</button><p id="playersPage">Sin consulta</p><button id="playersNext" class="secondary" type="button" disabled>Siguiente</button><label>Por página<select id="playersPageSize"><option>25</option><option>50</option><option>100</option></select></label></div>
+ </section>
+</div>
+<dialog id="playersCopyDialog" aria-labelledby="playersCopyTitle"><h2 id="playersCopyTitle">Copia los datos seleccionados</h2><p>La copia automática no está disponible en este navegador. Selecciona y copia este texto.</p><label>Datos para copiar<textarea id="playersCopyText" rows="10" readonly></textarea></label><button id="playersCopyClose" type="button">Cerrar</button></dialog>
+</main></body></html>

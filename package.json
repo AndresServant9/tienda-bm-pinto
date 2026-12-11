@@ -37,7 +37,9 @@
   "test:repartos": "node dev/test-distribution-201.cjs && node dev/test-distribution-ui-201.cjs",
   "test:datos-actividades": "node dev/test-account-activities-202.cjs && node dev/test-activities-ui-200.cjs",
   "test:temporadas-actividades": "node dev/test-activity-seasons-203.cjs && node dev/test-activities-ui-200.cjs",
-  "test:roles": "node dev/test-roles-204.cjs && node dev/test-role-ui-204.cjs && node dev/test-role-navigation-204.cjs && node dev/test-panel-ui-189.cjs --management"
+  "test:roles": "node dev/test-roles-204.cjs && node dev/test-role-ui-204.cjs && node dev/test-role-navigation-204.cjs && node dev/test-panel-ui-189.cjs --management",
+  "test:datos-jugadores": "node dev/test-players-205.cjs && node dev/test-players-ui-205.cjs",
+  "dev:datos-jugadores": "node dev/players-server-205.cjs"
  },
  "dependencies": {
   "@electric-sql/pglite": "0.3.14"
