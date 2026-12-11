@@ -1,6 +1,6 @@
 # Datos de jugadores · SQL 205
 
-Rama de desarrollo: `desarrollo/datos-jugadores`. Esta entrega no aplica SQL ni publica en producción.
+Rama de desarrollo: `desarrollo/datos-jugadores`. SQL 205 aplicado en producción el 11/12/2026, versión `20261211194201`. La publicación de la interfaz se tramita en la PR 2.
 
 ## Uso
 
@@ -45,9 +45,9 @@ npm run dev:datos-jugadores
 
 Abrir `http://127.0.0.1:8165/datos-jugadores`. Todos los datos son ficticios. El selector superior cambia entre Administrador, Gestión, Tienda, Entrenador y Familia. Los enlaces a otras páginas del club no están implementados en este servidor de ensayo.
 
-## Publicación posterior
+## Publicación
 
-1. Ejecutar `sql/205-datos-jugadores.sql` después de la migración 204, o aplicar su copia en `supabase/migrations/20261211191906_datos_jugadores_205.sql` mediante el flujo de migraciones. Son el mismo SQL; no aplicar como dos migraciones distintas.
+1. Ejecutar `sql/205-datos-jugadores.sql` después de la migración 204, o aplicar su copia en `supabase/migrations/20261211194201_datos_jugadores_205.sql` mediante el flujo de migraciones. Son el mismo SQL; no aplicar como dos migraciones distintas.
 2. Publicar los archivos de la rama. `_routes.json` añade los recursos estáticos de la sección. No se modifican las huellas CSP: los scripts nuevos son externos.
 3. Comprobar con una cuenta real de Administrador/Gestión la consulta por equipo y una extracción. Comprobar que Tienda y Entrenador siguen sin entrar.
 
