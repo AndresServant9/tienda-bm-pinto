@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {PGlite}=require('@electric-sql/pglite');
 const root=path.resolve(__dirname,'..');
 async function createDatabase(dataDir,options={}){
+ if(options.players205)options.roles204=true;
  if(options.roles204){options.seasons203=true;options.distribution201=true;}
  if(options.seasons203)options.account202=true;
  if(options.account202){options.activities200=true;options.profile196=true;}
@@ -62,6 +63,7 @@ async function createDatabase(dataDir,options={}){
   await db.exec(fs.readFileSync(path.join(__dirname,'role-store-fixtures-204.sql'),'utf8'));
   await db.exec(fs.readFileSync(path.join(root,'sql/204-roles-gestion-tienda.sql'),'utf8'));
  }
+ if(options.players205)await db.exec(fs.readFileSync(path.join(root,'sql/205-datos-jugadores.sql'),'utf8'));
  return db;
 }
 module.exports={createDatabase};
