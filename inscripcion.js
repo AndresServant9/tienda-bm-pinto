@@ -543,6 +543,13 @@ if (typeof document !== 'undefined') {
     const birth = field(player, 'birth').value;
     const age = ageOnDate(birth);
     const minor = age !== null && age < 18;
+    for (const name of ['outings','transport']) {
+      const authorization=field(player,name);
+      authorization.closest('.authorization').hidden=!minor;
+      authorization.disabled=!minor;
+      authorization.required=minor;
+      if(!minor)authorization.value='';
+    }
     const ownMembership = field(player, 'ownMember');
     const ownMembershipVisible = age !== null && age >= 18;
     if(!ownMembershipVisible)ownMembership.checked=false;
@@ -706,7 +713,7 @@ if (typeof document !== 'undefined') {
         ['Actividades fuera del pabellón', field(player, 'outings').value],
         ['Transporte con el equipo', field(player, 'transport').value],
         ['Publicación de imágenes', field(player, 'images').value],
-      ],
+      ].filter(([,choice])=>choice),
     }));
     const undecided = players.some(player => !player.team);
     const now = new Date();
@@ -828,7 +835,7 @@ if (typeof document !== 'undefined') {
         registeredInPinto: players[index].registeredInPinto,
         health: field(player, 'health').disabled ? '' : field(player, 'health').value.trim(),
         healthConsent: !field(player, 'healthConsent').disabled && field(player, 'healthConsent').checked,
-        authorizations: Object.fromEntries(['outings', 'transport', 'images'].map(name => [name, field(player, name).value])),
+        authorizations: Object.fromEntries(['outings', 'transport', 'images'].filter(name=>!field(player,name).disabled).map(name => [name, field(player, name).value])),
       })),
     };
     const payload = JSON.stringify([testData, details]);

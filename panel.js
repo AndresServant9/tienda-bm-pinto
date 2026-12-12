@@ -266,9 +266,9 @@ function registrationDetails(row) {
             player.guardianId && 'DNI/NIE del responsable ' + player.guardianId,
             player.address, player.town, 'Empadronado en Pinto ' + player.registeredInPinto,
           ].filter(Boolean).join(' · ')),
-          item('p', 'Actividades fuera del pabellón ' + player.authorizations.outings +
-            ' · Transporte con el equipo ' + player.authorizations.transport +
-            ' · Publicación de imágenes ' + player.authorizations.images));
+          item('p', [['Actividades fuera del pabellón',player.authorizations?.outings],
+            ['Transporte con el equipo',player.authorizations?.transport],
+            ['Publicación de imágenes',player.authorizations?.images]].filter(([,value])=>value).map(([label,value])=>label+' '+value).join(' · ')));
       });
       content.append(item('small', 'Registrado ' + date.format(new Date(record.recorded_at)) +
         ' · Versión de autorizaciones ' + record.authorization_version));
