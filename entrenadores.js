@@ -17,8 +17,8 @@
   get('coachTeams').replaceChildren();
   for(const team of visible){const card=node('article','');card.className='coach-team';card.setAttribute('aria-current',String(selected?.key===team.key));
    card.append(node('h3',team.name),node('p',team.players+' jugadores/as'));
-   const actions=node('div','');actions.className='coach-team-actions';const open=node('button','Ver plantilla');open.type='button';open.onclick=()=>openTeam(team,'roster');
-   const attendance=node('button','Pasar asistencia');attendance.type='button';attendance.onclick=()=>openTeam(team,'attendance');
+   const actions=node('div','');actions.className='coach-team-actions';const open=node('button','Partido');open.type='button';open.onclick=()=>openTeam(team,'matches');
+   const attendance=node('button','Asistencia');attendance.type='button';attendance.onclick=()=>openTeam(team,'attendance');
    const favorite=node('button',team.favorite?'★ Favorito':'☆ Favorito');favorite.type='button';favorite.className='coach-favorite';favorite.setAttribute('aria-pressed',String(team.favorite));favorite.setAttribute('aria-label',(team.favorite?'Quitar de favoritos: ':'Añadir a favoritos: ')+team.name);
    favorite.disabled=savingFavorites.has(team.key);
    favorite.onclick=async()=>{if(!allowed||savingFavorites.has(team.key))return;const version=generation,desired=!team.favorite;favorite.disabled=true;savingFavorites.add(team.key);

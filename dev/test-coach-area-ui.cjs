@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 (async()=>{const root=path.resolve(__dirname,'..'),dom=new JSDOM(fs.readFileSync(path.join(root,'entrenadores.html'),'utf8'),{url:'https://example.test/entrenadores',runScripts:'outside-only'}),w=dom.window,d=w.document,tick=()=>new Promise(r=>setTimeout(r,5));
 let listener,session=null,coach=false,admin=false,hold=null,calls=[];
-w.HTMLElement.prototype.scrollIntoView=function(){};
+w.HTMLElement.prototype.scrollIntoView=function(){};w.scrollTo=()=>{};w.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};w.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new w.Event('close'));};
 w.ClubAuth={current:()=>session,getSession:async()=>session,isAdmin:async()=>admin,subscribe:fn=>{listener=fn;},authorized:async(route,body)=>{
  calls.push({route,body});if(route.endsWith('my_club_roles'))return {coach};
  if(route.endsWith('coach_teams_182'))return {season:'2026/2027',teams:[{key:'benjamin:mixed',name:'Benjamines',players:2,favorite:false},{key:'infantil:male',name:'Infantil masculino',players:2,favorite:false}]};
@@ -14,8 +14,9 @@ try{
  session={user:{id:'normal'}};await listener(session);assert.equal(d.querySelector('#coachContent').hidden,true);assert.ok(!calls.some(c=>c.route.endsWith('coach_teams_182')));
  coach=true;await listener(session);assert.equal(d.querySelectorAll('.coach-team').length,2);
  d.querySelectorAll('.coach-favorite')[1].click();await tick();assert.equal(calls.find(c=>c.route.endsWith('set_favorite')).body.p_team_key,'infantil:male');assert.equal(d.querySelector('.coach-team h3').textContent,'Infantil masculino');
- d.querySelector('.coach-team-actions button').click();await tick();assert.equal(d.querySelectorAll('#coachRoster tr').length,2);assert.equal(d.querySelector('#coachRoster img'),null);assert.ok(!d.querySelector('#coachRoster').textContent.includes('NO EXPONER'));
+ const buttons=d.querySelectorAll('.coach-team-actions button');assert.equal(buttons[0].textContent,'Partido');assert.equal(buttons[1].textContent,'Asistencia');buttons[0].click();assert.equal(d.querySelector('#coachTeamMatchesTab').getAttribute('aria-current'),'page');assert.equal(d.querySelector('#coachRosterSection').hidden,true);
+ d.querySelector('#coachTeamRosterTab').click();await tick();assert.equal(d.querySelectorAll('#coachRoster tr').length,2);assert.equal(d.querySelector('#coachRoster img'),null);assert.ok(!d.querySelector('#coachRoster').textContent.includes('NO EXPONER'));
  d.querySelector('#coachTeamSearch').value='benja';d.querySelector('#coachTeamSearch').dispatchEvent(new w.Event('input'));assert.equal(d.querySelectorAll('.coach-team').length,1);
- let finish;hold=new Promise(resolve=>{finish=resolve;});d.querySelector('.coach-team-actions button').click();await tick();session=null;await listener(null);finish({total:1,players:[{name:'Respuesta antigua',dorsal:9,dorsal_status:'assigned'}]});await tick();assert.equal(d.querySelector('#coachRoster').children.length,0);assert.equal(d.querySelector('#coachContent').hidden,true);
+ let finish;hold=new Promise(resolve=>{finish=resolve;});d.querySelector('.coach-team-actions button').click();d.querySelector('#coachTeamRosterTab').click();await tick();session=null;await listener(null);finish({total:1,players:[{name:'Respuesta antigua',dorsal:9,dorsal_status:'assigned'}]});await tick();assert.equal(d.querySelector('#coachRoster').children.length,0);assert.equal(d.querySelector('#coachContent').hidden,true);
  console.log('PASS área UI: acceso, favoritos primero, búsqueda, plantilla mínima, XSS y respuesta descartada al cerrar sesión.');
 }finally{dom.window.close();}})().catch(e=>{console.error(e.stack);process.exitCode=1;});
