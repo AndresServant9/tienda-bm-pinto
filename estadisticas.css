@@ -1,0 +1,20 @@
+dialog.bmStats{box-sizing:border-box;width:min(760px,96vw);max-height:92dvh;background:#fff;color:#182238;border:none;border-radius:20px;padding:20px;font:16px/1.45 system-ui;text-align:left;overscroll-behavior:contain}
+.bmStats::backdrop{background:#10182dcc}
+.bmStats header{display:block;background:#16233d;color:white;padding:18px;border-radius:14px;position:static;text-align:left}
+.bmStats header button{float:right}
+.bmStats h2,.bmStats h3{margin:12px 0;font-size:19px;color:inherit}
+.bmStats .score{font-weight:800;font-size:clamp(21px,5vw,32px);white-space:pre-wrap}
+.bmStats nav,.bmStats .grid{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,45%),1fr));gap:5px;margin:12px 0;background:none}
+.bmStats nav{grid-template-columns:repeat(3,1fr)}
+.bmStats button,.bmStats input,.bmStats select{width:auto;border:1px solid #d6deea;background:#eff3f9;color:#192844;border-radius:10px;min-height:44px;padding:8px;font:600 14px system-ui;cursor:pointer;margin:2px;overflow-wrap:anywhere}
+.bmStats button.chosen{background:#b31334;color:white;border-color:#b31334}
+.bmStats button:disabled{opacity:.5;cursor:default}
+.bmStats label{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid #dee4ee;font-weight:600}
+.bmStats input{width:72px}
+.bmStats p{font-size:14px;color:#465571}
+@media(max-width:500px){dialog.bmStats{padding:10px}.bmStats nav button{font-size:12px;padding:3px;margin:0}}
+.bmStats .grid>div{background:#edf2f8;padding:12px;border-radius:12px;font-size:14px}
+.bmStats .grid strong{display:block;color:#a71030;font-size:23px}
+.bmStats details{padding:14px 0;border-top:1px solid #dfe6ef}
+.bmStats summary{cursor:pointer;font-weight:600}
+.bmStats select{max-width:68%}

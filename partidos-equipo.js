@@ -47,6 +47,7 @@
    if(e.status==='postponed')card.append(node('p','Aplazado · Comprueba la nueva fecha','match-notice'));
    if(window.ClubMatchPlans)window.ClubMatchPlans.attach(card,{event:e,team,canEdit:context.canEdit,onChange:context.onChange});
    else card.append(node('p','Sede: por confirmar','match-venue'),node('p','Convocatoria: por confirmar','match-meeting'));
+   if(context.canEdit&&e.status!=='cancelled'&&e.status!=='postponed')window.BMStats?.attach(card,e,team);
    if(featured&&context.canEdit&&e.status==='pending'&&window.ClubMatchWhatsApp)window.ClubMatchWhatsApp.attach(card,{event:{...e,_calendar_stale:data.stale===true},team,group:context.group,season:context.season});
    if(e.status==='finished')card.append(node('p','Finalizado · Resultado en Federación','match-help'));
    const source=link('Ver detalles oficiales ↗',e.official_url||official+'#v=ver&p=club&club=295&t=21&s=1&se=0&temp=2627');
