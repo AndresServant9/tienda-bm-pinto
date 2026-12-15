@@ -51,6 +51,13 @@ server.listen(0,'127.0.0.1',async()=>{
  await b.page.getByText(/Plantilla disponible sin conexión|Partido importado|Ya hay una ficha/).waitFor()
  }
  await b.click('Volver');await b.click('Abrir');await b.page.getByText('Parada · 1',{exact:true}).waitFor();
+ await a.c.setOffline(true);
+ page.once('dialog',d=>d.dismiss());await click('Quitar equipo');await a.button('Abrir partido').waitFor();
+ await b.click('Cerrar');await b.click('Quitar equipo');await b.page.getByText(/Equipo retirado/).waitFor();
+ await b.page.reload();await b.page.getByText('Desbloquear',{exact:true}).waitFor();await b.password();await b.click('Desbloquear');
+ await b.button('Abrir').waitFor();assert.equal(await b.button('Abrir partido').count(),0);
+ await b.click('Abrir');await b.page.getByText('Parada · 1',{exact:true}).waitFor();assert.equal(requests,1);
+ console.log('PASS cancel and remove local team offline, game preserved after reload');
  console.log('PASS offline reload, encrypted export/import to new device, duplicate, queue + reconnect');
  }catch(e){console.error(e.message);for(const c of browser?.contexts()||[])for(const p of c.pages())console.error((await p.locator('body').innerText()).slice(0,480));process.exitCode=1}
  finally{await browser?.close();server.close()}

@@ -280,6 +280,16 @@ function home(){
    btn(card,'Abrir partido',()=>openGame(t,t.fixtures.find(e=>e.id===f.value)),true)
   }else el(card,'p','Sin encuentros disponibles. Actualiza el calendario con conexión.');
   btn(card,'Exportar plantilla',()=>transfer(t,false));
+  btn(card,'Quitar equipo',async()=>{
+   if(busy||editing||pending||error)fail('Espera a que termine el guardado y comprueba la copia local.');
+   if(!confirm('¿Quitar '+t.name+' ('+t.season+'/'+(t.season+1)+') de esta tablet? Se retirarán su plantilla y su calendario. Se conservan los partidos guardados, los envíos pendientes y el histórico del club.'))return;
+   const index=store.teams.indexOf(t);
+   if(index<0)return;
+   store.teams.splice(index,1);
+   await persist();
+   if(error){store.teams.splice(index,0,t);return}
+   home();say('Equipo retirado de la tablet. Puedes volver a descargarlo o importar su plantilla.')
+  });
   const roster=el(card,'details');el(roster,'summary','Ver plantilla');
   for(const p of t.players)el(roster,'p',(p.dorsal!=null?'#'+p.dorsal+' · ':'')+p.name)
  }
