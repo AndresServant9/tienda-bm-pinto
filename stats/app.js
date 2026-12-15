@@ -257,6 +257,14 @@ function home(){
    account();if(!store.owner){if(!navigator.onLine)fail('Conecta una vez la cuenta del club para activar la cola de envíos.');await connect()}
    g.queued=true;g.problem='';await persist();home();await retry()
   });
+  if(!g.queued)btn(card,'Quitar de la tablet',async()=>{
+   if(busy||editing||pending||error)fail('Espera a que termine el guardado y comprueba la copia local.');
+   if(!confirm('¿Eliminar la copia local de '+g.home+' · '+g.away+' ('+g.date+')? '+(g.dirty?'Perderás los cambios sin enviar. ':'')+'No se puede deshacer. Se conservan la plantilla, el calendario y los datos de Supabase.'))return;
+   const index=store.games.indexOf(g);if(index<0)return;
+   store.games.splice(index,1);await persist();
+   if(error){store.games.splice(index,0,g);return}
+   home();say('Copia local eliminada. La plantilla y el calendario se conservan.')
+  });
   if(g.queued)btn(card,'Cancelar envío',async()=>{if(busy)return;g.queued=false;g.problem='';await persist();home()})
  }
  const teams=el(grid,'article');el(teams,'h2','Plantillas y calendario');

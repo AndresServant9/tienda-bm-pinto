@@ -42,6 +42,9 @@ server.listen(0,'127.0.0.1',async()=>{
  const game=await exportFile('Exportar partido');
  await click('Sincronizar');await page.getByText(/PENDIENTE DE ENVÍO/).waitFor();assert.equal(requests,0);
  await c.setOffline(false);await page.getByText(/SINCRONIZADO/).waitFor();assert.equal(requests,1);assert.equal(saved.p_state.events.length,2);
+ page.once('dialog',d=>d.accept());await click('Quitar de la tablet');await page.getByText(/Copia local eliminada/).waitFor();
+ await page.reload();await page.getByText('Desbloquear',{exact:true}).waitFor();await password();await click('Desbloquear');
+ await a.button('Abrir partido').waitFor();assert.equal(await a.button('Exportar partido').count(),0);assert.equal(requests,1);
  const b=await device();await b.c.setOffline(true);b.page.on('dialog',d=>d.accept());
  for(const file of [squad,game,game]){
  await b.click('Importar archivo');await b.page.locator('input[type=file]').setInputFiles(file);await b.password();await b.click('Importar');
