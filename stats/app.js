@@ -14,7 +14,40 @@ function field(root,label,type='text'){
 const rpc=(name,args={})=>auth.authorized('/rest/v1/rpc/bm_pinto_'+name,args);
 function network(){$('net').textContent=navigator.onLine?'Con red':'Sin conexión'}
 network();addEventListener('offline',network);addEventListener('online',()=>{network();retry()});
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('install').hidden=false;$('install').onclick=()=>{e.prompt();$('install').hidden=true}});
+let installEvent;
+function showInstall(){
+ const standalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone;
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const installing=location.hash==='#instalar';
+ $('instalar').hidden=!installing;
+ $('install').hidden=installing||standalone||!installEvent;
+ $('installNow').hidden=standalone||!installEvent;
+ if(standalone)$('installHint').textContent='Estás usando la aplicación en modo independiente.';
+ else if(installEvent)$('installHint').textContent='Pulsa el botón para confirmar la instalación en el navegador.';
+ else if(apple)$('installHint').textContent='En Safari, pulsa Compartir, elige «Añadir a pantalla de inicio» y confirma con «Añadir». Si aparece «Abrir como app web», actívalo.';
+ else if(/Android/.test(navigator.userAgent))$('installHint').textContent='En Chrome, abre el menú ⋮ y elige «Añadir a pantalla de inicio» o «Instalar aplicación». Si ya la instalaste, busca BM Pinto Stats en tus aplicaciones.'
+}
+async function promptInstall(){
+ const event=installEvent;if(!event)return;
+ installEvent=null;
+ $('installNow').hidden=true;$('install').hidden=true;
+ try{
+  await event.prompt();
+  const choice=await event.userChoice;
+  if(choice.outcome==='accepted')return
+ }catch{}
+ if(location.hash!=='#instalar')location.hash='instalar';
+ $('installHint').textContent='Instalación pendiente. Puedes volver a intentarlo desde el menú del navegador o continuar usando Stats.'
+}
+$('install').onclick=$('installNow').onclick=promptInstall;
+$('skipInstall').onclick=()=>{history.replaceState(null,'','/stats/');showInstall();window.scrollTo(0,0)};
+addEventListener('hashchange',showInstall);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;showInstall()});
+addEventListener('appinstalled',()=>{
+ installEvent=null;$('install').hidden=true;$('installNow').hidden=true;
+ $('installHint').textContent='BM Pinto Stats se ha instalado en este dispositivo.'
+});
+showInstall();
 async function prepare(){
  try{
   const reg=await navigator.serviceWorker.register('/stats/sw.js',{scope:'/stats/'});
