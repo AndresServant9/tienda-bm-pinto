@@ -42,6 +42,194 @@ async function unseal(data,key){
  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(data.iv)},key,decode(data.data))))}
  catch{fail('Clave incorrecta o datos dañados.')}
 }
+let backupTimer,backing=false,again=false,backupNotice='';
+const secretKey=secret=>crypto.subtle.importKey('raw',decode(secret),'AES-GCM',false,['encrypt','decrypt']);
+const when=t=>new Date(t).toLocaleString('es-ES');
+const newSecret=()=>({id:crypto.randomUUID(),secret:encode(bytes(32)),cloud:false});
+const cleanCode=t=>t.toUpperCase().replace(/[-\s]/g,'');
+const snapshotOf=(s,name)=>({v:1,id:s.recovery.id,name,owner:s.owner,teams:s.teams,games:s.games});
+async function record(s,k,sl,name){
+ const result={...await seal(s,k,sl),name};
+ const r=s.recovery;
+ if(r){
+  const payload=await seal(snapshotOf(s,name),await secretKey(r.secret),'');
+  result.rescue={id:r.id,wrap:r.wrap,cloud:r.cloud,payload}
+ }
+ return result
+}
+function report(text){
+ backupNotice=text;
+ if($('cloudState'))$('cloudState').textContent=text
+}
+function scheduleBackup(){
+ if(!store?.recovery?.cloud)return;
+ if(!navigator.onLine){report('Copia pendiente de conexión.');return}
+ if(!backupTimer)backupTimer=setTimeout(()=>{backupTimer=null;backup()},2500)
+}
+async function backup(force=false){
+ const r=store?.recovery;
+ if(!r?.cloud)return;
+ if(backing){again=true;return}
+ if(!navigator.onLine||changing||error||pending){
+  report('Copia pendiente. Comprueba la red y el guardado local.');
+  if(navigator.onLine&&!error)scheduleBackup();return
+ }
+ if(!store.owner||auth.current()?.user?.id!==store.owner){report('Inicia sesión con tu cuenta del club para actualizar la copia.');return}
+ backing=true;
+ try{
+  const data=await tx();
+  if(data?.rescue?.id!==r.id)throw Error();
+  let stamp;try{stamp=JSON.parse(localStorage.getItem('bm-last-'+r.id)||'null')}catch{}
+  if(!force&&stamp?.iv===data.rescue.payload.iv){report('Última copia · '+when(stamp.date));return}
+  report('Guardando copia cifrada…');
+  const date=await rpc('backup_213',{p_device:r.id,p_label:data.name,p_secret:r.secret,p_payload:data.rescue.payload});
+  if(!Number.isFinite(Date.parse(date)))throw Error();
+  try{localStorage.setItem('bm-last-'+r.id,JSON.stringify({date,iv:data.rescue.payload.iv}))}catch{}
+  report('Última copia · '+when(date))
+ }catch{report('No se pudo actualizar la copia. Reintenta con sesión y conexión activas.')}
+ finally{backing=false;if(again){again=false;scheduleBackup()}}
+}
+addEventListener('online',scheduleBackup);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleBackup()});
+setInterval(()=>{if(document.visibilityState==='visible'&&navigator.onLine)scheduleBackup()},90000);
+function showProtection(){
+ view.replaceChildren();say('');
+ const a=el(view,'article'),r=store.recovery;
+ el(a,'h2','Recuperación y copias');
+ el(a,'p',r?.wrap?'Código sin conexión activo. Si generas otro, el anterior dejará de funcionar.':'Genera un código para recuperar esta tablet sin internet. Guárdalo fuera del dispositivo.');
+ el(a,'p','La copia automática guarda la última versión de tus equipos y partidos, incluidos los borradores. La clave de recuperación queda protegida en Supabase Vault. No se envían tu clave local ni tu sesión. El histórico solo cambia cuando sincronizas.');
+ const current=field(a,'Confirma tu clave local','password');current.autocomplete='off';
+ async function verify(fn){
+  if(changing||busy||pending||backing||error||operations>1)fail('Espera al guardado y vuelve a intentarlo.');
+  changing=true;a.inert=true;
+  try{
+   const data=await tx();await unseal(data,await derive(current.value,data.salt));
+   const recovery=structuredClone(store.recovery||newSecret());
+   const done=await fn(recovery);
+   await tx(await record({...store,recovery},key,salt,profileName));
+   store.recovery=recovery;done()
+  }finally{changing=false;a.inert=false;scheduleBackup()}
+ }
+ btn(a,r?.wrap?'Generar otro código':'Generar código sin conexión',()=>verify(async rec=>{
+  const code=Array.from(bytes(16),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+  const sl=encode(bytes(16));rec.wrap=await seal(rec.secret,await derive(code,sl),sl);
+  return ()=>{
+   view.replaceChildren();const card=el(view,'article');el(card,'h2','Guarda tu código');
+   el(card,'p','Anótalo fuera de la tablet. Solo se muestra ahora. Quien tenga el código y acceso a la tablet podrá abrir tus datos.');
+   el(card,'code',code.match(/.{4}/g).join('-')).className='rescueCode';
+   btn(card,'Ya lo he guardado',showProtection,true)
+  }
+ }),true);
+ if(r?.cloud){
+  el(a,'p',backupNotice||'Copia automática activa.').id='cloudState';
+  btn(a,'Crear copia ahora',()=>backup(true));
+  btn(a,'Desactivar copias en esta tablet',()=>verify(async rec=>{
+   if(!confirm('¿Pausar las copias y la recuperación por cuenta en esta tablet? Se conserva la última copia de la nube. Puedes gestionarla al cambiar de perfil.'))fail('Sin cambios.');
+   rec.cloud=false;
+   return ()=>{report('');showProtection()}
+  }))
+ }else{
+  el(a,'p',store.owner&&auth.current()?.user?.id===store.owner?'Cuenta de destino · '+auth.current().user.email:'Inicia sesión en el club desde la pantalla principal para activar la recuperación por cuenta.');
+  btn(a,'Activar recuperación por cuenta y copias',async()=>{
+   if(!store.owner||account()!==store.owner)fail('Primero inicia sesión en el club.');
+   await verify(async rec=>{rec.cloud=true;return showProtection});
+   await backup(true)
+  }).disabled=!store.owner||auth.current()?.user?.id!==store.owner
+ }
+ btn(a,'Volver',home)
+}
+function newPassword(a){
+ const pass=field(a,'Nueva clave local','password'),repeat=field(a,'Repite la nueva clave','password');
+ for(const i of [pass,repeat])i.autocomplete='new-password';
+ return async()=>{
+  if(pass.value.length<8||pass.value!==repeat.value)fail('Escribe dos claves iguales de al menos 8 caracteres.');
+  const sl=encode(bytes(16));return {sl,k:await derive(pass.value,sl)}
+ }
+}
+function recoveryLogin(a){
+ const email=field(a,'Correo del club','email'),pass=field(a,'Contraseña del club','password');
+ pass.autocomplete='off';
+ return async()=>{
+  const password=pass.value;pass.value='';
+  if(!navigator.onLine)fail('Conecta la tablet a internet.');
+  await auth.signIn(email.value,password);
+  return auth.current().user.id
+ }
+}
+async function withRecovery(a,fn){
+ if(changing||operations>1)return;
+ changing=true;a.inert=true;
+ try{await fn()}finally{auth.restoreProfile(null);changing=false;a.inert=false}
+}
+async function recoverLocal(p,online=false){
+ const data=await tx(null,p.id),r=data.rescue;
+ view.replaceChildren();const a=el(view,'article');el(a,'h2','Recuperar · '+p.name);
+ if(!r?.wrap&&!r?.cloud){
+  el(a,'p','Este perfil aún no tiene recuperación activada. Necesitas la clave original para abrirlo. Si tienes una copia en la nube puedes restaurarla como otro perfil.');
+  btn(a,'Volver',()=>picker(false));return
+ }
+ if(!r.wrap)online=true;
+ el(a,'p','Se conservarán los partidos de esta tablet, también los que aún no se han enviado. La sesión del club se cerrará.');
+ const login=online?recoveryLogin(a):null,code=online?null:field(a,'Código de recuperación','password');
+ const credentials=newPassword(a);
+ btn(a,'Restablecer clave',()=>withRecovery(a,async()=>{
+  const {sl,k}=await credentials();let secret,owner;
+  if(online){
+   owner=await login();
+   secret=(await rpc('recover_213',{p_device:r.id})).secret
+  }else{
+   try{secret=await unseal(r.wrap,await derive(cleanCode(code.value),r.wrap.salt))}
+   catch{fail('Código de recuperación incorrecto.')}
+  }
+  const value=await unseal(r.payload,await secretKey(secret));
+  if(value.id!==r.id||value.v!==1||owner&&owner!==value.owner)fail('La copia no corresponde a este perfil.');
+  const {teams,games}=value;
+  const next={teams,games,owner:value.owner,recovery:{id:r.id,secret,wrap:r.wrap,cloud:r.cloud}};
+  await tx(await record(next,k,sl,p.name),p.id);
+  picker(false);view.querySelector('select').selectedIndex=profiles.findIndex(x=>x.id===p.id);
+  say('Clave restablecida. Desbloquea el perfil con la nueva clave.')
+ }),true);
+ if(r.cloud&&r.wrap)btn(a,online?'Usar código sin conexión':'Usar cuenta del club',()=>recoverLocal(p,!online));
+ btn(a,'Volver',()=>picker(false))
+}
+function restoreScreen(){
+ view.replaceChildren();say('');
+ const a=el(view,'article');el(a,'h2','Copias del club');
+ el(a,'p','Identifícate de nuevo. La restauración crea un perfil distinto y conserva los que ya existen. No se enviará ningún partido al histórico.');
+ const login=recoveryLogin(a),slot=el(a,'div');
+ btn(a,'Buscar mis copias',()=>withRecovery(a,async()=>{
+  slot.replaceChildren();const id=await login(),list=await rpc('recover_213',{p_device:null});
+  if(!list.length){el(slot,'p','No hay copias en esta cuenta.');return}
+  const choice=field(slot,'Copia de seguridad','select');
+  for(const x of list)el(choice,'option',x.label+' · '+when(x.date)+' · '+x.id.slice(0,6)).value=x.id;
+  const name=field(slot,'Nombre del nuevo perfil');name.maxLength=40;
+  name.value=list[0].label;
+  choice.onchange=()=>name.value=list[choice.selectedIndex].label;
+  const credentials=newPassword(slot);
+  el(slot,'p','Vuelve a escribir la contraseña del club para confirmar la operación.');
+  btn(slot,'Restaurar como perfil nuevo',()=>withRecovery(a,async()=>{
+   const title=name.value.trim();validName(title);
+   const {sl,k}=await credentials();
+   if(await login()!==id)fail('Usa la misma cuenta.');
+   const result=await rpc('recover_213',{p_device:choice.value});
+   const s=await unseal(result.payload,await secretKey(result.secret));
+   if(s.id!==choice.value||s.owner!==id||s.v!==1)fail('La copia no corresponde a esta cuenta.');
+   const next={owner:id,teams:s.teams,games:s.games.map(g=>({...g,queued:false})),recovery:{...newSecret(),cloud:true}};
+   const local=crypto.randomUUID();
+   await tx(await record(next,k,sl,title),local);
+   profiles.push({id:local,name:title});picker(false);view.querySelector('select').selectedIndex=profiles.length-1;
+   say('Perfil restaurado. Entra en el club para reanudar las copias y genera un nuevo código sin conexión.')
+  }),true);
+  btn(slot,'Eliminar copia de la nube',()=>withRecovery(a,async()=>{
+   if(!confirm('¿Eliminar la copia '+choice.selectedOptions[0].textContent+' y su clave de recuperación en la nube? No se puede deshacer. Si la tablet original sigue activa volverá a generar copias.'))return;
+   if(await login()!==id)fail('Usa la misma cuenta.');
+   if(!await rpc('recover_213',{p_device:choice.value,p_remove:true}))fail('No se encontró la copia.');
+   restoreScreen();say('Copia eliminada.')
+  }))
+ }),true);
+ btn(a,'Volver',()=>picker(!profiles.length))
+}
+
 let db,key,salt,store,chain=Promise.resolve(),pending=0,error=false,editing=false,busy=false;
 function tx(data,id=profileId,remove=false){
  return new Promise((ok,no)=>{
@@ -54,7 +242,7 @@ const status=()=>error?'ERROR al guardar. Exporta una copia antes de salir.':pen
 function persist(){
  const snapshot=structuredClone(store);pending++;
  chain=chain.then(async()=>{
-  try{await tx({...await seal(snapshot,key,salt),name:profileName});error=false}
+  try{await tx(await record(snapshot,key,salt,profileName));error=false;scheduleBackup()}
   catch{error=true;say('No hay espacio o permiso para guardar. Exporta una copia.')}
   finally{pending--;if($('localStatus'))$('localStatus').textContent=status()}
  });return chain
@@ -85,7 +273,7 @@ function picker(create){
  const card=el(view,'article');el(card,'h2',create?'Crear perfil':'¿Quién va a entrenar?');
  let name,select;
  if(create){
-  el(card,'p','El nombre se verá en esta tablet. Usa un alias y una clave privada de al menos 8 caracteres. No podrás recuperar la clave si la olvidas.');
+  el(card,'p','El nombre se verá en esta tablet. Usa un alias y una clave privada de al menos 8 caracteres. Después de entrar, activa las opciones de recuperación.');
   name=field(card,'Nombre del perfil');name.maxLength=40;name.autocomplete='off'
  }else{
   select=field(card,'Perfil de entrenador','select');
@@ -117,10 +305,12 @@ function picker(create){
    navigator.storage?.persist?.().catch(()=>{});
    home()
   }finally{changing=false;card.inert=false}
-  retry()
+  retry();scheduleBackup()
  },true);
  if(!create)btn(card,'Nuevo perfil',()=>picker(true));
  else if(profiles.length)btn(card,'Volver',()=>picker(false));
+ if(!create)btn(card,'He olvidado mi clave',()=>recoverLocal(profiles[select.selectedIndex]));
+ btn(card,'Restaurar o gestionar copias del club',restoreScreen);
  (repeat||pass).onkeydown=e=>{if(e.key==='Enter')enter.click()}
 }
 function settings(){
@@ -131,7 +321,7 @@ function settings(){
  const current=field(a,'Clave local actual','password'),next=field(a,'Nueva clave · opcional','password'),repeat=field(a,'Repite la nueva clave','password');
  for(const i of [current,next,repeat])i.autocomplete='off';
  async function apply(remove){
-  if(operations>1||changing||busy||pending||error)fail('Espera a que termine el guardado o la sincronización.');
+  if(operations>1||changing||busy||pending||error||backing)fail('Espera a que termine el guardado o la sincronización.');
   if(!remove){
    validName(name.value.trim(),profileId);
    if(next.value!==repeat.value||next.value&&next.value.length<8)fail('Las nuevas claves deben coincidir y tener al menos 8 caracteres.')
@@ -140,18 +330,18 @@ function settings(){
   try{
    const data=await tx();await unseal(data,await derive(current.value,data.salt));
    if(remove){
-    if(!confirm('¿Eliminar el perfil «'+profileName+'» de esta tablet? Se perderán sus '+store.teams.length+' plantillas y '+store.games.length+' partidos locales, incluidos los cambios sin enviar. No se puede deshacer. Los otros perfiles y el histórico del club se conservan.'))return;
+    if(!confirm('¿Eliminar el perfil «'+profileName+'» de esta tablet? Se perderán sus '+store.teams.length+' plantillas y '+store.games.length+' partidos locales, incluidos los cambios sin enviar. No se puede deshacer. Los otros perfiles, las copias en la nube y el histórico del club se conservan.'))return;
     await tx(null,profileId,true);store=null;key=null;auth.restoreProfile?.(null);view.replaceChildren();location.reload();return
    }
    const newSalt=next.value?encode(bytes(16)):salt,newKey=next.value?await derive(next.value,newSalt):key;
    const newName=name.value.trim();
-   await tx({...await seal(store,newKey,newSalt),name:newName});
+   await tx(await record(store,newKey,newSalt,newName));scheduleBackup();
    key=newKey;salt=newSalt;profileName=newName;
    profiles.find(p=>p.id===profileId).name=newName;
    home();say('Perfil actualizado.')
   }finally{changing=false;a.inert=false}
  }
- btn(a,'Guardar cambios',()=>apply(false),true);btn(a,'Volver',home);
+ btn(a,'Guardar cambios',()=>apply(false),true);btn(a,'Recuperación y copias',showProtection);btn(a,'Volver',home);
  const danger=el(a,'details');el(danger,'summary','Eliminar mi perfil');
  el(danger,'p','Exporta primero los partidos pendientes. Escribe arriba la clave local actual para confirmar tu identidad.');
  btn(danger,'Eliminar perfil de esta tablet',()=>apply(true)).className='danger'
@@ -318,6 +508,11 @@ function home(){
  view.replaceChildren();
  const profile=el(view,'div');profile.className='profile';
  el(profile,'strong',profileName);btn(profile,'Mi perfil',settings);
+ const safety=el(view,'div');safety.className='safety';
+ btn(safety,'Recuperación y copias',showProtection);
+ el(safety,'span',store.recovery?.wrap?'Código activo':'Sin código de recuperación');
+ if(store.recovery?.cloud)el(safety,'span',backupNotice||'Comprobando copia…').id='cloudState';
+ else el(safety,'span','Copia automática desactivada');
  const toolbar=el(view,'div');toolbar.className='line';
  btn(toolbar,'Descargar equipo',download,true);
  btn(toolbar,'Importar archivo',()=>transfer(null));
