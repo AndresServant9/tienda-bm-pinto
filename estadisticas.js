@@ -81,12 +81,12 @@
   new MutationObserver(()=>access.hidden=section.hidden).observe(section,{attributes:true,attributeFilter:['hidden']})
  }
 
- async function start(match,team,demo){
+ async function start(match,team,demo,device){
   const token=++version, key=teamKey;
   modal?.remove();
   const box=modal=el(document.body,'dialog');box.className='bmStats';
   box.setAttribute('aria-label','Estadísticas del partido');
-  box.onclose=()=>box.remove();box.showModal();
+  box.onclose=()=>{box.remove();device?.close()};box.showModal();
   const status=el(box,'p','Cargando plantilla…');button(box,'Cerrar',()=>box.close());
   try{
    const players=demo||[];
@@ -112,12 +112,13 @@
     notice=remote?'Partido recuperado de Supabase.':'Sin guardar en Supabase.';
    }
    try{
-    const local=JSON.parse(sessionStorage.getItem(id));
+    const local=device?{state:device.state,dirty:true}:JSON.parse(sessionStorage.getItem(id));
     if(local&&(!revision||local.revision===revision)&&(local.dirty||local.roles)){
      state=local.state||local;dirty=true
     }else if(local?.dirty)warning='Hay un borrador anterior en esta pestaña. Se muestra la última versión de Supabase.'
    }catch{warning='Sin almacenamiento local.'}
    function cache(){
+    if(device){device.save(state);return}
     try{sessionStorage.setItem(id,JSON.stringify({revision,dirty,state}))}catch{warning='Sin copia local.'}
    }
    async function upload(){
@@ -150,14 +151,14 @@
     const score=c=>c[0]+' – '+c[9];
     const y=box.scrollTop;box.replaceChildren();
     const top=el(box,'header');button(top,'Cerrar',()=>box.close());
-    el(top,'small',demo?'BM PINTO   /   DEMOSTRACIÓN':'BM PINTO   /   ENTRENADORES');
+    el(top,'small',device?'BM PINTO STATS · TABLET':demo?'BM PINTO   /   DEMOSTRACIÓN':'BM PINTO   /   ENTRENADORES');
     el(top,'h2',match.home+' · '+match.away);
     el(top,'div','Pinto   '+score(counts[0])+'   Rival').className='score';
     el(top,'small','1.ª parte   '+score(counts[1])+'     |     2.ª parte   '+score(counts[2]));
     const nav=el(box,'nav');
     ['Convocatoria','En juego','Resumen'].forEach((l,i)=>button(nav,l,()=>{tab=i;render();box.scrollTop=0},i===tab).disabled=i>0&&!roster.length);
     if(!demo)button(box,'Guardar partido',upload,true).disabled=saving||!roster.length||(!dirty&&revision>0);
-    el(box,'p',[warning,notice,dirty?'Cambios pendientes de guardar.':''].filter(Boolean).join(' ')).setAttribute('role','status');
+    if(device)el(box,'p',device.status()).id='localStatus';else el(box,'p',[warning,notice,dirty?'Cambios pendientes de guardar.':''].filter(Boolean).join(' ')).setAttribute('role','status');
     if(tab===0){
      el(box,'h3',roster.length+' convocados');
      button(box,'Convocar a todos',()=>{players.forEach(p=>state.roles[p.key] ||= 1);save()});
@@ -165,7 +166,7 @@
       const row=el(box,'label',name(p)),s=el(row,'select');
       ['Fuera','Campo','Portería'].forEach(l=>el(s,'option',l));
       s.selectedIndex=state.roles[p.key]||0;
-      s.disabled=state.events.some(e=>e[0]===p.key);
+      s.disabled=state.events.some(e=>e[0]===p.key);if(s.disabled)s.title='Deshaz sus acciones antes de cambiar el puesto';
       s.onchange=()=>{if(s.selectedIndex)state.roles[p.key]=s.selectedIndex;else {delete state.roles[p.key];delete state.minutes[p.key]};save()}
      }
      button(box,'Ir al partido',()=>{tab=1;save();box.scrollTop=0},true).disabled=!roster.length
@@ -175,16 +176,16 @@
      const last=state.events.at(-1);
      button(bar,'Deshacer',()=>{state.events.pop();save()}).disabled=!last;
      el(box,'p',last?'Última acción · '+labels[last[1]]+' · '+name(byKey.get(last[0])):'Elige jugador y acción.');
-     const grid=el(box,'div');grid.className='grid';
+     const court=el(box,'div');court.className='court';const grid=el(el(court,'div'),'div'),right=el(court,'div');grid.className='grid';
      for(const p of roster)button(grid,name(p),()=>{selected=p;render()},selected===p);
      function actions(p,indices){
-      const group=el(box,'div');group.className='grid';
+      const group=el(right,'div');group.className='grid';
       for(const i of indices)button(group,labels[i]+' · '+stats.get(p.key)[i],()=>{state.events.push([p.key,i,state.period]);save()},i===0||i===8)
      }
-     el(box,'h3',name(selected));actions(selected,[0,1,2,3,4,5,6,7]);
-     el(box,'h3','Portería');
-     for(const p of gks)button(box,name(p),()=>{keeper=p;render()},keeper===p);
-     if(keeper)actions(keeper,[8,9]);else el(box,'p','Asigna portería en Convocatoria para anotar paradas y goles rivales.')
+     el(right,'h3',name(selected));actions(selected,[0,1,2,3,4,5,6,7]);
+     el(right,'h3','Portería');
+     for(const p of gks)button(right,name(p),()=>{keeper=p;render()},keeper===p);
+     if(keeper)actions(keeper,[8,9]);else el(right,'p','Asigna portería en Convocatoria para anotar paradas y goles rivales.')
     }else{
      const lines=[match.home+' · '+match.away,'Pinto '+score(counts[0])+' Rival','Parciales '+counts.slice(1).map(score).join(' / ')];
      const pct=(a,b)=>a+b?Math.round(100*a/(a+b))+'%':'—';
@@ -205,7 +206,7 @@
      ranking.sort((a,b)=>b[1]-a[1]);
      el(box,'h3','Clasificación MVP');lines.push('MVP por 50 min');
      for(const [n,v] of ranking){const line=n+' · '+v.toFixed(1);lines.push(line);el(box,'p',line)}
-     button(box,'Exportar resumen',()=>{
+     button(box,device?'Descargar resumen TXT sin cifrar':'Exportar resumen',()=>{
       const a=el(box,'a');a.download='BM-Pinto-'+match.date+'.txt';a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
      },true)
     }
@@ -214,5 +215,5 @@
    render()
   }catch{status.textContent='No se pudieron cargar la plantilla o las estadísticas. Vuelve a entrar en el equipo.'}
  }
- window.BMStats={attach:(card,e,t)=>button(card,'Estadísticas',()=>start(e,t)),demo:()=>start({id:1,date:'demo',home:'BM Pinto',away:'Equipo visitante'},{id:1},['Alex','Dani','Cris','Noa','Sol','Andrea','Martín','Lucía'].map((name,i)=>({name,key:'p'+i,dorsal:i+1})))}
+ window.BMStats={tablet:(m,d)=>start(m,m,m.players,d),attach:(card,e,t)=>button(card,'Estadísticas',()=>start(e,t)),demo:()=>start({id:1,date:'demo',home:'BM Pinto',away:'Equipo visitante'},{id:1},['Alex','Dani','Cris','Noa','Sol','Andrea','Martín','Lucía'].map((name,i)=>({name,key:'p'+i,dorsal:i+1})))}
 })();

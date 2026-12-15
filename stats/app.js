@@ -1,0 +1,278 @@
+'use strict';
+const $=id=>document.getElementById(id),view=$('view'),auth=window.ClubAuth;
+const say=t=>$('msg').textContent=t;
+const fail=t=>{throw new Error(t)};
+function el(root,tag,text){const n=document.createElement(tag);if(text!=null)n.textContent=text;root.append(n);return n}
+function btn(root,label,fn,primary=false){
+ const b=el(root,'button',label);b.type='button';if(primary)b.className='primary';
+ b.onclick=async()=>{b.disabled=true;say('');try{await fn()}catch(err){say(err.message||'Operación no disponible.')}finally{b.disabled=false}};return b
+}
+function field(root,label,type='text'){
+ const n=el(el(root,'label',label),type==='select'?'select':'input');if(type!=='select')n.type=type;return n
+}
+const rpc=(name,args={})=>auth.authorized('/rest/v1/rpc/bm_pinto_'+name,args);
+function network(){$('net').textContent=navigator.onLine?'Con red':'Sin conexión'}
+network();addEventListener('offline',network);addEventListener('online',()=>{network();retry()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();$('install').hidden=false;$('install').onclick=()=>{e.prompt();$('install').hidden=true}});
+async function prepare(){
+ try{
+  const reg=await navigator.serviceWorker.register('/stats/sw.js',{scope:'/stats/'});
+  if(reg.active&&reg.active.state!=='activated')await navigator.serviceWorker.ready;
+  if(!reg.active)await new Promise((ok,no)=>{
+   const sw=reg.installing||reg.waiting;if(!sw)return no();
+   sw.addEventListener('statechange',()=>{if(sw.state==='activated')ok();if(sw.state==='redundant')no()})
+  });
+  $('offline').textContent='✓ Aplicación disponible sin conexión'
+ }catch{$('offline').textContent='Sin confirmar el modo sin conexión. Abre con red antes del partido.'}
+}
+prepare();
+const bytes=n=>crypto.getRandomValues(new Uint8Array(n)),enc=new TextEncoder();
+const encode=b=>btoa(Array.from(new Uint8Array(b),v=>String.fromCharCode(v)).join(''));
+const decode=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function derive(pass,salt){
+ const raw=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt:decode(salt),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+async function seal(value,key,salt){
+ const iv=bytes(12);
+ return {format:'BMPS1',salt,iv:encode(iv),data:encode(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(JSON.stringify(value))))}
+}
+async function unseal(data,key){
+ try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(data.iv)},key,decode(data.data))))}
+ catch{fail('Clave incorrecta o datos dañados.')}
+}
+let db,key,salt,store,chain=Promise.resolve(),pending=0,error=false,editing=false,busy=false;
+function tx(data){
+ return new Promise((ok,no)=>{
+  const t=db.transaction('vault',data?'readwrite':'readonly'),v=t.objectStore('vault');
+  const req=data?v.put(data,1):v.get(1);
+  t.oncomplete=()=>ok(req.result);t.onabort=()=>no(Error('No se pudo acceder al almacenamiento de esta tablet.'))
+ })
+}
+const status=()=>error?'ERROR al guardar. Exporta una copia antes de salir.':pending?'Guardando…':'✓ Guardado en esta tablet';
+function persist(){
+ const snapshot=structuredClone(store);pending++;
+ chain=chain.then(async()=>{
+  try{await tx(await seal(snapshot,key,salt));error=false}
+  catch{error=true;say('No hay espacio o permiso para guardar. Exporta una copia.')}
+  finally{pending--;if($('localStatus'))$('localStatus').textContent=status()}
+ });return chain
+}
+addEventListener('beforeunload',e=>{if(pending||error){e.preventDefault();e.returnValue=''}});
+async function boot(){
+ const r=indexedDB.open('pinto-stats',1);
+ r.onupgradeneeded=()=>r.result.createObjectStore('vault');
+ db=await new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=no});
+ const data=await tx();
+ const card=el(view,'article');el(card,'h2',data?'Desbloquear tablet':'Prepara tu tablet');
+ el(card,'p',data?'Usa la clave local de este dispositivo.':'Crea una clave local de al menos 8 caracteres para proteger las plantillas y los partidos. Es independiente de tu cuenta del club.');
+ const input=field(card,'Clave local','password');input.autocomplete='off';
+ const repeat=data?null:field(card,'Repite la clave','password');
+ const enter=btn(card,data?'Desbloquear':'Crear espacio local',async()=>{
+  if(input.value.length<8||repeat&&repeat.value!==input.value)fail('Comprueba la longitud y que las dos claves coincidan.');
+  salt=data?.salt||encode(bytes(16));key=await derive(input.value,salt);
+  store=data?await unseal(data,key):{owner:null,teams:[],games:[]};
+  if(!data){await persist();if(error)return}
+  navigator.storage?.persist?.().catch(()=>{});
+  home();retry()
+ },true);
+ (repeat||input).onkeydown=e=>{if(e.key==='Enter')enter.click()}
+}
+const issue=()=>say('No se pudo abrir la memoria local. Usa una ventana normal y permite el almacenamiento.');
+if(navigator.locks)navigator.locks.request('bm-stats-tab',{ifAvailable:true},async lock=>{
+ if(!lock)return say('BM Pinto Stats está abierta en otra pestaña. Ciérrala y vuelve a cargar.');
+ await boot();await new Promise(()=>{})
+}).catch(issue);else boot().catch(issue);
+const isText=(v,n=200)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
+const safe=k=>isText(k)&&!(k in Object.prototype);
+const check=v=>{if(!v)fail('El archivo contiene datos incompatibles con BM Pinto Stats.')};
+function validate(t,game){
+ check(t&&safe(t.key)&&isText(t.name)&&Number.isInteger(t.season)&&t.season>=2020&&t.season<2100&&Number.isSafeInteger(t.fid)&&t.fid>0);
+ check(Array.isArray(t.players)&&t.players.length>0&&t.players.length<=500);
+ const ids=new Set();
+ for(const p of t.players){check(safe(p.key)&&isText(p.name)&&!ids.has(p.key)&&(p.dorsal==null||/^\d{1,3}$/.test(String(p.dorsal))));ids.add(p.key)}
+ const fixture=f=>check(isText(f.id)&&isText(f.home)&&isText(f.away)&&/^\d{4}-\d\d-\d\d$/.test(f.date)&&Number.isFinite(Date.parse(f.date))&&f.date>=t.season+'-07-01'&&f.date<=(t.season+1)+'-06-30');
+ if(!game){check(Array.isArray(t.fixtures)&&t.fixtures.length<=500);t.fixtures.forEach(fixture);return}
+ fixture(t);
+ const s=t.state;check(s&&[1,2].includes(s.period)&&s.roles?.constructor===Object&&s.minutes?.constructor===Object&&Array.isArray(s.events)&&s.events.length<=5000);
+ for(const [k,v] of Object.entries(s.roles))check(ids.has(k)&&[1,2].includes(v));
+ for(const [k,v] of Object.entries(s.minutes))check(ids.has(k)&&s.roles[k]&&Number.isInteger(v)&&v>=0&&v<=120);
+ for(const a of s.events)check(Array.isArray(a)&&a.length===3&&ids.has(a[0])&&s.roles[a[0]]&&Number.isInteger(a[1])&&a[1]>=0&&a[1]<=9&&(a[1]<8||s.roles[a[0]]===2)&&[1,2].includes(a[2]))
+}
+function normalized(t,game){
+ validate(t,game);
+ const {key,name,season,fid}=t,players=t.players.map(({key,name,dorsal})=>({key,name,dorsal}));
+ const basic={key,name,season,fid,players},fixture=({id,date,home,away})=>({id,date,home,away});
+ if(!game)return {...basic,fixtures:t.fixtures.map(fixture)};
+ const {roles,events,period,minutes}=t.state;
+ return {...basic,...fixture(t),state:{roles,events,period,minutes}}
+}
+const same=(a,b)=>a.fid===b.fid&&a.season===b.season&&a.key===b.key;
+const findGame=t=>store.games.find(g=>same(g,t)&&g.id===t.id);
+async function addTeam(t){
+ const team=normalized(t,false),i=store.teams.findIndex(x=>same(x,t));
+ if(i>=0&&!confirm('¿Actualizar esta plantilla? Se conservarán las fichas de los partidos ya abiertos.'))return;
+ if(i>=0)store.teams[i]=team;else store.teams.unshift(team);
+ await persist();home();if(!error)say('Plantilla disponible sin conexión.')
+}
+function transfer(item,game){
+ view.replaceChildren();const a=el(view,'article');el(a,'h2',item?'Exportar '+(game?'partido':'plantilla'):'Importar plantilla o partido');
+ const file=item?null:field(a,'Archivo .bmpinto','file');
+ if(file)file.accept='.bmpinto,.json,application/json';
+ const pass=field(a,'Clave del archivo · mínimo 8 caracteres','password');pass.autocomplete='off';
+ if(item)el(a,'p','La clave protege esta copia. Usa una distinta a la de la tablet y compártela por separado.');
+ const repeat=item?field(a,'Repite la clave','password'):null;
+ btn(a,item?'Preparar copia cifrada':'Importar',async()=>{
+  if(pass.value.length<8||repeat&&repeat.value!==pass.value)fail('Comprueba la clave del archivo.');
+  if(item){
+   const salt=encode(bytes(16)),pack=await seal({type:game?'partido':'plantilla',item:normalized(item,game)},await derive(pass.value,salt),salt);
+   const link=el(a,'a','Descargar archivo');link.download=(game?'Partido-'+item.date:'Plantilla-'+item.season)+'-'+item.fid+'.bmpinto';
+   link.href=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));link.click();setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove()},120000);return
+  }
+  const f=file.files[0];if(!f||f.size>2000000)fail('Selecciona un archivo de BM Pinto de hasta 2 MB.');
+  let pack;try{pack=JSON.parse(await f.text());check(pack.format==='BMPS1'&&decode(pack.salt).length===16)}catch{fail('Archivo no reconocido.')}
+  const data=await unseal(pack,await derive(pass.value,pack.salt));
+  if(data.type==='plantilla')return addTeam(data.item);
+  check(data.type==='partido');const g=normalized(data.item,true);
+  if(findGame(g))fail('Ya hay una ficha de ese partido en la tablet. Se conserva la existente.');
+  if(!confirm('¿Importar '+g.date+' · '+g.home+' – '+g.away+'?'))return;
+  store.games.unshift({...g,revision:0,dirty:true});await persist();home();if(!error)say('Partido importado. Revísalo antes de sincronizar.')
+ },true);btn(a,'Volver',home)
+}
+function account(){
+ const id=auth.current()?.user?.id;
+ if(!id)fail('Inicia sesión con tu cuenta de entrenador.');
+ if(store.owner&&store.owner!==id)fail('Este espacio pertenece a otra cuenta del club. Vuelve a entrar con la cuenta original.');
+ return id
+}
+async function connect(){
+ const id=account(),data=await rpc('coach_teams_182');
+ if(account()!==id)fail('La sesión ha cambiado.');
+ if(!store.owner){store.owner=id;await persist()}
+ return data
+}
+async function download(){
+ const data=await connect();
+ view.replaceChildren();const a=el(view,'article');el(a,'h2','Descargar · '+data.season);
+ const choice=field(a,'Plantilla del club','select');
+ for(const t of data.teams)el(choice,'option',t.name).value=t.key;
+ const results=el(a,'div');
+ choice.onchange=()=>results.replaceChildren();
+ btn(a,'Consultar equipos',async()=>{
+  const t=data.teams.find(x=>x.key===choice.value);if(!t)fail('Selecciona un equipo.');
+  account();const info=await rpc('coach_matches_185',{p_team_key:t.key});
+  if(choice.value!==t.key)return;
+  results.replaceChildren();
+  const teams=info.groups.find(x=>x.key===t.key)?.teams||[];
+  if(!teams.length)el(results,'p','Este equipo no tiene calendario federativo vinculado.');
+  for(const team of teams)btn(results,'Descargar '+team.name,async()=>{
+   account();const players=[];
+   for(;;){
+    const page=await rpc('coach_roster_182',{p_team_key:t.key,p_offset:players.length,p_limit:50});
+    players.push(...page.players.map(p=>({key:p.key,name:p.name,dorsal:p.dorsal_status==='assigned'?p.dorsal:null})));
+    if(players.length>=page.total)break;
+    if(!page.players.length)fail('Plantilla incompleta.')
+   }
+   if(!players.length)fail('La plantilla todavía está vacía.');
+   const season=parseInt(data.season),fid=Number(team.id);
+   const res=await fetch('/api/partidos?equipo='+fid,{cache:'no-store'});
+   if(!res.ok)fail('No se pudo descargar el calendario. Reintenta con conexión.');
+   const feed=await res.json();check(feed.season===data.season&&Number(feed.team)===fid);
+   const fixtures=feed.events.filter(f=>f.status!=='cancelled'&&f.date>=season+'-07-01'&&f.date<=(season+1)+'-06-30').map(f=>({id:String(f.id),date:f.date,home:f.home,away:f.away}));
+   account();await addTeam({name:t.name+' · '+team.variant,key:t.key,players,fixtures,fid,season})
+  },true)
+ },true);btn(a,'Volver',home)
+}
+async function upload(g){
+ const args={p_team:g.key,p_season:g.season,p_federation:g.fid,p_fixture:g.id};
+ account();
+ const remote=(await rpc('stats_210',args)).matches[0];
+ if(remote&&JSON.stringify(canonical(remote.state))===JSON.stringify(canonical(g.state))){
+  g.revision=remote.revision
+ }else{
+  if((remote?.revision||0)!==g.revision)fail('Conflicto con el histórico. No se ha sobrescrito ningún dato. Exporta una copia para revisarla.');
+  account();
+  const rev=await rpc('save_stats_210',{...args,p_day:g.date,p_title:g.home+' · '+g.away,p_state:g.state,p_revision:g.revision});
+  if(!Number.isInteger(rev)||rev<1)fail('Otra sesión ha actualizado este partido. Revisa el histórico.');
+  g.revision=rev
+ }
+ g.dirty=false;g.queued=false;g.problem=''
+}
+function canonical(s){return [s.period,Object.entries(s.roles).sort(),Object.entries(s.minutes).sort(),s.events]}
+async function retry(){
+ if(!store||editing||busy||!navigator.onLine||!store.games.some(g=>g.queued))return;
+ busy=true;
+ try{
+  for(const g of store.games.filter(x=>x.queued)){
+   try{await connect();await upload(g)}
+   catch(e){g.problem=e.message||'Revisa la conexión y la sesión.'}
+   await persist()
+  }
+ }finally{busy=false;if(!editing&&$('games'))home()}
+}
+function openGame(t,f){
+ if(busy)return say('Espera a que termine la sincronización.');
+ let g=findGame({...t,id:f.id});
+ if(!g){
+  g=normalized({...t,...f,state:{roles:{},events:[],period:1,minutes:{}}},true);
+  Object.assign(g,{revision:0,dirty:true});store.games.unshift(g);persist()
+ }
+ editing=true;
+ window.BMStats.tablet(g,{state:g.state,status,save:s=>{
+  g.state=s;g.queued=false;g.problem='';g.dirty=true;persist()
+ },close:()=>{editing=false;home();retry()}})
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retry()});
+function home(){
+ view.replaceChildren();
+ const toolbar=el(view,'div');toolbar.className='line';
+ btn(toolbar,'Descargar equipo',download,true);
+ btn(toolbar,'Importar archivo',()=>transfer(null));
+ btn(toolbar,'Bloquear',async()=>{await chain;if(!error&&!busy)location.reload();else say('Revisa el guardado antes de bloquear.')});
+ const link=el(toolbar,'a','Histórico del club ↗');link.href='/entrenadores';link.target='_blank';link.rel='noopener';
+ if(!auth.current()?.user?.id||store.owner&&store.owner!==auth.current()?.user?.id){
+  const login=el(view,'details');el(login,'summary','Iniciar sesión en el club para descargar o sincronizar');
+  const email=field(login,'Correo','email'),pass=field(login,'Contraseña del club','password');
+  btn(login,'Entrar',async()=>{await auth.signIn(email.value,pass.value);pass.value='';await connect();home();retry()},true)
+ }else{
+  const p=el(view,'p','Sesión del club · '+(auth.current().user.email||'Conectada'));
+  btn(p,'Cerrar sesión del club',async()=>{if(busy)return;await auth.signOut();home()})
+ }
+ const grid=el(view,'div');grid.className='split';
+ const games=el(grid,'article');games.id='games';el(games,'h2','Mis partidos');
+ if(!store.games.length)el(games,'p','Abre un encuentro desde tu plantilla o importa un partido de otra tablet.');
+ for(const g of store.games){
+  const card=el(games,'article');
+  el(card,'div',g.date.split('-').reverse().join('/')+' · '+(g.queued?'PENDIENTE DE ENVÍO':g.dirty?'EN TABLET':'SINCRONIZADO')).className='tag';
+  el(card,'p',g.name);el(card,'h3',g.home+' · '+g.away);
+  const count=i=>g.state.events.filter(a=>a[1]===i).length;
+  el(card,'p','Pinto '+count(0)+' – '+count(9)+' Rival · '+Object.keys(g.state.roles).length+' convocados');
+  if(g.problem)el(card,'p',g.problem);
+  btn(card,'Abrir',()=>openGame(g,g),true);
+  btn(card,'Exportar partido',()=>transfer(g,true));
+  if(g.dirty)btn(card,g.queued?'Reintentar envío':'Sincronizar',async()=>{
+   if(!Object.keys(g.state.roles).length)fail('Selecciona la convocatoria antes de sincronizar.');
+   if(busy)return;
+   if(!store.owner&&!auth.current()?.user?.id)fail('Inicia sesión antes de vincular el envío a tu cuenta.');
+   account();if(!store.owner){if(!navigator.onLine)fail('Conecta una vez la cuenta del club para activar la cola de envíos.');await connect()}
+   g.queued=true;g.problem='';await persist();home();await retry()
+  });
+  if(g.queued)btn(card,'Cancelar envío',async()=>{if(busy)return;g.queued=false;g.problem='';await persist();home()})
+ }
+ const teams=el(grid,'article');el(teams,'h2','Plantillas y calendario');
+ if(!store.teams.length)el(teams,'p','Descarga una plantilla con internet o usa un archivo .bmpinto. Los partidos del calendario estarán disponibles aquí.');
+ for(const t of store.teams){
+  const card=el(teams,'article');el(card,'div',t.season+'/'+(t.season+1)+' · '+t.players.length+' JUGADORES').className='tag';
+  el(card,'h3',t.name);
+  if(t.fixtures.length){
+   const f=field(card,'Partido del calendario','select');
+   const today=new Date().toLocaleDateString('sv-SE');
+   for(const e of [...t.fixtures].sort((a,b)=>a.date.localeCompare(b.date)))el(f,'option',e.date.split('-').reverse().join('/')+' · '+e.home+' / '+e.away).value=e.id;
+   const next=[...f.options].find(o=>t.fixtures.find(e=>e.id===o.value).date>=today);if(next)f.value=next.value;
+   btn(card,'Abrir partido',()=>openGame(t,t.fixtures.find(e=>e.id===f.value)),true)
+  }else el(card,'p','Sin encuentros disponibles. Actualiza el calendario con conexión.');
+  btn(card,'Exportar plantilla',()=>transfer(t,false));
+  const roster=el(card,'details');el(roster,'summary','Ver plantilla');
+  for(const p of t.players)el(roster,'p',(p.dorsal!=null?'#'+p.dorsal+' · ':'')+p.name)
+ }
+}
