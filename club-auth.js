@@ -1,6 +1,8 @@
 /* Sesión del club compartida por las aplicaciones del mismo origen. */
 (() => {
   'use strict';
+  const isolated=typeof document!=='undefined'&&document.currentScript?.dataset?.scope==='stats';
+  let localEpoch='';
   const base = 'https://dfwnzfznhnkcqrdcydnx.supabase.co';
   const key = 'sb_publishable_U3568BhgdgCt7ysDU5l1CA_1CenKkjU';
   const storageKey = 'bm-pinto-club-session-v1';
@@ -10,6 +12,7 @@
   const listeners = new Set();
   const pendingReads = new Map(), sharedReadPaths = new Set(['/rest/v1/rpc/bm_pinto_is_admin','/rest/v1/rpc/bm_pinto_my_club_roles']);
   function read() {
+    if(isolated)return memory;
     let raw;
     try { raw=localStorage.getItem(storageKey); } catch { return memory; }
     if (!raw) return null;
@@ -25,10 +28,11 @@
       return null;
     }
   }
-  function epoch() { try { return localStorage.getItem(epochKey) || ''; } catch { return ''; } }
+  function epoch() { if(isolated)return localEpoch; try { return localStorage.getItem(epochKey) || ''; } catch { return ''; } }
   function notify() { for (const listener of listeners) Promise.resolve().then(() => listener(read())).catch(() => {}); }
   function write(session) {
     memory = session;
+    if(isolated){notify();return}
     try { if (session) localStorage.setItem(storageKey, JSON.stringify(session)); else localStorage.removeItem(storageKey); } catch {}
     notify();
   }
@@ -85,7 +89,7 @@
   }
   async function signOut() {
     const session = read();
-    try { localStorage.setItem(epochKey, crypto.randomUUID()); } catch {}
+    if(isolated)localEpoch=crypto.randomUUID();else try { localStorage.setItem(epochKey, crypto.randomUUID()); } catch {}
     write(null);
     if (!session?.access_token) return true;
     try { await request('/auth/v1/logout?scope=local', undefined, session.access_token); return true; } catch { return false; }
@@ -152,14 +156,17 @@
     window.dispatchEvent(new Event('hashchange'));
     window.dispatchEvent(new Event('club-email-verified'));
   }
+  if(!isolated){
   window.addEventListener('focus', () => { getSession().catch(() => {}); });
   window.addEventListener('pageshow', () => { getSession().then(notify).catch(notify); });
   setInterval(() => { if (document.visibilityState === 'visible') getSession().catch(() => {}); }, 45000);
   window.addEventListener('storage', event => { if ([storageKey,epochKey].includes(event.key) || event.key === null) notify(); });
+  }
   async function roles(){return authorized('/rest/v1/rpc/bm_pinto_my_club_roles',{});}
   async function canManageClub(){return (await roles()).manage_club===true;}
   async function canManageStore(){return (await roles()).manage_store===true;}
   window.ClubAuth = {getSession, signIn, signOut, acceptSession, authorized, isAdmin, roles, canManageClub, canManageStore, emailVerification:()=>emailLinkStatus,
     current:read, subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); }};
-  if (typeof location !== 'undefined' && /access_token|token_hash|(?:^|[?#&])error=/.test(location.hash + location.search)) emailLinkTask = acceptEmailLink();
+  if(isolated)window.ClubAuth.restoreProfile=session=>{localEpoch=crypto.randomUUID();memory=session};
+  if (!isolated && typeof location !== 'undefined' && /access_token|token_hash|(?:^|[?#&])error=/.test(location.hash + location.search)) emailLinkTask = acceptEmailLink();
 })();

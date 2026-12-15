@@ -1,11 +1,12 @@
 'use strict';
 const $=id=>document.getElementById(id),view=$('view'),auth=window.ClubAuth;
+let operations=0;
 const say=t=>$('msg').textContent=t;
 const fail=t=>{throw new Error(t)};
 function el(root,tag,text){const n=document.createElement(tag);if(text!=null)n.textContent=text;root.append(n);return n}
 function btn(root,label,fn,primary=false){
  const b=el(root,'button',label);b.type='button';if(primary)b.className='primary';
- b.onclick=async()=>{b.disabled=true;say('');try{await fn()}catch(err){say(err.message||'Operación no disponible.')}finally{b.disabled=false}};return b
+ b.onclick=async()=>{b.disabled=true;operations++;say('');try{await fn()}catch(err){say(err.message||'Operación no disponible.')}finally{operations--;b.disabled=false}};return b
 }
 function field(root,label,type='text'){
  const n=el(el(root,'label',label),type==='select'?'select':'input');if(type!=='select')n.type=type;return n
@@ -42,10 +43,10 @@ async function unseal(data,key){
  catch{fail('Clave incorrecta o datos dañados.')}
 }
 let db,key,salt,store,chain=Promise.resolve(),pending=0,error=false,editing=false,busy=false;
-function tx(data){
+function tx(data,id=profileId,remove=false){
  return new Promise((ok,no)=>{
-  const t=db.transaction('vault',data?'readwrite':'readonly'),v=t.objectStore('vault');
-  const req=data?v.put(data,1):v.get(1);
+  const t=db.transaction('vault',data||remove?'readwrite':'readonly'),v=t.objectStore('vault');
+  const req=remove?v.delete(id):data?v.put(data,id):v.get(id);
   t.oncomplete=()=>ok(req.result);t.onabort=()=>no(Error('No se pudo acceder al almacenamiento de esta tablet.'))
  })
 }
@@ -53,31 +54,121 @@ const status=()=>error?'ERROR al guardar. Exporta una copia antes de salir.':pen
 function persist(){
  const snapshot=structuredClone(store);pending++;
  chain=chain.then(async()=>{
-  try{await tx(await seal(snapshot,key,salt));error=false}
+  try{await tx({...await seal(snapshot,key,salt),name:profileName});error=false}
   catch{error=true;say('No hay espacio o permiso para guardar. Exporta una copia.')}
   finally{pending--;if($('localStatus'))$('localStatus').textContent=status()}
  });return chain
 }
 addEventListener('beforeunload',e=>{if(pending||error){e.preventDefault();e.returnValue=''}});
+let profileId,profileName,changing=false,profiles=[];
+const normal=n=>n.trim().normalize('NFC').toLocaleLowerCase('es');
+function validName(name,id){
+ if(!name||name.length>40)fail('Escribe un nombre de hasta 40 caracteres.');
+ if(profiles.some(p=>p.id!==id&&normal(p.name)===normal(name)))fail('Ese nombre ya está en uso. Elige otro.');
+}
+function listProfiles(){
+ return new Promise((ok,no)=>{
+  const t=db.transaction('vault'),r=t.objectStore('vault').openCursor(),rows=[];
+  r.onsuccess=()=>{const c=r.result;if(c){rows.push({id:c.key,name:c.value.name||'Mi perfil anterior'});c.continue()}};
+  t.oncomplete=()=>ok(rows);t.onabort=no
+ })
+}
 async function boot(){
  const r=indexedDB.open('pinto-stats',1);
  r.onupgradeneeded=()=>r.result.createObjectStore('vault');
  db=await new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=no});
- const data=await tx();
- const card=el(view,'article');el(card,'h2',data?'Desbloquear tablet':'Prepara tu tablet');
- el(card,'p',data?'Usa la clave local de este dispositivo.':'Crea una clave local de al menos 8 caracteres para proteger las plantillas y los partidos. Es independiente de tu cuenta del club.');
- const input=field(card,'Clave local','password');input.autocomplete='off';
- const repeat=data?null:field(card,'Repite la clave','password');
- const enter=btn(card,data?'Desbloquear':'Crear espacio local',async()=>{
-  if(input.value.length<8||repeat&&repeat.value!==input.value)fail('Comprueba la longitud y que las dos claves coincidan.');
-  salt=data?.salt||encode(bytes(16));key=await derive(input.value,salt);
-  store=data?await unseal(data,key):{owner:null,teams:[],games:[]};
-  if(!data){await persist();if(error)return}
-  navigator.storage?.persist?.().catch(()=>{});
-  home();retry()
- },true);
- (repeat||input).onkeydown=e=>{if(e.key==='Enter')enter.click()}
+ profiles=await listProfiles();
+ picker(!profiles.length)
 }
+function picker(create){
+ view.replaceChildren();say('');
+ const card=el(view,'article');el(card,'h2',create?'Crear perfil':'¿Quién va a entrenar?');
+ let name,select;
+ if(create){
+  el(card,'p','El nombre se verá en esta tablet. Usa un alias y una clave privada de al menos 8 caracteres. No podrás recuperar la clave si la olvidas.');
+  name=field(card,'Nombre del perfil');name.maxLength=40;name.autocomplete='off'
+ }else{
+  select=field(card,'Perfil de entrenador','select');
+  for(const [i,p] of profiles.entries())el(select,'option',p.name).value=i;
+  if(profiles.some(p=>p.id===1&&p.name==='Mi perfil anterior'))el(card,'p','Tu espacio anterior conserva la misma clave local. Puedes cambiar su nombre en Mi perfil.')
+ }
+ const pass=field(card,'Clave local','password');pass.autocomplete='off';
+ const repeat=create?field(card,'Repite la clave','password'):null;
+ if(repeat)repeat.autocomplete='off';
+ const enter=btn(card,create?'Crear perfil':'Desbloquear',async()=>{
+  if(changing)return;
+  changing=true;card.inert=true;
+  try{
+   const chosen=create?{name:name.value.trim(),id:crypto.randomUUID()}:profiles[select.selectedIndex];
+   if(create)validName(chosen.name);
+   if(pass.value.length<8||repeat&&repeat.value!==pass.value)fail('Comprueba la longitud y que las claves coincidan.');
+   const data=create?null:await tx(null,chosen.id);
+   if(!create&&!data)fail('Vuelve a abrir la aplicación para actualizar la lista de perfiles.');
+   const nextSalt=data?.salt||encode(bytes(16)),nextKey=await derive(pass.value,nextSalt);
+   const next=data?await unseal(data,nextKey):{owner:null,teams:[],games:[]};
+   if(create){
+    await tx({...await seal(next,nextKey,nextSalt),name:chosen.name},chosen.id);
+    profiles.push(chosen)
+   }
+   profileId=chosen.id;profileName=chosen.name;salt=nextSalt;key=nextKey;
+   if(next.session?.user?.id!==next.owner)delete next.session;
+   auth.restoreProfile?.(next.session||null);
+   store=next;
+   navigator.storage?.persist?.().catch(()=>{});
+   home()
+  }finally{changing=false;card.inert=false}
+  retry()
+ },true);
+ if(!create)btn(card,'Nuevo perfil',()=>picker(true));
+ else if(profiles.length)btn(card,'Volver',()=>picker(false));
+ (repeat||pass).onkeydown=e=>{if(e.key==='Enter')enter.click()}
+}
+function settings(){
+ view.replaceChildren();const a=el(view,'article');
+ el(a,'h2','Mi perfil · '+profileName);
+ el(a,'p','Solo se modifica esta tablet. La contraseña del club es independiente.');
+ const name=field(a,'Nombre del perfil');name.value=profileName;name.maxLength=40;
+ const current=field(a,'Clave local actual','password'),next=field(a,'Nueva clave · opcional','password'),repeat=field(a,'Repite la nueva clave','password');
+ for(const i of [current,next,repeat])i.autocomplete='off';
+ async function apply(remove){
+  if(operations>1||changing||busy||pending||error)fail('Espera a que termine el guardado o la sincronización.');
+  if(!remove){
+   validName(name.value.trim(),profileId);
+   if(next.value!==repeat.value||next.value&&next.value.length<8)fail('Las nuevas claves deben coincidir y tener al menos 8 caracteres.')
+  }
+  changing=true;a.inert=true;
+  try{
+   const data=await tx();await unseal(data,await derive(current.value,data.salt));
+   if(remove){
+    if(!confirm('¿Eliminar el perfil «'+profileName+'» de esta tablet? Se perderán sus '+store.teams.length+' plantillas y '+store.games.length+' partidos locales, incluidos los cambios sin enviar. No se puede deshacer. Los otros perfiles y el histórico del club se conservan.'))return;
+    await tx(null,profileId,true);store=null;key=null;auth.restoreProfile?.(null);view.replaceChildren();location.reload();return
+   }
+   const newSalt=next.value?encode(bytes(16)):salt,newKey=next.value?await derive(next.value,newSalt):key;
+   const newName=name.value.trim();
+   await tx({...await seal(store,newKey,newSalt),name:newName});
+   key=newKey;salt=newSalt;profileName=newName;
+   profiles.find(p=>p.id===profileId).name=newName;
+   home();say('Perfil actualizado.')
+  }finally{changing=false;a.inert=false}
+ }
+ btn(a,'Guardar cambios',()=>apply(false),true);btn(a,'Volver',home);
+ const danger=el(a,'details');el(danger,'summary','Eliminar mi perfil');
+ el(danger,'p','Exporta primero los partidos pendientes. Escribe arriba la clave local actual para confirmar tu identidad.');
+ btn(danger,'Eliminar perfil de esta tablet',()=>apply(true)).className='danger'
+}
+async function lock(){
+ if(operations>1||changing||busy)fail('Espera a que termine la operación.');
+ await chain;
+ if(error)fail('Revisa el guardado antes de bloquear.');
+ view.replaceChildren();store=null;key=null;auth.restoreProfile?.(null);location.reload()
+}
+
+auth.subscribe?.(session=>{
+ if(!store||changing||!store.owner)return;
+ if(session&&session.user.id!==store.owner)return;
+ if((store.session?.access_token||null)===(session?.access_token||null))return;
+ store.session=session;persist();if(!session&&$('games')&&!editing)home()
+});
 const issue=()=>say('No se pudo abrir la memoria local. Usa una ventana normal y permite el almacenamiento.');
 if(navigator.locks)navigator.locks.request('bm-stats-tab',{ifAvailable:true},async lock=>{
  if(!lock)return say('BM Pinto Stats está abierta en otra pestaña. Ciérrala y vuelve a cargar.');
@@ -200,7 +291,7 @@ async function upload(g){
 }
 function canonical(s){return [s.period,Object.entries(s.roles).sort(),Object.entries(s.minutes).sort(),s.events]}
 async function retry(){
- if(!store||editing||busy||!navigator.onLine||!store.games.some(g=>g.queued))return;
+ if(!store||changing||editing||busy||!navigator.onLine||!store.games.some(g=>g.queued))return;
  busy=true;
  try{
   for(const g of store.games.filter(x=>x.queued)){
@@ -225,18 +316,22 @@ function openGame(t,f){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retry()});
 function home(){
  view.replaceChildren();
+ const profile=el(view,'div');profile.className='profile';
+ el(profile,'strong',profileName);btn(profile,'Mi perfil',settings);
  const toolbar=el(view,'div');toolbar.className='line';
  btn(toolbar,'Descargar equipo',download,true);
  btn(toolbar,'Importar archivo',()=>transfer(null));
- btn(toolbar,'Bloquear',async()=>{await chain;if(!error&&!busy)location.reload();else say('Revisa el guardado antes de bloquear.')});
- const link=el(toolbar,'a','Histórico del club ↗');link.href='/entrenadores';link.target='_blank';link.rel='noopener';
+ btn(toolbar,'Bloquear y cambiar perfil',lock);
  if(!auth.current()?.user?.id||store.owner&&store.owner!==auth.current()?.user?.id){
   const login=el(view,'details');el(login,'summary','Iniciar sesión en el club para descargar o sincronizar');
-  const email=field(login,'Correo','email'),pass=field(login,'Contraseña del club','password');
-  btn(login,'Entrar',async()=>{await auth.signIn(email.value,pass.value);pass.value='';await connect();home();retry()},true)
+  const email=field(login,'Correo','email'),pass=field(login,'Contraseña del club','password');email.autocomplete='off';pass.autocomplete='off';
+  btn(login,'Entrar',async()=>{const secret=pass.value;pass.value='';
+   try{await auth.signIn(email.value,secret);await connect()}
+   catch(e){auth.restoreProfile?.(null);throw e}
+   store.session=auth.current();await persist();home();retry()},true)
  }else{
   const p=el(view,'p','Sesión del club · '+(auth.current().user.email||'Conectada'));
-  btn(p,'Cerrar sesión del club',async()=>{if(busy)return;await auth.signOut();home()})
+  btn(p,'Cerrar sesión del club',async()=>{if(busy)return;await auth.signOut();delete store.session;await persist();home()})
  }
  const grid=el(view,'div');grid.className='split';
  const games=el(grid,'article');games.id='games';el(games,'h2','Mis partidos');
@@ -279,6 +374,7 @@ function home(){
    const next=[...f.options].find(o=>t.fixtures.find(e=>e.id===o.value).date>=today);if(next)f.value=next.value;
    btn(card,'Abrir partido',()=>openGame(t,t.fixtures.find(e=>e.id===f.value)),true)
   }else el(card,'p','Sin encuentros disponibles. Actualiza el calendario con conexión.');
+  if(auth.current()?.user?.id===store.owner&&store.owner)btn(card,'Histórico del club',()=>window.BMStats.teamHistory(t.key));
   btn(card,'Exportar plantilla',()=>transfer(t,false));
   btn(card,'Quitar equipo',async()=>{
    if(busy||editing||pending||error)fail('Espera a que termine el guardado y comprueba la copia local.');
