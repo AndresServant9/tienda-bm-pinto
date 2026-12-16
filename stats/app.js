@@ -358,6 +358,16 @@ function picker(create){
  else if(profiles.length)btn(card,'Volver',()=>picker(false));
  if(!create)btn(card,'He olvidado mi clave',()=>recoverLocal(profiles[select.selectedIndex]));
  btn(card,'Restaurar o gestionar copias del club',restoreScreen);
+ if(location.hostname==='tienda-bm-pinto.pages.dev'){
+  const help=el(card,'details');help.open=true;el(help,'summary','Stats tiene una nueva dirección');
+  el(help,'p','Tus datos locales siguen aquí. Antes de cambiar, desbloquea tu perfil y comprueba la fecha de la última copia en Recuperación y copias. También puedes exportar tus archivos .bmpinto. En la nueva app elige Restaurar o gestionar copias del club.');
+  el(help,'a','Abrir la nueva aplicación').href='https://stats.tienda-bm-pinto.pages.dev/stats/';
+ }
+ if(location.hostname==='stats.tienda-bm-pinto.pages.dev'&&create){
+  const help=el(card,'details');el(help,'summary','¿Ya usabas Stats en la tienda?');
+  el(help,'p','Tu cuenta del club y tu histórico siguen en Supabase. Para recuperar la plantilla y los partidos de tu tablet, crea una copia en la versión anterior y pulsa aquí «Restaurar o gestionar copias del club». También puedes importar tus archivos .bmpinto tras crear el perfil.');
+  const old=el(help,'a','Abrir la versión anterior');old.href='https://tienda-bm-pinto.pages.dev/stats/';old.target='_blank';old.rel='noopener'
+ }
  (repeat||pass).onkeydown=e=>{if(e.key==='Enter')enter.click()}
 }
 function settings(){
