@@ -561,7 +561,25 @@ function openGame(t,f){
  },close:()=>{editing=false;home();retry()}})
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')retry()});
+const clocks=new Map();
+function updateClocks(){
+ if(!store||editing||changing||!clocks.size)return;
+ let changed=false;
+ for(const [g,node] of clocks){
+  if(!node.isConnected){clocks.delete(g);continue}
+  const l=g.state.live;
+  if(l?.run&&window.BMStats.elapsed(l)>=l.limit){
+   l.ms=l.limit;l.run=0;changed=true
+  }
+  const [kind,label]=window.BMStats.clockStatus(g.state);
+  if(node.textContent!==label){node.textContent=label;node.dataset.kind=kind}
+ }
+ if(changed)persist()
+}
+setInterval(updateClocks,500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateClocks()});
 function home(){
+ clocks.clear();
  view.replaceChildren();
  const profile=el(view,'div');profile.className='profile';
  el(profile,'strong',profileName);btn(profile,'Mi perfil',settings);
@@ -592,6 +610,7 @@ function home(){
   const card=el(games,'article');
   el(card,'div',g.date.split('-').reverse().join('/')+' · '+(g.queued?'PENDIENTE DE ENVÍO':g.dirty?'EN TABLET':'SINCRONIZADO')).className='tag';
   el(card,'p',g.name);el(card,'h3',g.home+' · '+g.away);
+  const clock=el(card,'div');clock.className='gameClock';clocks.set(g,clock);
   const count=i=>g.state.events.filter(a=>a[1]===i).length;
   el(card,'p','Pinto '+count(0)+' – '+count(9)+' Rival · '+Object.keys(g.state.roles).length+' convocados');
   if(g.problem)el(card,'p',g.problem);
@@ -615,6 +634,7 @@ function home(){
   });
   if(g.queued)btn(card,'Cancelar envío',async()=>{if(busy)return;g.queued=false;g.problem='';await persist();home()})
  }
+ updateClocks();
  const teams=el(grid,'article');el(teams,'h2','Plantillas y calendario');
  if(!store.teams.length)el(teams,'p','Descarga una plantilla con internet o usa un archivo .bmpinto. Los partidos del calendario estarán disponibles aquí.');
  for(const t of store.teams){

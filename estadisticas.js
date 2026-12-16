@@ -4,6 +4,18 @@
  const all=[...labels,...more],baseIndex=i=>i<10?i:[0,0,-1,-1,3,-1,-1,-1,8,8,-1,-1,1,9][i-10];
  const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
  const elapsed=l=>Math.min(l.limit, l.ms+(l.run?Math.max(0,Date.now()-l.run):0));
+ function clockStatus(state){
+  const l=state.live;
+  if(!l)return ['idle',state.events.length||Object.values(state.minutes).some(Boolean)?'Registro manual':'Sin comenzar'];
+  if(!l.started)return ['idle','Sin comenzar · 00:00'];
+  const ms=elapsed(l),time=state.period+'ª · '+fmt(ms);
+  if(l.finished)return ['done','Finalizado · '+fmt(l.offset+ms)];
+  if(ms>=l.limit)return state.period===1?['break','Descanso · '+time]:['done','Fin de la 2ª parte · '+fmt(l.offset+ms)];
+  if(l.timeout)return ['pause','Tiempo muerto '+(l.timeout.team?'rival':'Pinto')+' · '+time];
+  if(l.run)return ['running','En juego · '+time];
+  if(state.period===2&&ms===0)return ['break','Descanso · 2ª por empezar · '+fmt(l.offset)+' jugados'];
+  return ['pause','Pausado · '+time]
+ }
  const moment=l=>l.offset+elapsed(l);
  const lineup=l=>l.changes.at(-1)?.[1]||[];
  const exclude=(log,t)=>log.filter(e=>[7,21].includes(e[1])&&e[3]<=t&&t<e[3]+120000);
@@ -327,6 +339,27 @@
     };
     refreshClock()
    }
+   function requestExit(){
+    const l=state.live;
+    if(!l?.run){box.close();return}
+    if(elapsed(l)>=l.limit){stop(l);cache();box.close();return}
+    if(box.querySelector('dialog[open]'))return;
+    const d=el(box,'dialog');d.className='bmStats exitMatch';
+    d.setAttribute('aria-label','El partido sigue en marcha');
+    el(d,'h2','El partido sigue en marcha');
+    const info=el(d,'strong',clockStatus(state)[1]);
+    el(d,'p','Si continúas, el reloj y los tiempos de los jugadores avanzarán hasta el final de esta parte, aunque cierres la aplicación.');
+    const timer=setInterval(()=>{
+     info.textContent=clockStatus(state)[1];
+     if(!l.run||elapsed(l)>=l.limit)d.close()
+    },300);
+    d.onclose=()=>{clearInterval(timer);d.remove()};
+    button(d,'Pausar y salir',()=>{stop(l);dirty=true;cache();d.close();box.close()},true);
+    button(d,'Continuar en segundo plano',()=>{d.close();box.close()});
+    button(d,'Volver al partido',()=>d.close());
+    d.showModal()
+   }
+   box.oncancel=e=>{if(state.live?.run){e.preventDefault();requestExit()}};
    const tick=setInterval(()=>{
     if(!box.open||!box.isConnected){clearInterval(tick);return}
     const l=state.live;if(!l)return;
@@ -352,7 +385,7 @@
     for(const [k,a,t] of state.events){counts[0][a]++;counts[t][a]++;stats.get(k)[a]++}
     const score=c=>c[0]+' – '+c[9];
     const y=box.scrollTop;box.replaceChildren();
-    const top=el(box,'header');button(top,'Cerrar',()=>box.close());
+    const top=el(box,'header');button(top,'Cerrar',requestExit);
     el(top,'small',device?'BM PINTO STATS · TABLET':demo?'BM PINTO   /   DEMOSTRACIÓN':'BM PINTO   /   ENTRENADORES');
     el(top,'h2',match.home+' · '+match.away);
     el(top,'div','Pinto   '+score(counts[0])+'   Rival').className='score';
@@ -486,5 +519,5 @@
    render()
   }catch{status.textContent='No se pudieron cargar la plantilla o las estadísticas. Vuelve a entrar en el equipo.'}
  }
- window.BMStats={validLive,teamHistory:k=>{teamKey=k;return history()},tablet:(m,d)=>start(m,m,m.players,d),attach:(card,e,t)=>button(card,'Estadísticas',()=>start(e,t)),demo:()=>start({id:1,date:'demo',home:'BM Pinto',away:'Equipo visitante'},{id:1},['Alex','Dani','Cris','Noa','Sol','Andrea','Martín','Lucía'].map((name,i)=>({name,key:'p'+i,dorsal:i+1})))}
+ window.BMStats={clockStatus,elapsed,validLive,teamHistory:k=>{teamKey=k;return history()},tablet:(m,d)=>start(m,m,m.players,d),attach:(card,e,t)=>button(card,'Estadísticas',()=>start(e,t)),demo:()=>start({id:1,date:'demo',home:'BM Pinto',away:'Equipo visitante'},{id:1},['Alex','Dani','Cris','Noa','Sol','Andrea','Martín','Lucía'].map((name,i)=>({name,key:'p'+i,dorsal:i+1})))}
 })();

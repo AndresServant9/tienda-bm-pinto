@@ -75,3 +75,7 @@ dialog.bmStats.matchPlay[open]{display:flex;flex-direction:column;padding:10px;o
  .bmStats.matchPlay .actionSide h3{margin:4px}
 }
 @media(min-width:701px),(orientation:landscape){.bmStats.matchPlay:has(.liveBar) .actionBar{font-size:13px}}
+dialog.bmStats.exitMatch{width:min(420px,94vw);max-height:92dvh;padding:22px;border-radius:20px}
+.bmStats.exitMatch strong{color:#087753;font-size:19px;font-variant-numeric:tabular-nums}
+.bmStats.exitMatch button{display:block;width:100%;margin:8px 0;min-height:48px}
+.bmStats.exitMatch p{margin:14px 0}

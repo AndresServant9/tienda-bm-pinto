@@ -4,3 +4,9 @@
 .safety{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px;color:#405372;margin-bottom:12px}.safety button{background:#e2e9f4}.rescueCode{display:block;font:700 21px/1.6 monospace;color:#971333;background:#fff0f2;border-radius:12px;padding:18px;overflow-wrap:anywhere;user-select:all;margin:14px 0}
 
 #instalar [hidden]{display:none}#instalar .openChrome{background:#b20f37;color:white;border-color:#b20f37}#manualUrl{width:100%}
+.gameClock{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px;margin:9px 0;padding:6px 12px;border-radius:12px;background:#edf1f7;color:#41516a}
+.gameClock:before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.gameClock[data-kind=running]{background:#daf6e9;color:#075d41}
+.gameClock[data-kind=pause]{background:#ffefd4;color:#904509}
+.gameClock[data-kind=break]{background:#e2edff;color:#154fa0}
+.gameClock[data-kind=done]{background:#182941;color:white}

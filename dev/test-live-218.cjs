@@ -41,13 +41,16 @@ server.listen(0,'127.0.0.1',async()=>{
  for(let i=0;i<7;i++)await page.locator('.slotLine select').nth(i).selectOption({index:i+1});
  await click('Confirmar cambios');await click('Ir al partido');await click('Empezar partido');
  const pair=async val=>{await click('Cambios · A/D');await page.locator('.slotLine').nth(1).locator('select').nth(1).selectOption({index:val});await click('Confirmar cambios')};
- await pair(8);await advance(600000);await click('TM Pinto 0/3');await advance(60000);await click('Fin TM');await pair(0);await advance(300000);await pair(8);
+ await pair(8);await click('Cerrar');await click('Volver al partido');await click('Cerrar');await click('Continuar en segundo plano');
+ await page.getByText('En juego · 1ª · 00:00',{exact:true}).waitFor();await advance(5000);
+ await page.getByText('En juego · 1ª · 00:05',{exact:true}).waitFor();await click('Abrir');await click('Cerrar');await click('Pausar y salir');
+ await page.getByText('Pausado · 1ª · 00:05',{exact:true}).waitFor();await advance(10000);await click('Abrir');await click('Reanudar');await advance(595000);await click('TM Pinto 0/3');await advance(60000);await click('Fin TM');await pair(0);await advance(300000);await pair(8);
  await page.setViewportSize({width:390,height:844});await page.locator('.players button').filter({hasText:'ATQ'}).click();await click('Gol · 0');assert(!(await a.button('Gol · 1').isVisible()));
  await advance(420000);await click('Pausa');await advance(20000);await click('Resumen');
  await page.getByText('Completo 05:00 · Ataque 17:00 · Defensa 00:00 · Total activo 22:00',{exact:false}).waitFor();
  await page.getByText('Completo 00:00 · Ataque 00:00 · Defensa 17:00 · Total activo 17:00',{exact:false}).waitFor();
  await click('En juego');await page.setViewportSize({width:844,height:390});
- assert(await a.button('Gol · 1').isVisible());await click('Reanudar');await click('Exclusión · 0');await click('Deshacer');await click('Pausa');page.once('dialog',d=>d.accept());await click('Segunda parte');await click('Reanudar');await advance(12000);await click('Pausa');await click('Cerrar');
+ assert(await a.button('Gol · 1').isVisible());await click('Reanudar');await click('Exclusión · 0');await click('Deshacer');await click('Pausa');page.once('dialog',d=>d.accept());await click('Segunda parte');await click('Cerrar');await page.getByText(/Descanso · 2ª/).waitFor();await click('Abrir');await click('Reanudar');await advance(12000);await click('Pausa');await click('Cerrar');
  await page.getByText(/EN TABLET/).waitFor();await page.reload();await a.button('Desbloquear').waitFor();await password();await click('Desbloquear');await click('Abrir');await click('Resumen');
  await page.getByText('Completo 05:00 · Ataque 17:12 · Defensa 00:00 · Total activo 22:12',{exact:false}).waitFor();
  await click('Cerrar');await click('Sincronizar');await page.getByText(/PENDIENTE DE ENVÍO/).waitFor();await c.setOffline(false);await page.getByText(/SINCRONIZADO/).waitFor();
