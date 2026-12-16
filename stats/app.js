@@ -16,19 +16,33 @@ function network(){$('net').textContent=navigator.onLine?'Con red':'Sin conexió
 network();addEventListener('offline',network);addEventListener('online',()=>{network();retry()});
 let installEvent;
 function showInstall(){
- const standalone=window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone;
+ const standalone=!!(window.matchMedia?.('(display-mode: standalone)').matches||navigator.standalone);
+ const android=/Android/.test(navigator.userAgent);
  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  const installing=location.hash==='#instalar';
  $('instalar').hidden=!installing;
- $('install').hidden=installing||standalone||!installEvent;
- $('installNow').hidden=standalone||!installEvent;
- if(standalone)$('installHint').textContent='Estás usando la aplicación en modo independiente.';
- else if(installEvent)$('installHint').textContent='Pulsa el botón para confirmar la instalación en el navegador.';
- else if(apple)$('installHint').textContent='En Safari, pulsa Compartir, elige «Añadir a pantalla de inicio» y confirma con «Añadir». Si aparece «Abrir como app web», actívalo.';
- else if(/Android/.test(navigator.userAgent))$('installHint').textContent='En Chrome, abre el menú ⋮ y elige «Añadir a pantalla de inicio» o «Instalar aplicación». Si ya la instalaste, busca BM Pinto Stats en tus aplicaciones.'
+ $('install').hidden=installing||(!standalone&&!installEvent);
+ $('install').textContent=installEvent?'Instalar':'Cómo instalar';
+ $('installNow').hidden=!installEvent;
+ $('chromeLink').hidden=!android||!standalone;
+ $('copyStats').hidden=!standalone;
+ $('chromeLink').href='intent://'+location.host+'/stats/#Intent;scheme=https;package=com.android.chrome;end';
+ $('installTip').textContent='Si el menú solo ofrece crear un acceso directo, elígelo para tener el icono de Stats en la pantalla de inicio. Abre el icono con internet antes del primer partido.';
+ if(installEvent)$('installHint').textContent='Pulsa el botón para confirmar la instalación en el navegador.';
+ else if(apple){
+  $('installHint').textContent=(standalone?'Copia el enlace y pégalo en Safari. ':'En Safari, ')+'Pulsa Compartir, elige «Añadir a pantalla de inicio» y confirma con «Añadir». Si aparece «Abrir como app web», actívalo.';
+  $('installTip').textContent='Abre el icono con internet y descarga tu equipo antes del primer partido.'
+ }else if(android){
+  $('installHint').textContent=(standalone?'Si has entrado desde la app del club, abre Stats en Chrome para añadir su propio icono. Si no se abre, copia el enlace y pégalo en Chrome. ':'')+'En Chrome, toca ⋮ y elige «Instalar y crear acceso directo» o «Añadir a pantalla de inicio». Selecciona «Instalar» si aparece.'
+ }else $('installHint').textContent=(standalone?'Copia el enlace y ábrelo en una pestaña del navegador. ':'')+'En el menú del navegador, elige instalar BM Pinto Stats o crear un acceso directo.'
 }
+$('copyStats').onclick=async()=>{
+ const url=location.origin+'/stats/';
+ try{await navigator.clipboard.writeText(url);$('installTip').textContent='Enlace copiado. Pégalo en la barra de direcciones del navegador.'}
+ catch{$('manualUrl').hidden=false;$('manualUrl').value=url;$('manualUrl').select()}
+};
 async function promptInstall(){
- const event=installEvent;if(!event)return;
+ const event=installEvent;if(!event){location.hash='instalar';return}
  installEvent=null;
  $('installNow').hidden=true;$('install').hidden=true;
  try{
