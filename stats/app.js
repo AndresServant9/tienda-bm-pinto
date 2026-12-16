@@ -427,7 +427,7 @@ function validate(t,game){
  const fixture=f=>check(isText(f.id)&&isText(f.home)&&isText(f.away)&&/^\d{4}-\d\d-\d\d$/.test(f.date)&&Number.isFinite(Date.parse(f.date))&&f.date>=t.season+'-07-01'&&f.date<=(t.season+1)+'-06-30');
  if(!game){check(Array.isArray(t.fixtures)&&t.fixtures.length<=500);t.fixtures.forEach(fixture);return}
  fixture(t);
- const s=t.state;check(s&&[1,2].includes(s.period)&&s.roles?.constructor===Object&&s.minutes?.constructor===Object&&Array.isArray(s.events)&&s.events.length<=5000);
+ const s=t.state;check(window.BMStats.validLive(s));check(s&&[1,2].includes(s.period)&&s.roles?.constructor===Object&&s.minutes?.constructor===Object&&Array.isArray(s.events)&&s.events.length<=5000);
  for(const [k,v] of Object.entries(s.roles))check(ids.has(k)&&[1,2].includes(v));
  for(const [k,v] of Object.entries(s.minutes))check(ids.has(k)&&s.roles[k]&&Number.isInteger(v)&&v>=0&&v<=120);
  for(const a of s.events)check(Array.isArray(a)&&a.length===3&&ids.has(a[0])&&s.roles[a[0]]&&Number.isInteger(a[1])&&a[1]>=0&&a[1]<=9&&(a[1]<8||s.roles[a[0]]===2)&&[1,2].includes(a[2]))
@@ -438,7 +438,7 @@ function normalized(t,game){
  const basic={key,name,season,fid,players},fixture=({id,date,home,away})=>({id,date,home,away});
  if(!game)return {...basic,fixtures:t.fixtures.map(fixture)};
  const {roles,events,period,minutes}=t.state;
- return {...basic,...fixture(t),state:{roles,events,period,minutes}}
+ return {...basic,...fixture(t),state:{roles,events,period,minutes,enabled:t.state.enabled,mode:t.state.mode,log:t.state.log,live:t.state.live}}
 }
 const same=(a,b)=>a.fid===b.fid&&a.season===b.season&&a.key===b.key;
 const findGame=t=>store.games.find(g=>same(g,t)&&g.id===t.id);
@@ -458,6 +458,7 @@ function transfer(item,game){
  btn(a,item?'Preparar copia cifrada':'Importar',async()=>{
   if(pass.value.length<8||repeat&&repeat.value!==pass.value)fail('Comprueba la clave del archivo.');
   if(item){
+   if(game&&item.state.live?.run)fail('Pausa el reloj antes de exportar.');
    const salt=encode(bytes(16)),pack=await seal({type:game?'partido':'plantilla',item:normalized(item,game)},await derive(pass.value,salt),salt);
    const link=el(a,'a','Descargar archivo');link.download=(game?'Partido-'+item.date:'Plantilla-'+item.season)+'-'+item.fid+'.bmpinto';
    link.href=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));link.click();setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove()},120000);return
@@ -531,7 +532,10 @@ async function upload(g){
  }
  g.dirty=false;g.queued=false;g.problem=''
 }
-function canonical(s){return [s.period,Object.entries(s.roles).sort(),Object.entries(s.minutes).sort(),s.events]}
+function canonical(s){
+ const sort=v=>Array.isArray(v)?v.map(sort):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sort(v[k])])):v;
+ return sort(s)
+}
 async function retry(){
  if(!store||changing||editing||busy||!navigator.onLine||!store.games.some(g=>g.queued))return;
  busy=true;
@@ -551,7 +555,8 @@ function openGame(t,f){
   Object.assign(g,{revision:0,dirty:true});store.games.unshift(g);persist()
  }
  editing=true;
- window.BMStats.tablet(g,{state:g.state,status,save:s=>{
+ const pref=g.key+'|'+g.fid;
+ window.BMStats.tablet(g,{state:g.state,status,preferences:store.panels?.[pref],remember:p=>{(store.panels??={})[pref]=p;persist()},save:s=>{
   g.state=s;g.queued=false;g.problem='';g.dirty=true;persist()
  },close:()=>{editing=false;home();retry()}})
 }
@@ -593,6 +598,7 @@ function home(){
   btn(card,'Abrir',()=>openGame(g,g),true);
   btn(card,'Exportar partido',()=>transfer(g,true));
   if(g.dirty)btn(card,g.queued?'Reintentar envío':'Sincronizar',async()=>{
+   if(g.state.live?.run)fail('Pausa el reloj antes de sincronizar.');
    if(!Object.keys(g.state.roles).length)fail('Selecciona la convocatoria antes de sincronizar.');
    if(busy)return;
    if(!store.owner&&!auth.current()?.user?.id)fail('Inicia sesión antes de vincular el envío a tu cuenta.');

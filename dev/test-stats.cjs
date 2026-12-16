@@ -15,7 +15,8 @@ const assert=require('node:assert/strict'),{createDatabase}=require('./database.
  const read=async(y=null,t=key)=>(await q('select public.bm_pinto_stats_210($1,$2) r',[t,y]))[0].r;
  assert.equal(await save(0),1);assert.equal(await save(0),0);assert.equal(await save(1),2);
  assert.deepEqual((await read()).matches[0].state,state);assert.equal((await read(null,'alevin:male')).matches.length,0);
- state.events.push(['foreign',1,1]);await assert.rejects(save(2));
+ state.live={ms:1320000,offset:0,run:0,limit:1800000,changes:[[0,[[k]]]],tm:[1,0]};state.minutes={};state.log=[[k,0,1,1000,0,false]];assert.equal(await save(2),3);assert.deepEqual((await read()).matches[0].state,state);
+ state.events.push(['foreign',1,1]);await assert.rejects(save(3));
  await as(parent);await assert.rejects(read());await as(null,'anon');await assert.rejects(read());
  await db.exec('reset role');
  await q('insert into bm_pinto.coach_accounts(user_id) values ($1)',[parent]);
