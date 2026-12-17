@@ -79,3 +79,16 @@ dialog.bmStats.exitMatch{width:min(420px,94vw);max-height:92dvh;padding:22px;bor
 .bmStats.exitMatch strong{color:#087753;font-size:19px;font-variant-numeric:tabular-nums}
 .bmStats.exitMatch button{display:block;width:100%;margin:8px 0;min-height:48px}
 .bmStats.exitMatch p{margin:14px 0}
+.bmStats .callHead{position:sticky;top:0;background:white;z-index:1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid #d6deea}
+.bmStats .callHead button{font-size:13px;padding:5px}
+.bmStats .callGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:6px;margin:10px 0}
+.bmStats .callRow{display:flex;gap:4px;min-width:0}
+.bmStats button.playerPick,.bmStats button.roleToggle{margin:0;min-height:46px}
+.bmStats button.playerPick{flex:1;min-width:0;text-align:left;display:flex;align-items:center;gap:8px}
+.bmStats button.playerPick::before{content:'+';font-size:18px;text-align:center;flex:none;width:20px}
+.bmStats button.playerPick.chosen::before{content:'✓'}
+.bmStats button.roleToggle{flex:0 0 98px;background:#fff;border-color:#aab8cd;font-size:13px}
+.bmStats button.roleToggle::after{content:' ⇄'}
+.bmStats.subs .callGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+.bmStats.subs footer strong{display:block;font-size:15px;margin-bottom:4px}
+.bmStats.subs footer button{font-size:13px}

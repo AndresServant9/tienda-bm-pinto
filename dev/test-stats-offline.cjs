@@ -36,7 +36,7 @@ server.listen(0,'127.0.0.1',async()=>{
  async function exportFile(name){
  await click(name);await password();const event=page.waitForEvent('download');await click('Preparar copia cifrada');const file=await (await event).path();assert(!fs.readFileSync(file,'utf8').includes('Alex'));await click('Volver');return file}
  const squad=await exportFile('Exportar plantilla');
- await click('Abrir partido');await click('Convocar a todos');await page.locator('dialog select').first().selectOption({index:2});await click('En juego');await click('Gol · 0');await click('Parada · 0');
+ await click('Abrir partido');await click('Convocar a todos');await page.locator('.roleToggle').first().click();await click('En juego');await click('Gol · 0');await click('Parada · 0');
  await page.getByText('✓ Guardado en esta tablet').waitFor();
  await page.reload();await page.getByText('Desbloquear',{exact:true}).waitFor();await password();await click('Desbloquear');await click('Abrir');await page.getByText('Parada · 1',{exact:true}).waitFor();await click('Cerrar');
  const game=await exportFile('Exportar partido');

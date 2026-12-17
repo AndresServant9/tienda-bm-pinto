@@ -1,5 +1,5 @@
 const fs=require('fs'),http=require('http'),assert=require('assert/strict'),{chromium}=require('playwright-core');
-let saved,requests=0;
+let rosterSize=12,saved,requests=0;
 const server=http.createServer((req,res)=>{
  let path=req.url.split('?')[0];if(path==='/stats/')path+='index.html';
  if(path==='/api/partidos')return res.end(JSON.stringify({team:123,season:'2026/2027',events:[{home:'Pinto',away:'Visitante',id:'match-test',date:'2027-01-10'}]}));
@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
  if(path==='/club-auth.js')return res.end(`window.ClubAuth={current:()=>({user:{id:'localtest'}}),authorized:async(path,p)=>{
  if(path.endsWith('coach_teams_182'))return {season:'2026/2027',teams:[{key:'test',name:'Test'}]};
  if(path.endsWith('coach_matches_185'))return {groups:[{key:'test',teams:[{id:123,name:'Test A',variant:'A'}]}]};
- if(path.endsWith('coach_roster_182'))return {total:12,players:Array.from({length:12},(_,i)=>({key:'p'+i,name:'Test '+i}))};
+ if(path.endsWith('coach_roster_182'))return {total:${rosterSize},players:Array.from({length:${rosterSize}},(_,i)=>({key:'p'+i,name:'Test '+i}))};
  if(path.endsWith('save_stats_210'))return (await fetch('/stub',{method:'POST',body:JSON.stringify(p)})).json();
  return (await fetch('/history')).json()
  }}`);
@@ -36,9 +36,12 @@ server.listen(0,'127.0.0.1',async()=>{
  await a.button('Abrir partido').waitFor();await c.setOffline(true);
  await page.evaluate(()=>{let now=Date.now();Date.now=()=>now;window.advance=ms=>now+=ms});
  const advance=ms=>page.evaluate(ms=>window.advance(ms),ms);
- await click('Abrir partido');await click('Convocar a todos');await page.locator('dialog select').first().selectOption({index:2});
+ await click('Abrir partido');await click('Convocar a todos');await page.locator('.roleToggle').first().click();
  await click('En vivo');await click('Elegir siete inicial');
- for(let i=0;i<7;i++)await page.locator('.slotLine select').nth(i).selectOption({index:i+1});
+ for(let i=0;i<7;i++)await page.locator('.subs .playerPick').nth(i).click();
+ assert(await page.locator('.subs .playerPick').nth(7).isDisabled());
+ await page.locator('.subs .playerPick').nth(6).click();assert(await a.button('Confirmar cambios').isDisabled());
+ await page.locator('.subs .playerPick').nth(6).click();
  await click('Confirmar cambios');await click('Ir al partido');await click('Empezar partido');
  const pair=async val=>{await click('Cambios · A/D');await page.locator('.slotLine').nth(1).locator('select').nth(1).selectOption({index:val});await click('Confirmar cambios')};
  await pair(8);await click('Cerrar');await click('Volver al partido');await click('Cerrar');await click('Continuar en segundo plano');
@@ -59,6 +62,15 @@ server.listen(0,'127.0.0.1',async()=>{
  await page.getByText('Completo 05:00 · Ataque 17:12 · Defensa 00:00 · Total activo 22:12',{exact:false}).first().waitFor();
  await click('Cerrar');await click('Exportar partido');await password();const evt=page.waitForEvent('download');await click('Preparar copia cifrada');const file=await (await evt).path();
  const b=await device();await b.c.setOffline(true);b.page.on('dialog',d=>d.accept());await b.click('Importar archivo');await b.page.locator('input[type=file]').setInputFiles(file);await b.password();await b.click('Importar');await b.click('Abrir');await b.click('Resumen');await b.page.getByText('Completo 05:00 · Ataque 17:12 · Defensa 00:00 · Total activo 22:12',{exact:false}).waitFor();
+ rosterSize=18;
+ const t=await device();await t.page.setViewportSize({width:360,height:740});
+ await t.click('Descargar equipo');await t.click('Consultar equipos');await t.click('Descargar Test A');await t.click('Abrir partido');
+ assert(await t.button('Convocar a todos').isDisabled());
+ const names=t.page.locator('.callRow .playerPick');
+ for(let i=0;i<16;i++)await names.nth(i).click();
+ assert(await names.nth(16).isDisabled());await names.first().click();await names.nth(17).click();
+ assert.equal(await t.page.locator('.roleToggle').count(),16);
+ await t.click('Desconvocar a todos');assert.equal(await t.page.locator('.roleToggle').count(),0);
  console.log('PASS 10+5+7, pair, timeout, mobile, undo exclusion, second half, offline persistence and sync');
  }catch(e){console.error(e.message);for(const c of browser?.contexts()||[])for(const p of c.pages())console.error((await p.locator('body').innerText()).slice(-540));process.exitCode=1}
  finally{await browser?.close();server.close()}
