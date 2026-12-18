@@ -108,7 +108,7 @@ function enrollment(row, rejections) {
       const rejection = rejections.find(entry => entry.registration_id === row.id &&
         entry.schedule === payment.schedule && entry.installment === payment.installment);
       if (rejection) line.append(node('p', 'Justificante rechazado. Motivo: ' + rejection.reason));
-      line.append(receiptForm(row.id, payment));
+      line.append(receiptForm(row.id, payment, {name:namedPlayers.map(p=>p.name).join(' + '),detail:account.mode==='single'?'Pago único':'Pago '+paymentNumber,date:payment.due_on||''}));
     }
     if (payment.receipt_received_at) line.append(' ', downloadReceipt(row.id, payment));
     const event=window.ClubCalendar?.eventFor(row.id,payment,paymentNumber);
@@ -156,7 +156,7 @@ function downloadReceipt(id, payment) {
   return button;
 }
 
-function receiptForm(id, payment) {
+function receiptForm(id, payment, context = {}) {
   const upload = document.createElement('form');
   const input = document.createElement('input');
   input.type = 'file';
@@ -168,6 +168,7 @@ function receiptForm(id, payment) {
   const feedback = node('p', '');
   feedback.className = 'form-message';
   feedback.setAttribute('role', 'status');
+  if(window.ClubTransfers){const bank=node('div','');window.ClubTransfers.render(bank,window.ClubTransfers.concept({kind:'CUOTA',...context}));upload.append(bank);}
   upload.append(label, button, feedback);
   upload.onsubmit = async event => {
     event.preventDefault();

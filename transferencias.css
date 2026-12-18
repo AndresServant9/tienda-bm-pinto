@@ -9,3 +9,5 @@
 .transfer-feedback:empty { display: none; }
 @media (max-width: 430px) { .transfer-details dl { grid-template-columns: 1fr; gap: .2rem; } .transfer-details dd { margin-bottom: .6rem; } }
 @media print { .transfer-actions, .transfer-feedback { display: none !important; } }
+
+#checkoutTransfer.has-transfer-card>h3,#checkoutTransfer.has-transfer-card>p{display:none}.transfer-feedback textarea{display:block;width:100%;margin-top:8px;min-height:60px;font:inherit}.transfer-details button{min-height:44px}

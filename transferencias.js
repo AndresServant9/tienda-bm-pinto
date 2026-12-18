@@ -1,6 +1,9 @@
 (() => {
   'use strict';
   const iban = 'ES2500810367180001796783';
+  const clean=value=>String(value||'').replace(/[\r\n\t]+/g,' ').replace(/ +/g,' ').trim();
+  function concept({kind,name='',detail='',season='',date='',reference=''}={}){const when=season||(date&&/^\d{4}-\d{2}-\d{2}/.test(date)?date.slice(0,10).split('-').reverse().join('/'):date);const prefix=[clean(kind).toLocaleUpperCase('es-ES').slice(0,45),clean(detail).slice(0,25)].filter(Boolean).join(' · '),suffix=[clean(when).slice(0,20),clean(reference).slice(0,40)].filter(Boolean).join(' · ');const room=Math.max(0,140-prefix.length-(suffix?suffix.length+3:0)-3);return [prefix,clean(name).slice(0,room),suffix].filter(Boolean).join(' · ').slice(0,140);}
+  async function copy(value,feedback){try{await navigator.clipboard.writeText(value);if(feedback)feedback.textContent='Concepto copiado.';}catch{if(!feedback)return;feedback.replaceChildren();const hint=document.createElement('span'),field=document.createElement('textarea');hint.textContent='Selecciona y copia el texto marcado:';field.value=value;field.readOnly=true;field.rows=2;feedback.append(hint,field);field.focus();field.select();}}
   function render(container, concept = '') {
     const element = (tag, text) => {
       const node = document.createElement(tag);
@@ -25,12 +28,7 @@
       const button = element('button', label);
       button.type = 'button';
       button.addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(value);
-          feedback.textContent = label === 'Copiar IBAN' ? 'IBAN copiado.' : 'Concepto copiado.';
-        } catch {
-          feedback.textContent = 'No se pudo copiar automáticamente. Selecciona y copia el dato que aparece arriba.';
-        }
+        await copy(value,feedback);if(feedback.textContent==='Concepto copiado.'&&label==='Copiar IBAN')feedback.textContent='IBAN copiado.';
       });
       actions.append(button);
     }
@@ -38,5 +36,5 @@
       ? 'Transfiere el importe indicado en el resumen con este concepto y adjunta el justificante. El club revisará el ingreso.'
       : 'Utiliza el importe y el concepto del pago que corresponda en el resumen. Adjunta su justificante para que el club revise el ingreso.'), feedback);
   }
-  window.ClubTransfers = Object.freeze({render});
+  window.ClubTransfers = Object.freeze({render,concept,copy});
 })();

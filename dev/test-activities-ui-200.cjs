@@ -9,7 +9,7 @@ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialog
 w.AbortSignal=AbortSignal;w.fetch=async(url,options)=>{assert.match(url,/\/storage\/v1\/object\/bm-pinto-actividades\//);uploads++;await as(actor);await q('insert into storage.objects(bucket_id,name,metadata) values($1,$2,$3::jsonb)',['bm-pinto-actividades',url.split('/bm-pinto-actividades/')[1],JSON.stringify({mimetype:options.body.type,size:options.body.size})]);return {ok:true,status:200};};
 const wait=async predicate=>{for(let n=0;n<200;n++){if(predicate())return;await tick();}throw Error('No apareció el estado esperado: '+d.body.textContent.slice(-1200));};
 const clickText=async(text,scope=d)=>{const b=[...scope.querySelectorAll('button')].find(x=>x.textContent===text&&!x.disabled);assert.ok(b,'Botón '+text);b.click();await tick();};
-w.eval(fs.readFileSync(path.join(root,'actividades.js'),'utf8'));
+w.eval(fs.readFileSync(path.join(root,'transferencias.js'),'utf8'));w.eval(fs.readFileSync(path.join(root,'actividades.js'),'utf8'));
 try{
  await wait(()=>d.querySelectorAll('.activity-card').length===3);assert.equal(d.getElementById('activityNew').hidden,true);
  assert.equal(d.getElementById('activitySeason').tagName,'SELECT');assert.equal(d.getElementById('activitySeasonLabel').hidden,true);assert.equal(d.getElementById('activitySeason').disabled,true);assert.match(d.getElementById('activitySeasonText').textContent,/Temporada/);assert.equal(calls.find(c=>c.url.includes('activities_home')).b.p_season,null);
@@ -20,8 +20,8 @@ try{
  await clickText('Copiar concepto');assert.equal(copied,d.getElementById('activityTransferConcept').textContent);assert.match(d.getElementById('activityPayStatus').textContent,/Concepto copiado/);
  denyClipboard=true;await clickText('Copiar concepto');assert.match(d.getElementById('activityPayStatus').textContent,/Selecciona y copia/);denyClipboard=false;
  const allocations=[...d.querySelectorAll('#activityAllocations input')];allocations[1].value='50';allocations[1].dispatchEvent(new w.Event('input'));assert.equal(pay.elements.amount.value,'70.00');
- assert.match(d.getElementById('activityTransferConcept').textContent,/Campus Navidad/);assert.ok(d.getElementById('activityTransferConcept').textContent.length<=140);
- allocations[0].value='0';allocations[0].dispatchEvent(new w.Event('input'));assert.match(d.getElementById('activityTransferConcept').textContent,/Campus Navidad.*Ana de ejemplo/);assert.doesNotMatch(d.getElementById('activityTransferConcept').textContent,/Pablo/);
+ assert.match(d.getElementById('activityTransferConcept').textContent,/Campus Navidad/i);assert.ok(d.getElementById('activityTransferConcept').textContent.length<=140);
+ allocations[0].value='0';allocations[0].dispatchEvent(new w.Event('input'));assert.match(d.getElementById('activityTransferConcept').textContent,/Campus Navidad.*Ana de ejemplo/i);assert.doesNotMatch(d.getElementById('activityTransferConcept').textContent,/Pablo/);
  allocations[1].value='0';allocations[1].dispatchEvent(new w.Event('input'));assert.equal(d.getElementById('activityCopyConcept').disabled,true);
  allocations[0].value='20';allocations[1].value='50';allocations[0].dispatchEvent(new w.Event('input'));
  const file=new Blob(['%PDF-1.4\nJustificante ficticio'],{type:'application/pdf'});Object.defineProperty(pay.elements.receipt,'files',{configurable:true,value:[file]});pay.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));

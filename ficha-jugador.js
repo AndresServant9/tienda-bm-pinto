@@ -25,6 +25,14 @@
  }
 
 
+
+ function editHistoryTools(target,args){
+  const box=node('details',undefined,'player-edit-history'),summary=node('summary','Historial de cambios'),status=node('p'),list=node('div'),actions=node('div',undefined,'player-actions'),previous=node('button','Anterior'),next=node('button','Siguiente');previous.type=next.type='button';status.setAttribute('role','status');actions.append(previous,next);box.append(summary,status,list,actions);target.append(box);let offset=0,loaded=false,busy=false;const current=generation;
+  const labels={name:'Nombre y apellidos',birth:'Nacimiento',document:'DNI/NIE del jugador',address:'Dirección',town:'Localidad',phone:'Teléfono',category:'Categoría',division:'Rama',team:'Equipo',shirt:'Talla de camiseta',trousers:'Talla de pantalón',printName:'Nombre para la equipación'};
+  const value=(key,v)=>v===null||v===''?'Sin dato':key==='birth'?dates(v):key==='division'?division(v):key==='team'?({national:'Primera Nacional',standard:'Equipo de la categoría'})[v]||v:String(v);
+  async function load(){if(busy)return;busy=true;previous.disabled=next.disabled=true;status.textContent='Consultando cambios…';try{const data=await rpc('bm_pinto_player_edit_history_219',{...args,p_offset:offset});if(current!==generation||!box.isConnected)return;loaded=true;list.replaceChildren();for(const row of data.rows){const article=node('article');article.append(node('h3',row.actor),node('p',new Intl.DateTimeFormat('es-ES',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(row.at)),'player-empty'));for(const change of row.changes){const entry=node('div',undefined,'player-edit-change');entry.append(node('strong',labels[change.field]||change.field),node('span','Antes: '+value(change.field,change.before)),node('span','Después: '+value(change.field,change.after)));article.append(entry);}if(!row.changes.length)article.append(node('p','Datos revisados sin cambios.'));list.append(article);}status.textContent=data.total?data.total+' cambios registrados':'Todavía no hay cambios de datos registrados desde la aplicación.';previous.disabled=offset===0;next.disabled=offset+25>=data.total;actions.hidden=data.total<=25;}catch{if(current===generation&&box.isConnected){status.textContent='No se pudo consultar el historial. Cierra y vuelve a abrir para reintentar.';loaded=false;}}finally{busy=false;}}
+  box.addEventListener('toggle',()=>{if(box.open&&!loaded)void load();});previous.onclick=()=>{offset=Math.max(0,offset-25);void load();};next.onclick=()=>{offset+=25;void load();};
+ }
  function editPlayerTools(target,args,reload){
   const box=node('section',undefined,'player-editor'),open=node('button','Editar datos'),status=node('p');open.type='button';status.setAttribute('role','status');box.append(open,status);target.querySelector('h2').after(box);
   const current=generation,user=auth.current()?.user?.id,valid=()=>current===generation&&user===auth.current()?.user?.id&&box.isConnected;
@@ -132,6 +140,7 @@
   const minor=data.is_minor??data.orders_scope==='family';
   activePlayer=data;archive=null;get('sourceLink').hidden=true;get('familyRoster').hidden=true;get('playerStatus').textContent='';
   profileDetails(data.player.profile,data.player.name,data.player.birth,minor);
+  if(data.admin)editHistoryTools(get('playerData'),{p_player_id:data.player.id,p_history_row:null});
   if(data.admin)editPlayerTools(get('playerData'),{p_player_id:data.player.id,p_history_row:null},()=>loadDossier(data.player.id,generation));
   if(data.admin)void withdrawalTools(get('playerData'),{p_player_id:data.player.id,p_history_row:null});
   if(data.photo&&['image/jpeg','image/png'].includes(data.photo.mime)&&/^[A-Za-z0-9+/=]+$/.test(data.photo.base64)){const img=node('img');img.src='data:'+data.photo.mime+';base64,'+data.photo.base64;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';get('playerAvatar').replaceChildren(img);}
@@ -173,6 +182,7 @@
   const data=await rpc('bm_pinto_open_player_source',args);if(current!==generation)return;
   if(data.player_id){await loadDossier(data.player_id,current);return;}
   archive=data.archive;const personal=data.needs_personal_link===true||!minorBirth(archive.birth);get('familyAccountEmail').readOnly=!isClubAdmin;profileDetails({archive},archive.name,archive.birth,!personal);
+  if(isClubAdmin&&args.p_history_row)editHistoryTools(get('playerData'),{p_player_id:null,p_history_row:args.p_history_row});
   if(isClubAdmin&&args.p_history_row)editPlayerTools(get('playerData'),{p_player_id:null,p_history_row:args.p_history_row},()=>showSource(generation));
   if(isClubAdmin&&args.p_history_row)void withdrawalTools(get('playerData'),{p_player_id:null,p_history_row:args.p_history_row});
   get('sourceLinkTitle').textContent=personal?'Vincular compras del jugador':'Revisar la relación familiar';

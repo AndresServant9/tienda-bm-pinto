@@ -9,7 +9,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
  w.ClubAuth={current:()=>session,getSession:async()=>session,isAdmin:async()=>admin,subscribe:fn=>listeners.push(fn),authorized:async(route)=>route.endsWith('my_club_roles')?{coach}:[],emailVerification:()=>null};
  try{
    for(const s of d.scripts)if(!s.src&&s.textContent.trim())vm.runInContext(s.textContent,dom.getInternalVMContext());
-   for(const file of ['club-shell.js','club-store.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),dom.getInternalVMContext());
+   for(const file of ['transferencias.js','club-shell.js','club-store.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),dom.getInternalVMContext());
    await tick();
    assert.equal(d.querySelector('.club-navigation').hidden,true,'invitado sin pestañas privadas');
    assert.equal(d.querySelectorAll('.club-account-bar').length,1);assert.ok(d.querySelector('header .club-account-bar'));
@@ -30,6 +30,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    assert.equal(d.querySelector('[data-coach-link]').hidden,true);
    coach=true;for(const fn of listeners)await fn(session);await tick();assert.equal(d.querySelector('[data-coach-link]').hidden,false);assert.equal(d.querySelector('.club-admin-options').hidden,true);
    coach=false;for(const fn of listeners)await fn(session);await tick();assert.equal(d.querySelector('[data-coach-link]').hidden,true);
+   d.getElementById('checkoutForm').elements.recipient.value='Persona de compra';d.getElementById('checkoutForm').elements.recipient.dispatchEvent(new w.Event('input'));d.getElementById('transferReference').textContent='BMP-FICTICIO';await tick();const bank=d.querySelector('#checkoutTransfer .transfer-details');assert.ok(bank);assert.match(bank.textContent,/TIENDA/);assert.match(bank.textContent,/Persona de compra/);assert.match(bank.textContent,/BMP-FICTICIO/);assert.equal(d.getElementById('transferReference').textContent,'BMP-FICTICIO','Se conserva la referencia usada por el servidor');
    const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
    for(const script of d.scripts)if(!script.src&&script.textContent.trim())assert.ok(headers.includes(createHash('sha256').update(script.textContent).digest('base64')),'CSP coincide');
    const assets=[...html.matchAll(/\/assets\/catalogo\/[a-f0-9]+\.(?:png|jpg|webp)/g)].map(m=>m[0]);assert.ok(assets.length>=20);
