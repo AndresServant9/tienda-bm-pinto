@@ -23,6 +23,26 @@
   if(detail.authorizations){const list=node('details');list.append(node('summary','Autorizaciones e información de salud'));fields(list,[['Actividades fuera del pabellón',detail.authorizations.outings],['Transporte con el equipo',detail.authorizations.transport],['Publicación de imágenes',detail.authorizations.images],['Información de salud',detail.health]]);box.append(list);}
   box.hidden=false;
  }
+
+ async function withdrawalTools(target,args){
+  const box=node('details'),summary=node('summary','Dar de baja');box.append(summary);target.append(box);
+  const status=node('p','Consultando estado…');status.setAttribute('role','status');box.append(status);
+  const user=auth.current()?.user?.id,current=generation,valid=()=>current===generation&&user===auth.current()?.user?.id&&box.isConnected;
+  async function refresh(){try{const info=await rpc('bm_pinto_player_withdrawal_214',args);if(!valid())return;box.replaceChildren(summary,status);status.textContent='';
+   if(info.withdrawn_on){summary.textContent='Baja del jugador';box.open=true;box.append(node('p','Baja registrada desde el '+dates(info.withdrawn_on)+' · '+info.season,'player-note'));if(info.reason)box.append(node('p',info.reason));}
+   for(const dorsal of info.dorsals||[])box.append(node('p','Dorsal '+dorsal.number+' · '+(dorsal.released?'Liberado':'Reservado hasta '+dates(dorsal.reserved_until))));
+   const pending=(info.dorsals||[]).some(d=>!d.released);
+   if(info.withdrawn_on&&(!info.can_release||!pending))return;
+   const form=node('form'),day=node('input');day.type='date';day.required=true;day.min=info.season.slice(0,4)+'-07-01';day.max=info.today<info.end_date?info.today:info.end_date;day.value=info.withdrawn_on||day.max;day.disabled=Boolean(info.withdrawn_on);const dateLabel=node('label','Fecha de baja');dateLabel.append(day);
+   const reason=node('textarea');reason.maxLength=300;reason.rows=2;reason.value=info.reason||'';const reasonLabel=node('label','Motivo (opcional)');reasonLabel.append(reason);
+   const select=node('select');select.append(new Option('Reservar dorsal hasta el '+dates(info.end_date),'reserve'));if(info.can_release)select.append(new Option('Liberar el dorsal','release'));if(info.withdrawn_on){select.value='release';select.disabled=true;}const numberLabel=node('label','Dorsal');numberLabel.append(select);
+   const confirm=node('input');confirm.type='checkbox';confirm.required=true;confirm.style.width='auto';const confirmLabel=node('label');confirmLabel.style.cssText='display:flex;align-items:flex-start;gap:10px;margin:14px 0';confirmLabel.append(confirm,node('span',info.withdrawn_on?'Confirmo que quiero liberar el dorsal reservado.':'Confirmo la baja deportiva de este jugador.'));
+   const button=node('button',info.withdrawn_on?'Liberar dorsal reservado':'Registrar baja');button.type='submit';
+   form.append(dateLabel,reasonLabel,numberLabel,node('p','Se conserva el historial, las cuotas y las asistencias guardadas. La cuenta y la condición de socio se gestionan por separado.','player-empty'),confirmLabel,button);box.append(form);
+   form.onsubmit=async event=>{event.preventDefault();if(!form.reportValidity())return;button.disabled=true;status.textContent='Guardando…';try{await rpc('bm_pinto_withdraw_player_214',{...args,p_day:day.value,p_reason:reason.value.trim(),p_release:select.value==='release',p_expected:info.version});if(!valid())return;await refresh();if(valid())status.textContent='Cambio guardado.';}catch(error){if(valid())status.textContent=error.code==='PT409'?'La ficha ha cambiado. Cierra y vuelve a abrirla para actualizar.':'No se pudo guardar. Revisa la fecha y tus permisos.';}finally{button.disabled=false;}};
+  }catch{if(valid())status.textContent='No se pudo consultar la baja. Vuelve a abrir la ficha.';}}
+  await refresh();
+ }
  function renderPersonalLinks(data){
   const box=card('playerFamily','Compras y cuenta del jugador');
   box.append(node('p','Los pedidos de esta ficha corresponden únicamente a los correos confirmados del jugador.','player-note'));
@@ -96,6 +116,7 @@
   const minor=data.is_minor??data.orders_scope==='family';
   activePlayer=data;archive=null;get('sourceLink').hidden=true;get('familyRoster').hidden=true;get('playerStatus').textContent='';
   profileDetails(data.player.profile,data.player.name,data.player.birth,minor);
+  if(data.admin)void withdrawalTools(get('playerData'),{p_player_id:data.player.id,p_history_row:null});
   if(data.photo&&['image/jpeg','image/png'].includes(data.photo.mime)&&/^[A-Za-z0-9+/=]+$/.test(data.photo.base64)){const img=node('img');img.src='data:'+data.photo.mime+';base64,'+data.photo.base64;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:50%';get('playerAvatar').replaceChildren(img);}
   const photoTools=node('details');photoTools.append(node('summary',data.photo?'Cambiar o quitar foto':'Añadir foto (opcional)'));const label=node('label','Foto JPG o PNG'),file=node('input');file.type='file';file.accept='image/jpeg,image/png';label.append(file);const photoStatus=node('p');photoStatus.setAttribute('role','status');photoTools.append(label,photoStatus);
   file.onchange=async()=>{const source=file.files?.[0];if(!source)return;if(source.size>5*1024*1024||!['image/jpeg','image/png'].includes(source.type)){photoStatus.textContent='Selecciona una foto JPG o PNG de hasta 5 MB.';return;}file.disabled=true;try{const payload=await resizePhoto(source);await rpc('bm_pinto_set_player_photo',{p_player_id:data.player.id,p_image:payload});await loadDossier(data.player.id,generation);}catch{photoStatus.textContent='No se pudo guardar la foto. Prueba con otro archivo.';}finally{file.disabled=false;}};
@@ -135,6 +156,7 @@
   const data=await rpc('bm_pinto_open_player_source',args);if(current!==generation)return;
   if(data.player_id){await loadDossier(data.player_id,current);return;}
   archive=data.archive;const personal=data.needs_personal_link===true||!minorBirth(archive.birth);get('familyAccountEmail').readOnly=!isClubAdmin;profileDetails({archive},archive.name,archive.birth,!personal);
+  if(isClubAdmin&&args.p_history_row)void withdrawalTools(get('playerData'),{p_player_id:null,p_history_row:args.p_history_row});
   get('sourceLinkTitle').textContent=personal?'Vincular compras del jugador':'Revisar la relación familiar';
   get('sourceLinkHelp').textContent=personal?'Confirma el correo que utiliza el propio jugador para comprar. Sus pedidos se vincularán solo a su ficha, aunque comprase como invitado. No se creará ninguna cuenta ni se concederá acceso para iniciar sesión.':'La ficha del archivo aún no está asociada a una familia. Confirma el correo del responsable para reunir a sus hijos y sus pedidos.';
   get('sourceEmailLabel').textContent=personal?'Correo del jugador utilizado en la tienda':'Correo de la cuenta o del responsable';
