@@ -92,3 +92,8 @@ dialog.bmStats.exitMatch{width:min(420px,94vw);max-height:92dvh;padding:22px;bor
 .bmStats.subs .callGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
 .bmStats.subs footer strong{display:block;font-size:15px;margin-bottom:4px}
 .bmStats.subs footer button{font-size:13px}
+.bmStats .numberEntry,.bmStats .rivalChips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.bmStats .numberEntry input{width:96px;font-size:16px}
+.bmStats .rivalChips button{min-width:55px;min-height:48px;font-size:16px}
+dialog.bmStats.rivalDialog{width:min(440px,96vw);max-height:92dvh}
+.bmStats .numberEntry+small{color:#af1033}

@@ -1,4 +1,4 @@
-const name='pinto-stats-221a',files=['/stats/','/stats/app.js','/stats/app.css','/stats/app.webmanifest','/stats/icon-192.png','/stats/icon-512.png','/estadisticas.js?v=221','/estadisticas.css?v=221','/club-auth.js?v=212'];
+const name='pinto-stats-222a',files=['/stats/','/stats/app.js','/stats/app.css','/stats/app.webmanifest','/stats/icon-192.png','/stats/icon-512.png','/estadisticas.js?v=222','/estadisticas.css?v=222','/club-auth.js?v=212'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files.map(url=>new Request(url,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const k of await caches.keys())if(k.startsWith('pinto-stats-')&&k!==name)await caches.delete(k);

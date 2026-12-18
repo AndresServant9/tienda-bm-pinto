@@ -438,7 +438,7 @@ function normalized(t,game){
  const basic={key,name,season,fid,players},fixture=({id,date,home,away})=>({id,date,home,away});
  if(!game)return {...basic,fixtures:t.fixtures.map(fixture)};
  const {roles,events,period,minutes}=t.state;
- return {...basic,...fixture(t),state:{roles,events,period,minutes,enabled:t.state.enabled,mode:t.state.mode,log:t.state.log,live:t.state.live}}
+ return {...basic,...fixture(t),state:{roles,events,period,minutes,rivals:t.state.rivals,enabled:t.state.enabled,mode:t.state.mode,log:t.state.log,live:t.state.live}}
 }
 const same=(a,b)=>a.fid===b.fid&&a.season===b.season&&a.key===b.key;
 const findGame=t=>store.games.find(g=>same(g,t)&&g.id===t.id);
