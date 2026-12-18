@@ -32,9 +32,9 @@
  function extraText(log,k){
   return more.map((label,j)=>{const n=log.filter(e=>e[1]===j+10&&(!k||j!==11&&k===e[0])).length;return n?label+' '+n:''}).filter(Boolean).join(' · ')
  }
- function liveReport(s,byKey){
+ function liveReport(s,byKey,situations=new Map()){
   const l=s.live,log=s.log||[],end=moment(l),result=[],name=k=>byKey.get(k)?.name||'—';
-  const groups=new Map(),parts=new Map(),situations=new Map();
+  const groups=new Map(),parts=new Map();
   function add(map,label,d,goal){
    const rec=map.get(label)||[0,0,0];rec[0]+=d;if(goal)rec[goal>0?1:2]++;map.set(label,rec)
   }
@@ -60,6 +60,145 @@
    out.push(title);for(const [label,[d,x,y]] of group)out.push(label+' · '+(d?fmt(d)+' · ':'')+x+'–'+y+' ('+(x-y>0?'+':'')+(x-y)+')')
   }
   return out
+ }
+ // A4 vectorial sin conexión. Todo el flujo PDF es ASCII, incluido el texto hexadecimal.
+ function matchPDF(match,state,rows,counts,pct,situations){
+  const navy='132440',red='B51236',gray='50627B',light='EFF3F8',white='FFFFFF',green='086957';
+  const l=state.live,pages=[],ctx=document.createElement('canvas').getContext('2d');
+  let stream='';
+  const color=c=>c.match(/../g).map(x=>(parseInt(x,16)/255).toFixed(3)).join(' ');
+  function rect(x,y,w,h,c){stream+=color(c)+' rg '+x+' '+(842-y-h)+' '+w+' '+h+' re f\n'}
+  function text(x,y,value,size=9,bold=false,c=navy,w=540,align='left'){
+   let s=String(value).normalize('NFC').replace(/[–—]/g,'-').replace(/[^\x20-\x7e\xa0-\xff]/gu,'?');
+   ctx.font=(bold?'bold ':'')+size+'px Arial';
+   const measure=()=>ctx.measureText(s).width;
+   while(s.length&&measure()>w*.98)s=s.slice(0,-1);
+   if(s.length<String(value).normalize('NFC').length)s=s.slice(0,-3)+'...';
+   const dx=align==='left'?0:(w-measure())/(align==='center'?2:1);
+   const hex=Array.from(s,ch=>ch.charCodeAt(0).toString(16).padStart(2,'0')).join('');
+   stream+='BT /F'+(bold?2:1)+' '+size+' Tf '+color(c)+' rg '+(x+dx).toFixed(2)+' '+(842-y)+' Td <'+hex+'> Tj ET\n'
+  }
+  const date=match.date.split('-').reverse().join('/'),mode=l?'EN VIVO':'BÁSICO';
+  const title=match.home+'   /   '+match.away;
+  function header(section){
+   rect(0,0,595,6,red);rect(0,6,595,49,navy);
+   text(28,36,'BM PINTO',16,true,white);text(120,36,'STATS',16,true,'F992A5');
+   text(202,35,section+'    /    '+mode+'    /    '+date,9,true,white,365,'right')
+  }
+  function finish(){
+   rect(28,803,539,1,light);text(28,820,title,8,true,gray,422);
+   text(455,820,'BM PINTO   /   '+(pages.length+1),8,true,red,112,'right');
+   pages.push(stream);stream=''
+  }
+  function heading(y,s,note=''){
+   rect(28,y-10,3,12,red);text(37,y,s,11,true);text(235,y,note,8,false,gray,332,'right')
+  }
+  function table(y,heads,data,total=null,h=15,x=28,width=539,first=147){
+   const col=(width-first)/(heads.length-1);
+   function row(values,bg,fg,bold){
+    rect(x,y,width,h,bg);
+    values.forEach((v,i)=>text(x+(i?first+(i-1)*col:0)+3,y+h*.5+3,v,8.5,bold||!i,fg,(i?col:first)-6,i?'center':'left'));
+    y+=h
+   }
+   row(heads,navy,white,true);
+   data.forEach((v,i)=>row(v,i%2?white:'F5F7FA',navy,false));
+   if(total)row(total,'E1E9F3',navy,true);
+   return y
+  }
+  const c=counts[0],signed=n=>n>0?'+'+n:String(n);
+  header('RESUMEN DE PARTIDO');
+  text(28,82,title,title.length>46?11:15,true,navy,535);
+  text(28,99,[match.name,match.season?match.season+'/'+(+match.season+1):'',rows.length+' convocados',l&&!l.finished?'Partido sin finalizar':null].filter(Boolean).join('   ·   '),9,false,gray);
+  rect(28,111,539,62,light);
+  const score=a=>a[0]+' - '+a[9];
+  const metrics=[['PINTO / RIVAL',score(c)],['1ª PARTE',score(counts[1])],['2ª PARTE',score(counts[2])],['ACIERTO',pct(c[0],c[1])],['PARADAS',pct(c[8],c[9])]];
+  metrics.forEach(([a,b],i)=>{
+   const x=28+i*108;
+   if(i)rect(x,122,1,40,'D4DEEC');
+   text(x,131,a,8,true,gray,108,'center');text(x,157,b,i?17:21,true,i?navy:red,108,'center')
+  });
+  const halves=r=>[1,2].map(n=>state.events.filter(([k,i,p])=>k===r.key&&i===0&&p===n).length).join('/');
+  const field=rows.filter(r=>!r.gk),goal=rows.filter(r=>r.gk);
+  const minutes=r=>l?fmt(sum(r.time)):r.m||'-';
+  const totals=list=>c.map((_,i)=>sum(list.map(r=>r.a[i])));
+  const keeper=([,,,,,,,,s,b],a,goals)=>[s,b,a,goals,pct(s,b)];
+  const player=([g,f,a,r,p,u,v,x])=>[g,f,a,pct(g,f),r,p,x,u,v];
+  const h=Math.min(17,Math.floor(378/(rows.length+4)));
+  heading(197,'Portería','Paradas sobre el total de lanzamientos a portería');
+  const g=totals(goal);
+  let y=table(206,['Portero',l?'Tiempo':'Min','Paradas','Recibidos','Asist.','Goles 1ª/2ª','Eficacia'],goal.map(r=>[r.name,minutes(r),...keeper(r.a,r.a[2],halves(r))]),['Total','',...keeper(g,g[2],g[0])],h);
+  heading(y+22,'Jugadores de campo','1ª/2ª = goles en cada parte');
+  y=table(y+31,['Jugador',l?'Tiempo':'Min','1ª/2ª','Gol','Fallo','Asist.','Acierto','Rec.','Pérd.','Excl.','7 m +','7 m -'],field.map(r=>[r.name,minutes(r),halves(r),...player(r.a)]),['Total campo','','',...player(totals(field))],h,28,539,126);
+  heading(y+22,'Clasificación MVP','Valoración normalizada a 50 minutos'+(l?' de configuración activa':''));
+  const rank=rows.filter(r=>r.m).sort((a,b)=>b.rating-a.rating);
+  const half=Math.ceil(rank.length/2);
+  y+=31;
+  if(!half){text(28,y+14,'Introduce los minutos de juego para calcular la clasificación.',9,false,gray);y+=24}
+  else{
+   const rh=Math.min(16,Math.floor((745-y)/(half+1)));
+   for(let j=0;j<2;j++){
+    const data=rank.slice(j*half,(j+1)*half).map((r,i)=>[(j*half+i+1)+'.  '+r.name,minutes(r),r.base,r.rating.toFixed(1).replace('.',',')]);
+    if(data.length)table(y,['Jugador',l?'Tiempo':'Min','Ptos.','Val.'],data,null,rh,28+j*275,264,139)
+   }
+   y+=rh*(half+1)
+  }
+  text(28,y+17,'Rec. = recuperaciones    ·    Pérd. = pérdidas    ·    Excl. = exclusiones    ·    7 m + / - = a favor / en contra',8,false,gray);
+  text(28,y+32,l?'Tiempo activo = completo + ataque + defensa. Cada integrante de la pareja acumula el tramo íntegro.':'Los minutos se introducen a mano. Sin minutos registrados, el jugador queda fuera de la clasificación.',8,false,gray);
+  finish();
+  if(l){
+   header('ANÁLISIS DEL PARTIDO');
+   heading(82,'Tiempo por función',fmt(moment(l))+' de juego   ·   Tiempos muertos   '+l.tm.join(' / ')+'   (Pinto / rival)');
+   y=table(94,['Jugador','Completo','Ataque','Defensa','Activo','Balance'],rows.map(r=>[r.name,...r.time.map(fmt),minutes(r),signed(r.diff)]),null,16,28,539,170);
+   text(28,y+16,'Balance = goles de Pinto menos goles rivales durante cada configuración. Las parejas comparten el balance.',8,false,gray);
+   heading(y+44,'Evolución del marcador');
+   text(394,y+44,'BM PINTO',9,true,red);text(491,y+44,'RIVAL',9,true,navy);
+   const end=moment(l)||1,top=Math.max(c[0],c[9],1),base=y+179;
+   const X=t=>51+505*t/end,Y=n=>base-110*n/top;
+   for(const n of new Set([0,Math.floor(top/2),top])){
+    rect(51,Y(n),505,1,light);text(28,Y(n)+3,n,8,false,gray)
+   }
+   if(l.offset&&X(l.offset)>100&&X(l.offset)<501){rect(X(l.offset),base-110,1,110,'B9C9DF');text(X(l.offset)-20,base+14,'Descanso',8,false,gray)}
+   text(45,base+14,'00:00',8,false,gray);text(532,base+14,fmt(end),8,false,gray);
+   for(const [id,col] of [[9,navy],[0,red]]){
+    let n=0,path='51 '+(842-base)+' m ';
+    for(const [,i,,t] of state.log)if(baseIndex(i)===id){
+     path+=X(t)+' '+(842-Y(n))+' l '+X(t)+' '+(842-Y(++n))+' l '
+    }
+    stream+=color(col)+' RG 1.8 w '+path+'556 '+(842-Y(n))+' l S\n'
+   }
+   y=base+42;
+   heading(y,'Parciales de cinco minutos','Marcador de cada tramo en orden Pinto / rival');
+   for(const part of [1,2]){
+    const duration=part===1?(state.period===2?l.offset:moment(l)):elapsed(l);
+    if(part===2&&state.period!==2)continue;
+    const bins=Array.from({length:Math.max(1,Math.ceil(duration/300000))},()=>[0,0]);
+    for(const [,i,p,t] of state.log){
+     const n=baseIndex(i);
+     if(p===part&&(n===0||n===9))bins[Math.min(bins.length-1,Math.floor(Math.max(0,t-(part===1?0:l.offset)-1)/300000))][n===0?0:1]++
+    }
+    const width=539/bins.length;
+    y+=12;
+    bins.forEach(([a,b],j)=>{
+     const x=28+width*j;
+     rect(x,y,width-2,39,light);
+     text(x,y+13,part+'ª / '+fmt(Math.min(duration,(j+1)*300000)),bins.length>9?7:8,false,gray,width,'center');
+     text(x,y+30,a+' - '+b,10,true,a>b?green:a<b?red:navy,width,'center')
+    });y+=39
+   }
+   const balance=Array.from(situations,([label,[d,a,b]])=>label+' · '+fmt(d)+' · '+a+'-'+b+' ('+signed(a-b)+')');
+   if(balance.length){
+    heading(y+32,'Balance por exclusiones','Duración, goles a favor y en contra, y diferencia');
+    balance.forEach((v,i)=>text(28+180*i,y+52,v,8.5,true,navy,177))
+   }
+   finish()
+  }
+  // Índices de objetos y desplazamientos en bytes.
+  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] >>',
+   ...['Helvetica','Helvetica-Bold'].map(font=>'<< /Type /Font /Subtype /Type1 /BaseFont /'+font+' /Encoding /WinAnsiEncoding >>')];
+  pages.forEach((s,i)=>objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '+(6+i*2)+' 0 R >>','<< /Length '+s.length+' >>\nstream\n'+s+'endstream'));
+  let pdf='%PDF-1.4\n',xref='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+  objects.forEach((o,i)=>{xref+=String(pdf.length).padStart(10,'0')+' 00000 n \n';pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+  return new Blob([pdf,xref,'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n'],{type:'application/pdf'})
  }
  function validLive(s){
   const has=k=>typeof k==='string'&&Object.hasOwn(s.roles,k);
@@ -546,6 +685,7 @@
      left.scrollTop=scrollPlayers;right.scrollTop=scrollActions;
      left.onscroll=()=>scrollPlayers=left.scrollTop;right.onscroll=()=>scrollActions=right.scrollTop
     }else{
+     const situations=new Map();
      const lines=[match.home+' · '+match.away,'Pinto '+score(counts[0])+' Rival','Parciales '+counts.slice(1).map(score).join(' / ')];
      const pct=(a,b)=>a+b?Math.round(100*a/(a+b))+'%':'—';
      const c=counts[0];
@@ -555,17 +695,19 @@
       const teamLine=breakdown(times(live,null));
       el(box,'p',teamLine).dataset.timing='';lines.push(teamLine);
       const report=el(box,'details');el(report,'summary','Parciales, combinaciones y evolución');
-      for(const row of liveReport(state,byKey)){el(report,'p',row);lines.push(row)}
+      for(const row of liveReport(state,byKey,situations)){el(report,'p',row);lines.push(row)}
      }
      const teamExtras=extraText(state.log);if(teamExtras){el(box,'p',teamExtras);lines.push(teamExtras)}
-     const ranking=[];
+     const ranking=[],reportRows=[];
      for(const p of roster){
       const a=stats.get(p.key),[g,f,h,r,l,u,v,x,s,b]=a,m=live?sum(times(live,p.key))/60000:state.minutes[p.key]||0;
       const base=gks.includes(p)?3*s+2*h-b+5*(s>=3&&s>=.6*(s+b)):3*g+2*h+r+2*u-f-l-2*v-2*x+5*(g+f>=3&&g>=.6*(g+f));
+      const entry={key:p.key,name:name(p),gk:gks.includes(p),a,m,base,rating:m?base*50/m:0};reportRows.push(entry);
       if(m)ranking.push([name(p),base*50/m]);
       if(live){
        const own=state.log.filter(e=>[0,9].includes(baseIndex(e[1]))&&live.changes[e[4]]?.[1].some(pair=>pair.includes(p.key)));
        const diff=own.reduce((n,e)=>n+(baseIndex(e[1])===0?1:-1),0);
+       entry.diff=diff;entry.time=times(live,p.key);
        const line=name(p)+' · '+breakdown(times(live,p.key))+' · Balance en configuración '+(diff>0?'+':'')+diff;
        el(box,'h3',name(p));el(box,'p',breakdown(times(live,p.key))).dataset.timing=p.key;el(box,'p','Balance en configuración '+(diff>0?'+':'')+diff);lines.push(line)
       }else{
@@ -580,9 +722,14 @@
      ranking.sort((a,b)=>b[1]-a[1]);
      el(box,'h3','Clasificación MVP');lines.push('MVP por 50 min');
      for(const [n,v] of ranking){const line=n+' · '+v.toFixed(1);lines.push(line);el(box,'p',line)}
-     const exportSummary=button(box,device?'Descargar resumen TXT sin cifrar':'Exportar resumen',()=>{
-      const a=el(box,'a');a.download='BM-Pinto-'+match.date+'.txt';a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
-     },true);exportSummary.disabled=!!live?.run;if(live?.run)el(box,'p','Pausa el reloj para actualizar el informe y descargarlo.')
+     function download(blob,extension){
+      const a=el(box,'a');a.download='BM-Pinto-'+match.date+'-'+(live?'En-vivo':'Basico')+'.'+extension;
+      a.href=URL.createObjectURL(blob);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+     }
+     button(box,'Descargar resumen PDF',()=>download(matchPDF({...match,name:match.name||team.name,season:match.season||season},state,reportRows,counts,pct,situations),'pdf'),true).disabled=!!live?.run;
+     button(box,'Descargar TXT',()=>download(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}),'txt')).disabled=!!live?.run;
+     el(box,'p','Los informes incluyen nombres y estadísticas sin cifrar.');
+     if(live?.run)el(box,'p','Pausa el reloj para actualizar el informe y descargarlo.')
     }
     box.scrollTop=y
    }
