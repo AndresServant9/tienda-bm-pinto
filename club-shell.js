@@ -1,6 +1,33 @@
 (() => {
   'use strict';
   const auth = window.ClubAuth;
+
+  // Marca únicamente navegación interna; no depende del referrer ni guarda URLs privadas.
+  (()=>{
+    const stateKey='clubNavigation217',sessionKey='club.navigation.session217',pendingKey='club.navigation.pending217';let session;
+    try{session=sessionStorage.getItem(sessionKey);if(!session){session=crypto.randomUUID();sessionStorage.setItem(sessionKey,session);}}catch{session=String(Math.random());}
+    const canonical=path=>path.replace(/[.]html$/,'').replace(/[/]index$/,'/')||'/';
+    const own=()=>history.state?.[stateKey]?.session===session;
+    const mark=back=>{try{history.replaceState({...history.state,[stateKey]:{session,back}},'');}catch{}};
+    let pending;try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');sessionStorage.removeItem(pendingKey);}catch{}
+    if(!own())mark(Boolean(pending&&pending.path===canonical(location.pathname)&&Date.now()-pending.at<30000&&history.length>1));
+    const header=document.querySelector('header');if(!header)return;
+    const returnLinks=[...document.querySelectorAll('a[href]')].filter(a=>/^←?\s*Volver (al listado|a Gestión del club|a Mi club|a la tienda|al catálogo)$/i.test(a.textContent.trim()));
+    for(const a of returnLinks)a.classList.add('club-back-link');
+    for(const a of document.querySelectorAll('a[href]'))if(/^←?\s*Volver\b/i.test(a.textContent.trim()))a.classList.add('club-back-link');
+    const old=returnLinks.find(a=>!a.closest('dialog,#myOrders')&&(!a.closest('[hidden]')||a.hasAttribute('data-guest-store')));
+    const back=old||document.createElement('a');back.classList.add('club-back-link');back.removeAttribute('data-guest-store');back.removeAttribute('hidden');if(!old)back.href='/';
+    const previousParent=back.parentElement;back.replaceChildren();const arrow=document.createElement('span'),label=document.createElement('span');arrow.textContent='←';arrow.setAttribute('aria-hidden','true');label.textContent='Volver';back.append(arrow,label);back.setAttribute('aria-label','Volver a la pantalla anterior');
+    const nav=document.createElement('nav');nav.className='club-back-nav';nav.setAttribute('aria-label','Volver');nav.append(back);header.after(nav);if(previousParent?.tagName==='P'&&!previousParent.textContent.trim()&&!previousParent.children.length)previousParent.remove();
+    function update(){const canBack=own()&&history.state[stateKey].back&&history.length>1;nav.hidden=!old&&!canBack&&(location.pathname==='/'||location.pathname==='/index.html')&&!location.hash;}
+    back.addEventListener('click',event=>{if(event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+      // La ficha conserva el enlace de retorno con su búsqueda y página.
+      if(back.id==='backToPlayers'&&new URL(back.href).searchParams.has('lista'))return;
+      if(own()&&history.state[stateKey].back&&history.length>1){event.preventDefault();history.back();}
+    });
+    document.addEventListener('click',event=>{if(event.defaultPrevented||event.button||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;const a=event.target.closest?.('a[href]');if(!a||a===back||a.hasAttribute('download')||a.target&&a.target!=='_self')return;let url;try{url=new URL(a.href);}catch{return;}if(url.origin!==location.origin||url.href===location.href)return;try{sessionStorage.setItem(pendingKey,JSON.stringify({path:canonical(url.pathname),at:Date.now()}));}catch{}});
+    window.addEventListener('hashchange',()=>{if(!own())mark(history.length>1);update();});window.addEventListener('popstate',update);window.addEventListener('pageshow',update);update();
+  })();
   const restrictedStorefront = false;
   const host = document.querySelector('header')?.parentElement || document.querySelector('main') || document.body;
   const bar = document.createElement('div'); bar.className = 'club-account-bar';

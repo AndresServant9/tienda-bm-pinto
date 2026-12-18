@@ -132,7 +132,7 @@
   });
   if (new URLSearchParams(location.search).get('crear-cuenta') === '1') {
     setHistoryRegistration(true);
-    history.replaceState(null, '', '/#mis-pedidos');
+    history.replaceState({...history.state}, '', '/#mis-pedidos');
   }
   document.getElementById('myOrdersButton').onclick=()=>{location.hash='mis-pedidos';};
 })();
