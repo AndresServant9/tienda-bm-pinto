@@ -30,15 +30,24 @@ const out=process.argv[2]||'../../outputs';
  }}
  assert.deepEqual([0,9].map(n=>events.filter(e=>e[1]===n).length),live?[29,25]:[27,25]);
  if(live){log.push([key(12),7,2,2040000,4,true],[key(4),21,2,2400000,6,false]);log.sort((a,b)=>a[3]-b[3]);events.splice(log.findIndex(e=>e[1]===7),0,[key(12),7,2])}
+ const extended=process.argv.includes('--dorsales');
  const state={roles,events,minutes,period:2,log,mode:live?'live':'manual',live:live?{changes,tm:[2,3],ms:1500000,offset:1500000,limit:1500000,started:true,finished:true,run:0}:null};
+ if(extended){
+  const numbers=[3,5,7,9,11,12,17,23,26];
+  state.rivals={active:true,numbers};let against=0,own=0;
+  for(const entry of log){
+   if(entry[1]===9){entry[1]=[26,9,9,27,23,9,9,9][against%8];if(against!==4)entry[6]=numbers[against%numbers.length];against++}
+   else if(entry[1]===0)entry[1]=[24,0,25,0,10,0,0][own++%7]
+  }
+ }
  await page.evaluate(async({match,state})=>{
  if(!BMStats.validLive(state))throw Error('Datos inválidos');
  await BMStats.tablet(match,{state,status:()=>'Simulación',save:()=>{}})
  },{match,state});
  const click=name=>page.getByRole('button',{name,exact:true}).click();
  await click('Resumen');const dl=page.waitForEvent('download');await click('Descargar resumen PDF');const file=await dl;
- await file.saveAs(out+'/'+file.suggestedFilename());
- const data=fs.readFileSync(await file.path(),'ascii');assert(data.startsWith('%PDF'));assert.equal(data.match(/\/Type \/Page /g).length,live?2:1);
+ await file.saveAs(out+'/'+(extended?'Dorsales-':'')+file.suggestedFilename());
+ const data=fs.readFileSync(await file.path(),'ascii');assert(data.startsWith('%PDF'));assert.equal(data.match(/\/Type \/Page /g).length,(live?2:1)+Number(extended));
  console.log(file.suggestedFilename());await page.close()
  }
  }finally{await browser.close()}

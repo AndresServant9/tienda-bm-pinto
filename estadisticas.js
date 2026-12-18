@@ -1,7 +1,7 @@
 (()=>{
  const labels=['Gol','Fallo','Asistencia','Recuperación','Pérdida','7 m a favor','7 m en contra','Exclusión','Parada','Gol rival'];
- const more=['Gol de 7 m','Gol de contraataque','Falta en ataque','Bloqueo','Robo','Error defensivo','Amarilla','Roja','Parada de 7 m','Parada de contraataque','Tiro a puerta vacía','Exclusión rival','Fallo de 7 m','Gol de 7 m rival'];
- const all=[...labels,...more],baseIndex=i=>i<10?i:[0,0,-1,-1,3,-1,-1,-1,8,8,-1,-1,1,9][i-10];
+ const more=['Gol de 7 m','Gol de contraataque','Falta en ataque','Bloqueo','Robo','Error defensivo','Amarilla','Roja','Parada de 7 m','Parada de contraataque','Tiro a puerta vacía','Exclusión rival','Fallo de 7 m','Gol de 7 m rival','Gol de 1ª oleada','Gol de 2ª oleada','Gol rival de 1ª oleada','Gol rival de 2ª oleada'];
+ const all=[...labels,...more],baseIndex=i=>i<10?i:[0,0,-1,-1,3,-1,-1,-1,8,8,-1,-1,1,9,0,0,9,9][i-10];
  const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
  const elapsed=l=>Math.min(l.limit, l.ms+(l.run?Math.max(0,Date.now()-l.run):0));
  function clockStatus(state){
@@ -29,6 +29,23 @@
  }
  const sum=a=>a.reduce((n,x)=>n+x,0);
  const breakdown=a=>'Completo '+fmt(a[0])+' · Ataque '+fmt(a[1])+' · Defensa '+fmt(a[2])+' · Total activo '+fmt(sum(a));
+ const dorsal=n=>Number.isInteger(n)&&n>=0&&n<=99;
+ function opponentTotals(log,key){
+  const map=new Map();
+  for(const [k,i,part,,,,num] of log){
+   if(baseIndex(i)!==9||key&&k!==key)continue;
+   const id=dorsal(num)?num:100;
+   if(!map.has(id))map.set(id,[0,0,0,0,0,0]);
+   const a=map.get(id);a[part-1]++;a[5]++;
+   if(i===23)a[2]++;if(i===26)a[3]++;if(i===27)a[4]++
+  }
+  return [...map].sort(([a],[b])=>a-b).map(([id,a])=>[id===100?'Sin identificar':'#'+id,...a])
+ }
+ function opponentLines(s,key){
+  if(!s.rivals?.active&&!s.log?.some(e=>dorsal(e[6])))return [];
+  const data=opponentTotals(s.log||[],key);
+  return data.length?['Goleadores rivales · 1ª parte / 2ª parte',...data.map(([n,x,y,,,,total])=>n+' · '+x+' / '+y+' · Total '+total)]:[]
+ }
  function extraText(log,k){
   return more.map((label,j)=>{const n=log.filter(e=>e[1]===j+10&&(!k||j!==11&&k===e[0])).length;return n?label+' '+n:''}).filter(Boolean).join(' · ')
  }
@@ -47,13 +64,13 @@
   }
   order.slice(0,-1).forEach((t,i)=>segment(t,order[i+1]-t,0,l.changes.filter(x=>x[0]<=t).at(-1)?.[1]||[]));
   let a=0,b=0;
-  for(const [k,i,part,t,idx] of log){
+  for(const [k,i,part,t,idx,,num] of log){
    const n=baseIndex(i);if(n!==0&&n!==9)continue;
    n===0?a++:b++;
    const start=part===1?0:l.offset,bin=Math.floor(Math.max(0,t-start-1)/300000)*300000;
    add(parts,part+'ª · '+fmt(bin)+'–'+fmt(Math.min(l.limit,bin+300000)),0,n===0?1:-1);
    segment(t,0,n===0?1:-1,l.changes[idx]?.[1]||[]);
-   result.push(part+'ª '+fmt(t-start)+' · '+a+'–'+b+' · '+(n===0?name(k):'Rival'))
+   result.push(part+'ª '+fmt(t-start)+' · '+a+'–'+b+' · '+(n===0?name(k):dorsal(num)?'Rival #'+num:'Rival'))
   }
   const out=['Evolución del marcador',...result];
   for(const [title,group] of [['Parciales con gol',parts],['Balance por exclusiones',situations],['Combinaciones · ataque / defensa',groups]]){
@@ -192,6 +209,34 @@
    }
    finish()
   }
+  const rivals=opponentTotals(state.log);
+  const showNumbers=state.rivals?.active||state.log.some(e=>dorsal(e[6]));
+  const waves=rows.map(r=>{
+   const own=state.log.filter(e=>e[0]===r.key);
+   const goals=i=>own.filter(e=>e[1]===i).length;
+   return [r.name,goals(24),goals(25),goals(10),r.a[0]]
+  }).filter(r=>r[4]);
+  const detail=state.log.some(e=>e[1]>=24)||state.enabled.some(i=>i>=24);
+  if(detail||showNumbers&&rivals.length){
+   header('DETALLE DE GOLES');
+   y=84;
+   const total=data=>['Total',...data[0].slice(1).map((_,i)=>sum(data.map(row=>row[i+1])))];
+   if(detail&&waves.length){
+    heading(y,'Goles de Pinto','El total incluye todos los tipos de gol');
+    y=table(y+12,['Jugador','1ª oleada','2ª oleada','7 m','Total'],waves,total(waves),17,28,539,200)+28
+   }
+   if((showNumbers||detail)&&rivals.length){
+    const totals=total(rivals);
+    do{
+     if(y>718){finish();header('DETALLE DE GOLES');y=84}
+     heading(y,'Goles rivales','Los goles sin dorsal se incluyen en el total');
+     const block=rivals.splice(0,Math.floor((790-y-12)/17)-2);
+     y=table(y+12,['Dorsal','1ª parte','2ª parte','7 m','1ª oleada','2ª oleada','Total'],block,rivals.length?null:totals,17,28,539,117)+28
+    }while(rivals.length)
+   }
+   if(y===84)text(28,y,'Todavía no hay goles registrados.');
+   finish()
+  }
   // Índices de objetos y desplazamientos en bytes.
   const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Count '+pages.length+' /Kids ['+pages.map((_,i)=>(5+i*2)+' 0 R').join(' ')+'] >>',
    ...['Helvetica','Helvetica-Bold'].map(font=>'<< /Type /Font /Subtype /Type1 /BaseFont /'+font+' /Encoding /WinAnsiEncoding >>')];
@@ -201,6 +246,8 @@
   return new Blob([pdf,xref,'trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+pdf.length+'\n%%EOF\n'],{type:'application/pdf'})
  }
  function validLive(s){
+  const r=s.rivals;
+  if(r!==undefined&&(!r||typeof r.active!=='boolean'||!Array.isArray(r.numbers)||r.numbers.length>100||!r.numbers.every(dorsal)||new Set(r.numbers).size!==r.numbers.length))return false;
   const has=k=>typeof k==='string'&&Object.hasOwn(s.roles,k);
   if(s.enabled&&(!Array.isArray(s.enabled)||!s.enabled.every(i=>Number.isInteger(i)&&i>=0&&i<all.length)))return false;
   const l=s.live;
@@ -209,7 +256,7 @@
    if(!Number.isInteger(at)||at<0||at>2*l.limit||i&&at<l.changes[i-1][0]||!Array.isArray(pairs)||pairs.length>7||!pairs.every(p=>Array.isArray(p)&&[1,2].includes(p.length)&&p.every(has))||new Set(pairs.flat()).size!==pairs.flat().length)return false
   }
   if(s.log){
-   if(!Array.isArray(s.log)||s.log.length>5000||!s.log.every(e=>Array.isArray(e)&&has(e[0])&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<all.length&&[1,2].includes(e[2])&&Number.isInteger(e[3])&&e[3]>=0&&(!l||Number.isInteger(e[4])&&e[4]>=0&&e[4]<l.changes.length)))return false;
+   if(!Array.isArray(s.log)||s.log.length>5000||!s.log.every(e=>Array.isArray(e)&&(e[6]==null||baseIndex(e[1])===9&&dorsal(e[6]))&&has(e[0])&&Number.isInteger(e[1])&&e[1]>=0&&e[1]<all.length&&[1,2].includes(e[2])&&Number.isInteger(e[3])&&e[3]>=0&&(!l||Number.isInteger(e[4])&&e[4]>=0&&e[4]<l.changes.length)))return false;
    if(JSON.stringify(s.log.filter(e=>baseIndex(e[1])>=0).map(e=>[e[0],baseIndex(e[1]),e[2]]))!==JSON.stringify(s.events))return false
   }
   return true
@@ -278,6 +325,7 @@
      const item=el(list,'details');
      el(item,'summary',m.date.split('-').reverse().join('/')+' · '+m.title+' · Pinto '+score.join(' – ')+' Rival'+(m.mine?'':' · Compartido'));
      if(m.state.live)el(item,'p',breakdown(times(m.state.live,k)));
+     for(const line of opponentLines(m.state,k))el(item,'p',line);
      el(item,'p',extraText(m.state.log||[],k));
      el(item,'p',(m.state.live?'':mins+' min · ')+labels.map((l,i)=>l+' '+a[i]).join(' · '))
     }
@@ -363,6 +411,7 @@
    const preset=device?.preferences;
    state.log??=state.events.map(e=>[...e,0,0]);
    state.enabled??=(preset?.enabled||basic);
+   state.rivals??={active:!!preset?.trackRivals,numbers:[]};
    const setup=()=>({ms:0,run:0,limit:(preset?.length||30)*60000,offset:0,tm:[0,0],changes:[],started:false,finished:false});
    if(!state.mode&&!state.log.length&&!Object.values(state.minutes).some(Boolean)&&preset?.mode==='live')state.live=setup();
    state.mode=state.live?'live':'manual';
@@ -371,6 +420,41 @@
    function stop(l){l.ms=elapsed(l);l.run=0}
    function change(l,slots){l.changes.push([moment(l),slots.map(p=>p.slice())])}
    function disqualified(k){return state.log.some(e=>e[0]===k&&e[1]===17)||state.log.filter(e=>e[0]===k&&e[1]===7).length>=3}
+   function rivalPicker(parent,onGoal){
+    const r=state.rivals;
+    const field=el(parent,'form');field.className='numberEntry';
+    const input=el(field,'input');input.type='text';input.inputMode='numeric';input.placeholder='Dorsal';input.setAttribute('aria-label','Dorsal rival');
+    const add=el(field,'button',onGoal?'Anotar gol':'Añadir dorsal');add.type='submit';add.className='chosen';
+    const note=el(parent,'small');note.setAttribute('role','alert');
+    const chips=el(parent,'div');chips.className='rivalChips';
+    function paint(){
+     chips.replaceChildren();
+     for(const n of r.numbers){
+      button(chips,'#'+n+(onGoal?'':' ×'),()=>{
+       if(onGoal)return onGoal(n);
+       r.numbers=r.numbers.filter(x=>x!==n);paint();dirty=true;cache()
+      })
+     }
+    }
+    field.onsubmit=e=>{
+     e.preventDefault();
+     const value=input.value.trim();
+     if(!/^[0-9]{1,2}$/.test(value)){note.textContent='Introduce un dorsal del 0 al 99.';return}
+     const n=Number(value);
+     if(!r.numbers.includes(n)){r.numbers.push(n);r.numbers.sort((a,b)=>a-b)}
+     if(onGoal)return onGoal(n);
+     dirty=true;cache();paint();note.textContent='';input.value='';input.focus()
+    };
+    paint()
+   }
+   function chooseScorer(i,commit){
+    const d=el(box,'dialog');d.className='bmStats rivalDialog';d.onclose=()=>d.remove();
+    el(d,'h2',all[i]+' · ¿Quién ha marcado?');
+    button(d,'Sin identificar',()=>{d.close();commit()});
+    button(d,'Cancelar',()=>d.close());
+    rivalPicker(d,n=>{d.close();commit(n)});
+    d.showModal()
+   }
    function configure(roster){
     const l=state.live,card=el(box,'section');card.className='configure';
     const locked=!!(l?.started||state.log.length||Object.values(state.minutes).some(Boolean));
@@ -387,13 +471,20 @@
     }
     const d=el(card,'details');el(d,'summary','Personalizar estadísticas · '+state.enabled.length);
     el(d,'p','Los goles y paradas específicos también suman al total. Los robos cuentan como recuperaciones.');
+    const config=el(d,'div');config.className='choices';
+    const track=el(el(config,'label','Registrar dorsales rivales'),'input');track.type='checkbox';track.checked=state.rivals.active;
+    const rivals=el(d,'div');rivals.hidden=!track.checked;
+    el(rivals,'p','Añade los dorsales de este partido o escríbelos al recibir un gol. Toca × para quitarlos de la lista.');
+    rivalPicker(rivals);
+    track.onchange=()=>{state.rivals.active=track.checked;rivals.hidden=!track.checked;dirty=true;cache()};
+    el(d,'p','Elige el tipo de gol al anotarlo. Cada oleada suma un solo gol al marcador.');
     const list=el(d,'div');list.className='choices';
     all.forEach((text,i)=>{
      const check=el(el(list,'label',text),'input');check.type='checkbox';check.checked=state.enabled.includes(i);
      check.disabled=i===0||i===9;
      check.onchange=()=>{state.enabled=check.checked?[...state.enabled,i]:state.enabled.filter(x=>x!==i);dirty=true;cache();d.querySelector('summary').textContent='Personalizar estadísticas · '+state.enabled.length}
     });
-    if(device?.remember)button(d,'Recordar para este equipo',()=>{device.remember({mode:state.mode,enabled:[...state.enabled],length:l?.limit/60000||30});el(d,'p','Preferencias guardadas para nuevos partidos.')});
+    if(device?.remember)button(d,'Recordar para este equipo',()=>{device.remember({mode:state.mode,trackRivals:state.rivals.active,enabled:[...state.enabled],length:l?.limit/60000||30});el(d,'p','Preferencias guardadas para nuevos partidos.')});
    }
    const maxRoster=16;
    function playerButton(parent,p,active,click){
@@ -631,7 +722,7 @@
       }
       state.log.pop();if(baseIndex(last[1])>=0)state.events.pop();save()
      }).disabled=!last||!!l?.finished;
-     el(bar,'span',last?'Última · '+all[last[1]]+(last[1]===21?'':' · '+compact(byKey.get(last[0]))):'Elige jugador y acción.');
+     el(bar,'span',last?'Última · '+all[last[1]]+(last[1]===21?'':' · '+compact(byKey.get(last[0])))+(dorsal(last[6])?' · Rival #'+last[6]:''):'Elige jugador y acción.');
      const slots=l?lineup(l):[...gks,...roster.filter(p=>!gks.includes(p))].map(p=>[p.key]);
      const on=slots.flat().map(k=>byKey.get(k));
      if(!on.includes(selected))selected=on.find(p=>!gks.includes(p))||on[0];
@@ -659,9 +750,14 @@
        const next=old.filter((_,j)=>j!==slot);
        change(l,next)
       }
-      state.log.push([k,i,state.period,t,idx,!!penalty]);
-      if(n>=0)state.events.push([k,n,state.period]);
-      floating=false;save()
+      function commit(num){
+       const entry=[k,i,state.period,t,idx,!!penalty];
+       if(dorsal(num))entry.push(num);
+       state.log.push(entry);
+       if(n>=0)state.events.push([k,n,state.period]);
+       floating=false;save()
+      }
+      if(n===9&&state.rivals.active)chooseScorer(i,commit);else commit()
      }
      function actions(p,indices){
       const group=el(right,'div');group.className='grid';
@@ -674,12 +770,12 @@
      if(selected){
       const dismiss=button(right,'Cerrar acciones',()=>{floating=false;render()});dismiss.className='dismiss';
       el(right,'h3',name(selected));
-      if(gks.includes(selected))actions(selected,[8,9,18,19,23]);
-      actions(selected,[0,1,2,3,4,5,6,7,10,11,12,13,14,15,16,17,20,22,21]);
+      if(gks.includes(selected))actions(selected,[8,9,26,27,18,19,23]);
+      actions(selected,[0,24,25,1,2,3,4,5,6,7,10,11,12,13,14,15,16,17,20,22,21]);
       if(keeper!==selected&&keeper){
        el(right,'h3','Portería · '+compact(keeper));
        for(const p of on.filter(x=>gks.includes(x)))button(right,compact(p),()=>{keeper=p;render()},keeper===p);
-       actions(keeper,[8,9,18,19,23])
+       actions(keeper,[8,9,26,27,18,19,23])
       }else if(!keeper)el(right,'p','Asigna portería para anotar paradas y goles rivales.')
      }
      left.scrollTop=scrollPlayers;right.scrollTop=scrollActions;
@@ -697,6 +793,7 @@
       const report=el(box,'details');el(report,'summary','Parciales, combinaciones y evolución');
       for(const row of liveReport(state,byKey,situations)){el(report,'p',row);lines.push(row)}
      }
+     for(const line of opponentLines(state)){el(box,'p',line);lines.push(line)}
      const teamExtras=extraText(state.log);if(teamExtras){el(box,'p',teamExtras);lines.push(teamExtras)}
      const ranking=[],reportRows=[];
      for(const p of roster){
