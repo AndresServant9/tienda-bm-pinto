@@ -25,7 +25,7 @@
  }
 
  async function withdrawalTools(target,args){
-  const box=node('details'),summary=node('summary','Dar de baja');box.append(summary);target.append(box);
+  const box=node('details'),summary=node('summary','Dar de baja');box.className='player-withdrawal';box.append(summary);target.append(box);
   const status=node('p','Consultando estado…');status.setAttribute('role','status');box.append(status);
   const user=auth.current()?.user?.id,current=generation,valid=()=>current===generation&&user===auth.current()?.user?.id&&box.isConnected;
   async function refresh(){try{const info=await rpc('bm_pinto_player_withdrawal_214',args);if(!valid())return;box.replaceChildren(summary,status);status.textContent='';
@@ -33,13 +33,14 @@
    for(const dorsal of info.dorsals||[])box.append(node('p','Dorsal '+dorsal.number+' · '+(dorsal.released?'Liberado':'Reservado hasta '+dates(dorsal.reserved_until))));
    const pending=(info.dorsals||[]).some(d=>!d.released);
    if(info.withdrawn_on&&(!info.can_release||!pending))return;
-   const form=node('form'),day=node('input');day.type='date';day.required=true;day.min=info.season.slice(0,4)+'-07-01';day.max=info.today<info.end_date?info.today:info.end_date;day.value=info.withdrawn_on||day.max;day.disabled=Boolean(info.withdrawn_on);const dateLabel=node('label','Fecha de baja');dateLabel.append(day);
-   const reason=node('textarea');reason.maxLength=300;reason.rows=2;reason.value=info.reason||'';const reasonLabel=node('label','Motivo (opcional)');reasonLabel.append(reason);
-   const select=node('select');select.append(new Option('Reservar dorsal hasta el '+dates(info.end_date),'reserve'));if(info.can_release)select.append(new Option('Liberar el dorsal','release'));if(info.withdrawn_on){select.value='release';select.disabled=true;}const numberLabel=node('label','Dorsal');numberLabel.append(select);
-   const confirm=node('input');confirm.type='checkbox';confirm.required=true;confirm.style.width='auto';const confirmLabel=node('label');confirmLabel.style.cssText='display:flex;align-items:flex-start;gap:10px;margin:14px 0';confirmLabel.append(confirm,node('span',info.withdrawn_on?'Confirmo que quiero liberar el dorsal reservado.':'Confirmo la baja deportiva de este jugador.'));
+   const form=node('form'),day=node('input');form.className='withdrawal-form';day.type='date';day.required=true;day.min=info.season.slice(0,4)+'-07-01';day.max=info.today<info.end_date?info.today:info.end_date;day.value=info.withdrawn_on||day.max;day.disabled=Boolean(info.withdrawn_on);const dateLabel=node('label','Fecha de baja');dateLabel.append(day);
+   const reason=node('textarea');reason.maxLength=300;reason.rows=2;reason.value=info.reason||'';const reasonLabel=node('label','Motivo (opcional)');reasonLabel.className='withdrawal-reason';reason.placeholder='Puedes indicar por qué deja el equipo';reasonLabel.append(reason);
+   const numberLabel=node('fieldset');numberLabel.className='withdrawal-options';numberLabel.append(node('legend','¿Qué hacemos con el dorsal?'));let release=false;
+   for(const [value,title,help]of [['reserve','Reservar dorsal','Se mantiene reservado hasta el '+dates(info.end_date)+'.'],['release','No reservar: liberar dorsal','Queda disponible para otra persona según las reglas de categoría.']]){const option=node('label'),radio=node('input'),copy=node('span');option.className='withdrawal-option';radio.type='radio';radio.name='dorsalAction';radio.value=value;radio.checked=info.withdrawn_on?value==='release':value==='reserve';radio.disabled=value==='release'&&!info.can_release||Boolean(info.withdrawn_on);radio.onchange=()=>{release=value==='release';};copy.append(node('strong',title),node('small',help));option.append(radio,copy);numberLabel.append(option);}if(info.withdrawn_on)release=true;
+   const confirm=node('input');confirm.type='checkbox';confirm.required=true;const confirmLabel=node('label');confirmLabel.className='withdrawal-confirm';confirmLabel.append(confirm,node('span',info.withdrawn_on?'Confirmo que quiero liberar el dorsal reservado.':'Confirmo la baja deportiva de este jugador.'));
    const button=node('button',info.withdrawn_on?'Liberar dorsal reservado':'Registrar baja');button.type='submit';
    form.append(dateLabel,reasonLabel,numberLabel,node('p','Se conserva el historial, las cuotas y las asistencias guardadas. La cuenta y la condición de socio se gestionan por separado.','player-empty'),confirmLabel,button);box.append(form);
-   form.onsubmit=async event=>{event.preventDefault();if(!form.reportValidity())return;button.disabled=true;status.textContent='Guardando…';try{await rpc('bm_pinto_withdraw_player_214',{...args,p_day:day.value,p_reason:reason.value.trim(),p_release:select.value==='release',p_expected:info.version});if(!valid())return;await refresh();if(valid())status.textContent='Cambio guardado.';}catch(error){if(valid())status.textContent=error.code==='PT409'?'La ficha ha cambiado. Cierra y vuelve a abrirla para actualizar.':'No se pudo guardar. Revisa la fecha y tus permisos.';}finally{button.disabled=false;}};
+   form.onsubmit=async event=>{event.preventDefault();if(!form.reportValidity())return;button.disabled=true;status.textContent='Guardando…';try{await rpc('bm_pinto_withdraw_player_214',{...args,p_day:day.value,p_reason:reason.value.trim(),p_release:release,p_expected:info.version});if(!valid())return;await refresh();if(valid())status.textContent='Cambio guardado.';}catch(error){if(valid())status.textContent=error.code==='PT409'?'La ficha ha cambiado. Cierra y vuelve a abrirla para actualizar.':'No se pudo guardar. Revisa la fecha y tus permisos.';}finally{button.disabled=false;}};
   }catch{if(valid())status.textContent='No se pudo consultar la baja. Vuelve a abrir la ficha.';}}
   await refresh();
  }
