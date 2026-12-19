@@ -13,9 +13,9 @@
  async function loadAssignments(year=null,index=0,change={}){
   if(!allowed||changing)return;
   const token=++request,access=epoch;changing=true;
-  body.replaceChildren(node('p',change.p_coach?'Guardando…':'Consultando equipos…'));
+  body.replaceChildren(node('p',change.p_add?'Guardando…':'Consultando equipos…'));
   try{
-   const data=await auth.authorized('/rest/v1/rpc/bm_pinto_assignments_227',{p_season:year,...change});
+   const data=await auth.authorized('/rest/v1/rpc/bm_pinto_assignments_'+(change.p_add?'228':'227'),{p_season:year,...change});
    if(access!==epoch||token!==request)return;
    body.replaceChildren();
    const filters=node('div');filters.className='inline-fields';body.append(filters);
@@ -27,31 +27,52 @@
    const season=select(filters,'Temporada',data.years.map(y=>[y,y+'/'+(y+1)]),data.year);
    season.onchange=()=>loadAssignments(+season.value);
    if(!data.teams.length){body.append(node('p','Sin equipos registrados esta temporada.'));return}
-   const team=select(filters,'Equipo',data.teams.map((t,i)=>[i,t.label]),Math.min(index,data.teams.length-1));
-   const section=node('div');body.append(section);
-   function render(){
-    const t=data.teams[+team.value],assigned=c=>c.assigned.some(a=>a.k===t.k&&a.fid===t.fid);
-    const members=data.coaches.filter(assigned),others=data.coaches.filter(c=>c.active&&!assigned(c));
-    section.replaceChildren(node('h3','Entrenadores asignados · '+members.length));
-    const set=(coach,add)=>{
-     if(!add&&!window.confirm('¿Quitar a '+coach.email+' de '+t.label+' en '+season.selectedOptions[0].textContent+'? Se conservan los registros.'))return;
-     loadAssignments(data.year,+team.value,{p_team:t.k,p_fid:t.fid,p_coach:coach.id,p_add:add})
-    };
-    for(const c of members){
-     const line=node('div');line.className='inline-fields';
-     const remove=node('button','Quitar del equipo');remove.type='button';remove.className='secondary';remove.onclick=()=>set(c,false);
-     line.append(node('span',c.email+(c.active?'':' · Sin rol de entrenador activo')),remove);section.append(line)
-    }
-    if(!members.length)section.append(node('p','Aún no hay entrenadores asignados.'));
-    if(others.length){
-     const line=node('div');line.className='inline-fields';
-     const who=select(line,'Entrenador', [['','Selecciona una cuenta'],...others.map(c=>[c.id,c.name===c.email?c.email:c.name+' · '+c.email])]);
-     const add=node('button','Asignar al equipo');add.type='button';add.disabled=true;who.onchange=()=>add.disabled=!who.value;
-     add.onclick=()=>set(others.find(c=>c.id===who.value),true);line.append(add);section.append(line)
-    }
-    section.append(node('p','Solo aparecen cuentas con rol de entrenador para nuevas asignaciones. Los administradores conservan acceso completo.'),node('p','La plantilla y la asistencia se comparten por categoría. Los partidos y Stats corresponden al equipo elegido.'))
+   const groups=[];
+   for(const t of data.teams){
+    const paired=/ · [AB]$/.test(t.label);
+    const group=paired&&groups.find(g=>g.k===t.k&&g.paired);
+    if(group){group.ids.push(t.fid);group.label=group.label.replace(/ · [AB]$/,' · A y B')}
+    else groups.push({...t,paired,ids:[t.fid]})
    }
-   team.onchange=render;render();
+   const team=select(filters,'Equipo',groups.map((t,i)=>[i,t.label.replace(/ · Equipo$/,'')]),Math.min(index,groups.length-1));
+   const section=node('div');body.append(section);
+   let dirty=false,current=+team.value;
+   const discard=()=>!dirty||window.confirm('¿Descartar los cambios sin guardar?');
+   season.onchange=()=>{if(discard())loadAssignments(+season.value);else season.value=data.year};
+   function render(saved=false){
+    dirty=false;current=+team.value;
+    const t=groups[current],grid=node('div'),count=node('strong'),save=node('button','Guardar asignaciones'),bar=node('div');
+    grid.className='coachGrid';bar.className='coachSave';save.type='button';
+    const rows=[];
+    section.replaceChildren(node('p',t.ids.length>1?'Cada selección se aplica al A y al B. Los partidos y los informes siguen separados.':'Marca los entrenadores de este equipo y desmarca a quienes quieras retirar.'),grid,bar);
+    function refresh(){
+     const changed=rows.filter(r=>!r.box.indeterminate&&(r.partial||r.box.checked!==r.initial));
+     dirty=changed.length>0;save.disabled=!dirty;
+     count.textContent=(saved&&!dirty?'Guardado · ':'')+rows.filter(r=>r.box.checked).length+' seleccionados'+(dirty?' · '+changed.length+' cambios pendientes':'');
+     return changed
+    }
+    for(const c of data.coaches){
+     const n=t.ids.filter(id=>c.assigned.some(a=>a.k===t.k&&a.fid===id)).length;
+     if(!c.active&&!n)continue;
+     const label=node('label'),box=node('input'),text=node('span');
+     box.type='checkbox';box.checked=n===t.ids.length;box.indeterminate=n>0&&!box.checked;
+     text.append(node('strong',c.name||c.email));
+     if(c.name&&c.name!==c.email)text.append(node('small',c.email));
+     if(!c.active)text.append(node('small','Sin rol activo'));
+     const hint=node('small',box.indeterminate?'Asignación parcial · pulsa para incluir ambos':'');
+     text.append(hint);label.append(box,text);grid.append(label);
+     rows.push({c,box,initial:box.checked,partial:box.indeterminate});
+     box.onchange=()=>{if(!c.active)box.checked=false;hint.textContent='';saved=false;refresh()}
+    }
+    if(!rows.length)grid.append(node('p','Concede el rol de entrenador a una cuenta para poder asignarla.'));
+    count.setAttribute('role','status');bar.append(count,save);refresh();
+    save.onclick=()=>{
+     const changed=refresh(),remove=changed.filter(r=>!r.box.checked);
+     if(!dirty||remove.length&&!window.confirm('¿Retirar de '+t.label+' a '+remove.map(r=>r.c.email).join(', ')+'?'))return;
+     loadAssignments(data.year,current,{p_team:t.k,p_fid:t.fid,p_add:changed.filter(r=>r.box.checked).map(r=>r.c.id),p_remove:remove.map(r=>r.c.id)})
+    }
+   }
+   team.onchange=()=>{if(discard())render();else team.value=current};render(!!change.p_add);
   }catch(e){if(token===request){const retry=node('button','Reintentar');retry.type='button';retry.onclick=()=>loadAssignments(year,index);body.replaceChildren(node('p','No se pudo confirmar la asignación. Actualiza la lista.'),retry)}}
   finally{if(token===request)changing=false}
  }
