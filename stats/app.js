@@ -95,8 +95,19 @@ const when=t=>new Date(t).toLocaleString('es-ES');
 const newSecret=()=>({id:crypto.randomUUID(),secret:encode(bytes(32)),cloud:false});
 const cleanCode=t=>t.toUpperCase().replace(/[-\s]/g,'');
 const snapshotOf=(s,name)=>({v:1,id:s.recovery.id,name,owner:s.owner,teams:s.teams,games:s.games});
-async function record(s,k,sl,name){
- const result={...await seal(s,k,sl),name};
+const validPin=v=>/^[0-9]{6,10}$/.test(v);
+function pinInput(a,title){
+ const n=field(a,title,'password');n.inputMode='numeric';n.autocomplete='off';n.maxLength=10;n.className='pinInput';return n
+}
+const makeDeviceKey=()=>crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256'},false,['sign']);
+async function localKey(value,sl,deviceKey){
+ if(!deviceKey)return derive(value,sl);
+ const bound=await crypto.subtle.sign('HMAC',deviceKey,enc.encode(value));
+ return derive(encode(bound),sl)
+}
+const ownerTag=async id=>id?encode(await crypto.subtle.digest('SHA-256',enc.encode('bm-stats:'+id))):null;
+async function record(s,k,sl,name,deviceKey=null){
+ const result={...await seal(s,k,sl),name,deviceKey,ownerTag:await ownerTag(s.owner)};
  const r=s.recovery;
  if(r){
   const payload=await seal(snapshotOf(s,name),await secretKey(r.secret),'');
@@ -145,15 +156,15 @@ function showProtection(){
  el(a,'h2','Recuperación y copias');
  el(a,'p',r?.wrap?'Código sin conexión activo. Si generas otro, el anterior dejará de funcionar.':'Genera un código para recuperar esta tablet sin internet. Guárdalo fuera del dispositivo.');
  el(a,'p','La copia automática guarda la última versión de tus equipos y partidos, incluidos los borradores. La clave de recuperación queda protegida en Supabase Vault. No se envían tu clave local ni tu sesión. El histórico solo cambia cuando sincronizas.');
- const current=field(a,'Confirma tu clave local','password');current.autocomplete='off';
+ const current=profileDeviceKey?pinInput(a,'Confirma tu PIN'):field(a,'Confirma tu clave local','password');current.autocomplete='off';
  async function verify(fn){
   if(changing||busy||pending||backing||error||operations>1)fail('Espera al guardado y vuelve a intentarlo.');
   changing=true;a.inert=true;
   try{
-   const data=await tx();await unseal(data,await derive(current.value,data.salt));
+   const data=await tx();await unseal(data,await localKey(current.value,data.salt,data.deviceKey));
    const recovery=structuredClone(store.recovery||newSecret());
    const done=await fn(recovery);
-   await tx(await record({...store,recovery},key,salt,profileName));
+   await tx(await record({...store,recovery},key,salt,profileName,profileDeviceKey));
    store.recovery=recovery;done()
   }finally{changing=false;a.inert=false;scheduleBackup()}
  }
@@ -186,11 +197,12 @@ function showProtection(){
  btn(a,'Volver',home)
 }
 function newPassword(a){
+ el(a,'p','Usa un PIN de 6 a 10 cifras o una clave de al menos 8 caracteres.');
  const pass=field(a,'Nueva clave local','password'),repeat=field(a,'Repite la nueva clave','password');
  for(const i of [pass,repeat])i.autocomplete='new-password';
  return async()=>{
-  if(pass.value.length<8||pass.value!==repeat.value)fail('Escribe dos claves iguales de al menos 8 caracteres.');
-  const sl=encode(bytes(16));return {sl,k:await derive(pass.value,sl)}
+  if(!validPin(pass.value)&&pass.value.length<8||pass.value!==repeat.value)fail('Comprueba la longitud y repite el mismo PIN o clave.');
+  const sl=encode(bytes(16)),dk=validPin(pass.value)?await makeDeviceKey():null;return {sl,dk,k:await localKey(pass.value,sl,dk)}
  }
 }
 function recoveryLogin(a){
@@ -220,7 +232,7 @@ async function recoverLocal(p,online=false){
  const login=online?recoveryLogin(a):null,code=online?null:field(a,'Código de recuperación','password');
  const credentials=newPassword(a);
  btn(a,'Restablecer clave',()=>withRecovery(a,async()=>{
-  const {sl,k}=await credentials();let secret,owner;
+  const {sl,k,dk}=await credentials();let secret,owner;
   if(online){
    owner=await login();
    secret=(await rpc('recover_213',{p_device:r.id})).secret
@@ -232,8 +244,8 @@ async function recoverLocal(p,online=false){
   if(value.id!==r.id||value.v!==1||owner&&owner!==value.owner)fail('La copia no corresponde a este perfil.');
   const {teams,games}=value;
   const next={teams,games,owner:value.owner,recovery:{id:r.id,secret,wrap:r.wrap,cloud:r.cloud}};
-  await tx(await record(next,k,sl,p.name),p.id);
-  picker(false);view.querySelector('select').selectedIndex=profiles.findIndex(x=>x.id===p.id);
+  await tx(await record(next,k,sl,p.name,dk),p.id);
+  profiles=await listProfiles();picker(false,p.id);
   say('Clave restablecida. Desbloquea el perfil con la nueva clave.')
  }),true);
  if(r.cloud&&r.wrap)btn(a,online?'Usar código sin conexión':'Usar cuenta del club',()=>recoverLocal(p,!online));
@@ -256,15 +268,15 @@ function restoreScreen(){
   el(slot,'p','Vuelve a escribir la contraseña del club para confirmar la operación.');
   btn(slot,'Restaurar como perfil nuevo',()=>withRecovery(a,async()=>{
    const title=name.value.trim();validName(title);
-   const {sl,k}=await credentials();
+   const {sl,k,dk}=await credentials();
    if(await login()!==id)fail('Usa la misma cuenta.');
    const result=await rpc('recover_213',{p_device:choice.value});
    const s=await unseal(result.payload,await secretKey(result.secret));
    if(s.id!==choice.value||s.owner!==id||s.v!==1)fail('La copia no corresponde a esta cuenta.');
    const next={owner:id,teams:s.teams,games:s.games.map(g=>({...g,queued:false})),recovery:{...newSecret(),cloud:true}};
    const local=crypto.randomUUID();
-   await tx(await record(next,k,sl,title),local);
-   profiles.push({id:local,name:title});picker(false);view.querySelector('select').selectedIndex=profiles.length-1;
+   await tx(await record(next,k,sl,title,dk),local);
+   profiles=await listProfiles();picker(false,local);
    say('Perfil restaurado. Entra en el club para reanudar las copias y genera un nuevo código sin conexión.')
   }),true);
   btn(slot,'Eliminar copia de la nube',()=>withRecovery(a,async()=>{
@@ -274,7 +286,7 @@ function restoreScreen(){
    restoreScreen();say('Copia eliminada.')
   }))
  }),true);
- btn(a,'Volver',()=>picker(!profiles.length))
+ btn(a,'Volver',()=>profiles.length?picker(false):clubLogin())
 }
 
 let db,key,salt,store,chain=Promise.resolve(),pending=0,error=false,editing=false,busy=false;
@@ -289,13 +301,13 @@ const status=()=>error?'ERROR al guardar. Exporta una copia antes de salir.':pen
 function persist(){
  const snapshot=structuredClone(store);pending++;
  chain=chain.then(async()=>{
-  try{await tx(await record(snapshot,key,salt,profileName));error=false;scheduleBackup()}
+  try{await tx(await record(snapshot,key,salt,profileName,profileDeviceKey));error=false;scheduleBackup()}
   catch{error=true;say('No hay espacio o permiso para guardar. Exporta una copia.')}
   finally{pending--;if($('localStatus'))$('localStatus').textContent=status()}
  });return chain
 }
 addEventListener('beforeunload',e=>{if(pending||error){e.preventDefault();e.returnValue=''}});
-let profileId,profileName,changing=false,profiles=[];
+let profileDeviceKey=null,profileId,profileName,changing=false,profiles=[];
 const normal=n=>n.trim().normalize('NFC').toLocaleLowerCase('es');
 function validName(name,id){
  if(!name||name.length>40)fail('Escribe un nombre de hasta 40 caracteres.');
@@ -304,7 +316,7 @@ function validName(name,id){
 function listProfiles(){
  return new Promise((ok,no)=>{
   const t=db.transaction('vault'),r=t.objectStore('vault').openCursor(),rows=[];
-  r.onsuccess=()=>{const c=r.result;if(c){rows.push({id:c.key,name:c.value.name||'Mi perfil anterior'});c.continue()}};
+  r.onsuccess=()=>{const c=r.result;if(c){rows.push({id:c.key,name:c.value.name||'Mi perfil anterior',pin:!!c.value.deviceKey,tag:c.value.ownerTag});c.continue()}};
   t.oncomplete=()=>ok(rows);t.onabort=no
  })
 }
@@ -313,9 +325,69 @@ async function boot(){
  r.onupgradeneeded=()=>r.result.createObjectStore('vault');
  db=await new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=no});
  profiles=await listProfiles();
- picker(!profiles.length)
+ if(profiles.length)picker(false);else clubLogin()
 }
-function picker(create){
+function clubLogin(){
+ view.replaceChildren();say('');
+ const a=el(view,'article');el(a,'h2',profiles.length?'Añadir entrenador':'Entra con tu cuenta del club');
+ el(a,'p','La primera vez necesitas internet. Después podrás entrar con tu PIN, incluso sin conexión.');
+ const email=field(a,'Correo del club','email'),password=field(a,'Contraseña del club','password');
+ email.autocomplete='username';password.autocomplete='current-password';
+ const go=btn(a,'Iniciar sesión',async()=>{
+  if(changing)return;
+  if(!navigator.onLine)fail('Conecta el dispositivo para iniciar sesión por primera vez.');
+  if(!email.value.trim()||!password.value)fail('Escribe tu correo y contraseña del club.');
+  changing=true;a.inert=true;
+  try{
+   const pass=password.value;password.value='';
+   await auth.signIn(email.value,pass);
+   await rpc('coach_teams_182');
+   const session=auth.current(),u=session.user,tag=await ownerTag(u.id);
+   profiles=await listProfiles();
+   const existing=profiles.find(p=>p.tag===tag);
+   if(existing){
+    picker(false,existing.id,session);
+    say('Ya tienes un perfil en este dispositivo. Desbloquéalo para conservar tus partidos.');return
+   }
+   const meta=u.user_metadata||{};
+   const base=String(meta.full_name||meta.name||u.email.split('@')[0]).trim().slice(0,34)||'Entrenador';
+   let name=base;
+   for(let i=2;profiles.some(p=>normal(p.name)===normal(name));i++)name=base+' '+i;
+   setupPin(session,name)
+  }finally{auth.restoreProfile(null);changing=false;a.inert=false}
+ },true);
+ password.onkeydown=e=>{if(e.key==='Enter')go.click()};
+ if(profiles.length)btn(a,'Volver',()=>picker(false));
+ else{
+  btn(a,'Restaurar o gestionar copias del club',restoreScreen);
+  btn(a,'Crear perfil solo local',()=>picker(true))
+ }
+}
+function setupPin(session,name){
+ view.replaceChildren();say('');
+ const a=el(view,'article');el(a,'h2','Configura tu PIN');
+ el(a,'p',name+' · '+session.user.email);
+ el(a,'p','Elige entre 6 y 10 cifras. Este PIN solo sirve en este dispositivo. Evita fechas y números fáciles de adivinar.');
+ const pin=pinInput(a,'PIN del dispositivo'),again=pinInput(a,'Repite el PIN');
+ const go=btn(a,'Guardar PIN y entrar',async()=>{
+  if(changing)return;
+  if(!validPin(pin.value)||pin.value!==again.value)fail('Introduce dos PIN iguales de 6 a 10 cifras.');
+  changing=true;a.inert=true;
+  try{
+   const id=crypto.randomUUID(),sl=encode(bytes(16)),dk=await makeDeviceKey(),k=await localKey(pin.value,sl,dk);
+   const next={owner:session.user.id,session,teams:[],games:[]};
+   const data=await record(next,k,sl,name,dk);
+   await tx(data,id);
+   profiles.push({id,name,pin:true,tag:data.ownerTag});
+   profileId=id;profileName=name;salt=sl;key=k;profileDeviceKey=dk;
+   store=next;auth.restoreProfile(session);navigator.storage?.persist?.().catch(()=>{});
+   home();say('Perfil creado. Descarga tu equipo y activa Recuperación y copias para proteger tus partidos.')
+  }finally{changing=false;a.inert=false}
+ },true);
+ again.onkeydown=e=>{if(e.key==='Enter')go.click()};
+ btn(a,'Cancelar',()=>profiles.length?picker(false):clubLogin())
+}
+function picker(create,selectedId,session){
  view.replaceChildren();say('');
  const card=el(view,'article');el(card,'h2',create?'Crear perfil':'¿Quién va a entrenar?');
  let name,select;
@@ -325,9 +397,19 @@ function picker(create){
  }else{
   select=field(card,'Perfil de entrenador','select');
   for(const [i,p] of profiles.entries())el(select,'option',p.name).value=i;
+  if(profiles.some(p=>!p.pin))el(card,'p','¿Ya tenías perfil? Entra con tu clave habitual y cambia a PIN desde Mi perfil para conservar tus partidos.');
   if(profiles.some(p=>p.id===1&&p.name==='Mi perfil anterior'))el(card,'p','Tu espacio anterior conserva la misma clave local. Puedes cambiar su nombre en Mi perfil.')
  }
+ if(select&&selectedId)select.selectedIndex=profiles.findIndex(p=>p.id===selectedId);
  const pass=field(card,'Clave local','password');pass.autocomplete='off';
+ function update(){
+  const p=profiles[select.selectedIndex];pass.value='';
+  pass.parentNode.firstChild.nodeValue=p.pin?'PIN del dispositivo':'Clave local';
+  pass.inputMode=p.pin?'numeric':'text';pass.classList.toggle('pinInput',!!p.pin);
+  if(p.pin)pass.maxLength=10;else pass.removeAttribute('maxlength');
+  say('')
+ }
+ if(select){select.onchange=update;update();if(profiles.length===1){select.parentNode.hidden=true;card.querySelector('h2').textContent=profiles[0].name}}
  const repeat=create?field(card,'Repite la clave','password'):null;
  if(repeat)repeat.autocomplete='off';
  const enter=btn(card,create?'Crear perfil':'Desbloquear',async()=>{
@@ -336,11 +418,23 @@ function picker(create){
   try{
    const chosen=create?{name:name.value.trim(),id:crypto.randomUUID()}:profiles[select.selectedIndex];
    if(create)validName(chosen.name);
-   if(pass.value.length<8||repeat&&repeat.value!==pass.value)fail('Comprueba la longitud y que las claves coincidan.');
+   if(chosen.pin&&!validPin(pass.value))fail('Introduce un PIN de 6 a 10 cifras.');
+   if(!chosen.pin&&(pass.value.length<8||repeat&&repeat.value!==pass.value))fail('Comprueba la longitud y que las claves coincidan.');
    const data=create?null:await tx(null,chosen.id);
    if(!create&&!data)fail('Vuelve a abrir la aplicación para actualizar la lista de perfiles.');
-   const nextSalt=data?.salt||encode(bytes(16)),nextKey=await derive(pass.value,nextSalt);
-   const next=data?await unseal(data,nextKey):{owner:null,teams:[],games:[]};
+   if(data?.until>Date.now())fail('Demasiados intentos. Espera '+Math.ceil((data.until-Date.now())/1000)+' segundos.');
+   const nextSalt=data?.salt||encode(bytes(16)),nextKey=await localKey(pass.value,nextSalt,data?.deviceKey);
+   let next;
+   try{next=data?await unseal(data,nextKey):{owner:null,teams:[],games:[]}}
+   catch(e){
+    if(!data?.deviceKey)throw e;
+    pass.value='';data.misses=(data.misses||0)+1;
+    if(data.misses>=5)data.until=Date.now()+Math.min(900000,30000*2**(data.misses-5));
+    await tx(data,chosen.id);fail(data.until>Date.now()?'PIN incorrecto. Espera '+Math.ceil((data.until-Date.now())/1000)+' segundos.':'PIN incorrecto.')
+   }
+   profileDeviceKey=data?.deviceKey||null;
+   if(session&&session.user.id===next.owner)next.session=session;
+   if(data&&(data.misses||session||next.owner&&!data.ownerTag))await tx(await record(next,nextKey,nextSalt,chosen.name,profileDeviceKey),chosen.id);
    if(create){
     await tx({...await seal(next,nextKey,nextSalt),name:chosen.name},chosen.id);
     profiles.push(chosen)
@@ -354,9 +448,12 @@ function picker(create){
   }finally{changing=false;card.inert=false}
   retry();scheduleBackup()
  },true);
- if(!create)btn(card,'Nuevo perfil',()=>picker(true));
- else if(profiles.length)btn(card,'Volver',()=>picker(false));
- if(!create)btn(card,'He olvidado mi clave',()=>recoverLocal(profiles[select.selectedIndex]));
+ if(!create){
+  btn(card,'Añadir entrenador',clubLogin);
+  btn(card,'Crear perfil solo local',()=>picker(true))
+ }
+ else btn(card,'Volver',()=>profiles.length?picker(false):clubLogin());
+ if(!create)btn(card,profiles.some(p=>p.pin)?'He olvidado el PIN o la clave':'He olvidado mi clave',()=>recoverLocal(profiles[select.selectedIndex]));
  btn(card,'Restaurar o gestionar copias del club',restoreScreen);
  if(location.hostname==='tienda-bm-pinto.pages.dev'){
   const help=el(card,'details');help.open=true;el(help,'summary','Stats tiene una nueva dirección');
@@ -370,24 +467,26 @@ function settings(){
  el(a,'h2','Mi perfil · '+profileName);
  el(a,'p','Solo se modifica esta tablet. La contraseña del club es independiente.');
  const name=field(a,'Nombre del perfil');name.value=profileName;name.maxLength=40;
- const current=field(a,'Clave local actual','password'),next=field(a,'Nueva clave · opcional','password'),repeat=field(a,'Repite la nueva clave','password');
+ el(a,'p','Para activar o cambiar el PIN, escribe de 6 a 10 cifras y repítelas. Deja ambos campos vacíos para mantener el acceso actual.');
+ const current=profileDeviceKey?pinInput(a,'PIN actual'):field(a,'Clave local actual','password'),next=profileDeviceKey?pinInput(a,'Nuevo PIN'):field(a,'Nueva clave · opcional','password'),repeat=profileDeviceKey?pinInput(a,'Repite el nuevo PIN'):field(a,'Repite la nueva clave','password');
  for(const i of [current,next,repeat])i.autocomplete='off';
  async function apply(remove){
   if(operations>1||changing||busy||pending||error||backing)fail('Espera a que termine el guardado o la sincronización.');
   if(!remove){
    validName(name.value.trim(),profileId);
-   if(next.value!==repeat.value||next.value&&next.value.length<8)fail('Las nuevas claves deben coincidir y tener al menos 8 caracteres.')
+   if(next.value!==repeat.value||next.value&&!validPin(next.value)&&(profileDeviceKey||next.value.length<8))fail('Repite el mismo PIN de 6 a 10 cifras o conserva tu clave actual.')
   }
   changing=true;a.inert=true;
   try{
-   const data=await tx();await unseal(data,await derive(current.value,data.salt));
+   const data=await tx();await unseal(data,await localKey(current.value,data.salt,data.deviceKey));
    if(remove){
     if(!confirm('¿Eliminar el perfil «'+profileName+'» de esta tablet? Se perderán sus '+store.teams.length+' plantillas y '+store.games.length+' partidos locales, incluidos los cambios sin enviar. No se puede deshacer. Los otros perfiles, las copias en la nube y el histórico del club se conservan.'))return;
     await tx(null,profileId,true);store=null;key=null;auth.restoreProfile?.(null);view.replaceChildren();location.reload();return
    }
-   const newSalt=next.value?encode(bytes(16)):salt,newKey=next.value?await derive(next.value,newSalt):key;
+   const dk=next.value?(validPin(next.value)?await makeDeviceKey():null):profileDeviceKey;
+   const newSalt=next.value?encode(bytes(16)):salt,newKey=next.value?await localKey(next.value,newSalt,dk):key;
    const newName=name.value.trim();
-   await tx(await record(store,newKey,newSalt,newName));scheduleBackup();
+   await tx(await record(store,newKey,newSalt,newName,dk));profileDeviceKey=dk;scheduleBackup();
    key=newKey;salt=newSalt;profileName=newName;
    profiles.find(p=>p.id===profileId).name=newName;
    home();say('Perfil actualizado.')
@@ -607,7 +706,7 @@ function home(){
  clocks.clear();
  view.replaceChildren();
  const profile=el(view,'div');profile.className='profile';
- el(profile,'strong',profileName);btn(profile,'Mi perfil',settings);
+ el(profile,'strong',profileName);btn(profile,'Mi perfil',settings);if(!profileDeviceKey)btn(profile,'Configurar PIN',settings);
  const safety=el(view,'div');safety.className='safety';
  btn(safety,'Recuperación y copias',showProtection);
  el(safety,'span',store.recovery?.wrap?'Código activo':'Sin código de recuperación');
