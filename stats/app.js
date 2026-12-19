@@ -438,7 +438,7 @@ function normalized(t,game){
  const basic={key,name,season,fid,players},fixture=({id,date,home,away})=>({id,date,home,away});
  if(!game)return {...basic,fixtures:t.fixtures.map(fixture)};
  const {roles,events,period,minutes}=t.state;
- return {...basic,...fixture(t),state:{roles,events,period,minutes,rivals:t.state.rivals,enabled:t.state.enabled,mode:t.state.mode,log:t.state.log,live:t.state.live}}
+ return {...basic,...fixture(t),state:{roles,events,period,minutes,size:t.state.size,finished:t.state.finished,portero:t.state.portero,rivals:t.state.rivals,enabled:t.state.enabled,mode:t.state.mode,log:t.state.log,live:t.state.live}}
 }
 const same=(a,b)=>a.fid===b.fid&&a.season===b.season&&a.key===b.key;
 const findGame=t=>store.games.find(g=>same(g,t)&&g.id===t.id);
@@ -520,14 +520,14 @@ async function download(){
 async function upload(g){
  const args={p_team:g.key,p_season:g.season,p_federation:g.fid,p_fixture:g.id};
  account();
- const remote=(await rpc('stats_210',args)).matches[0];
+ const result=await rpc('stats_210',args);if(result.blocked)fail('Ya hay otra estadística subida y cerrada. Se conserva tu copia local.');const remote=result.matches[0];
  if(remote&&JSON.stringify(canonical(remote.state))===JSON.stringify(canonical(g.state))){
   g.revision=remote.revision
  }else{
-  if((remote?.revision||0)!==g.revision)fail('Conflicto con el histórico. No se ha sobrescrito ningún dato. Exporta una copia para revisarla.');
+  if((remote?.revision||0)!==g.revision)fail('Ya hay otra estadística subida para este partido. No se ha sobrescrito ningún dato. Exporta una copia para revisarla.');
   account();
   const rev=await rpc('save_stats_210',{...args,p_day:g.date,p_title:g.home+' · '+g.away,p_state:g.state,p_revision:g.revision});
-  if(!Number.isInteger(rev)||rev<1)fail('Otra sesión ha actualizado este partido. Revisa el histórico.');
+  if(!Number.isInteger(rev)||rev<1)fail('Ya hay otra estadística subida para este partido. Revisa el histórico.');
   g.revision=rev
  }
  g.dirty=false;g.queued=false;g.problem=''
@@ -547,9 +547,34 @@ async function retry(){
   }
  }finally{busy=false;if(!editing&&$('games'))home()}
 }
-function openGame(t,f){
+async function openGame(t,f){
  if(busy)return say('Espera a que termine la sincronización.');
  let g=findGame({...t,id:f.id});
+ if(navigator.onLine&&!auth.current()?.user?.id&&!g&&!confirm('Sin sesión del club no se puede comprobar si ya existe el partido. ¿Abrir sin conexión?'))return;
+ if(navigator.onLine&&auth.current()?.user?.id){
+  busy=true;
+  try{
+   const user=account(),session=store;
+   const result=await rpc('stats_210',{p_team:t.key,p_season:t.season,p_federation:t.fid,p_fixture:f.id});if(result.blocked)return say('Este partido ya está registrado y cerrado para tu cuenta.');const remote=result.matches[0];
+   if(session!==store||user!==account())return;
+   if(remote){
+    const done=remote.state.finished||remote.state.live?.finished;
+    if(g?.dirty&&g.revision!==remote.revision){
+     say('Ya hay otra versión en el club. Se conserva tu copia local. Exporta la copia antes de quitarla para recuperar la del club.');
+     return window.BMStats.review(remote,t.season)
+    }
+    if(done)return window.BMStats.review(remote,t.season);
+    if(!g?.dirty){
+     const players=[...t.players,...remote.players.filter(p=>!t.players.some(x=>x.key===p.key))];
+     const loaded=normalized({...t,...f,players,state:remote.state},true);
+     if(!g){g={};store.games.unshift(g)}
+     Object.assign(g,loaded,{revision:remote.revision,dirty:false,queued:false,problem:''});await persist()
+    }
+   }
+  }catch(e){if(!confirm('No se pudo comprobar el partido en el club. ¿Abrir una copia sin conexión?'))return}
+  finally{busy=false}
+ }
+
  if(!g){
   g=normalized({...t,...f,state:{roles:{},events:[],period:1,minutes:{}}},true);
   Object.assign(g,{revision:0,dirty:true});store.games.unshift(g);persist()
