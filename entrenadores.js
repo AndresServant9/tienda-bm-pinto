@@ -28,7 +28,7 @@
    };
    actions.append(open,attendance,favorite);card.append(actions);get('coachTeams').append(card);
   }
-  get('coachTeamStatus').textContent=visible.length?'':teams.length?'No hay equipos que coincidan con la búsqueda.':'Todavía no hay plantillas de esta campaña disponibles.';
+  get('coachTeamStatus').textContent=visible.length?'':teams.length?'No hay equipos que coincidan con la búsqueda.':'No tienes equipos con plantilla asignados esta temporada. Consulta con administración.';
  }
  async function loadTeams(){
   const version=generation;get('coachRefresh').disabled=true;get('coachTeamStatus').textContent='Consultando equipos…';
