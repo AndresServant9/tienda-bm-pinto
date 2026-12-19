@@ -298,9 +298,11 @@
    }
    filter('Temporada',data.seasons.map(y=>[y,y+'/'+(y+1)]),v=>load(+v)).value=year||data.current;
    if(!data.matches.length){el(body,'p','Todavía no hay partidos guardados en esta temporada.');return}
-   const teams=new Map(data.matches.map(m=>[String(m.fid),m.team||String(m.fid)]));
+   const teams=new Map(data.matches.map(m=>[String(m.fid),m.team||(m.fid===0?'Sin federar':String(m.fid))]));
    const squad=filter('Equipo',[['','Todos'],...teams],refresh);
    const person=filter('Jugador',[['','Toda la plantilla']],draw);
+   const kind=filter('Tipo de partido',[['','Todos'],['official','Oficiales'],['friendly','Amistosos']],draw);
+   const friendly=m=>String(m.fixture).startsWith('amistoso:');
    const panel=el(body,'div');
    function visible(){return data.matches.filter(m=>!squad.value||String(m.fid)===squad.value)}
    function refresh(){
@@ -311,8 +313,9 @@
     person.value='';draw()
    }
    function draw(){
-    const k=person.value,rows=visible().filter(m=>!k||m.players.some(p=>p.key===k));
+    const k=person.value,rows=visible().filter(m=>(!kind.value||friendly(m)===(kind.value==='friendly'))&&(!k||m.players.some(p=>p.key===k)));
     panel.replaceChildren();
+    if(!rows.length&&kind.value){el(panel,'p','No hay partidos de este tipo para la selección actual.');return}
     const total=Array(10).fill(0),list=document.createElement('div');
     let minutes=0;const split=[0,0,0],logs=[];
     for(const m of rows){

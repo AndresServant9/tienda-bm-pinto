@@ -381,7 +381,7 @@ function setupPin(session,name){
    profiles.push({id,name,pin:true,tag:data.ownerTag});
    profileId=id;profileName=name;salt=sl;key=k;profileDeviceKey=dk;
    store=next;auth.restoreProfile(session);navigator.storage?.persist?.().catch(()=>{});
-   home();say('Perfil creado. Descarga tu equipo y activa Recuperación y copias para proteger tus partidos.')
+   home();refreshAssigned();say('Perfil creado. Activa Recuperación y copias para proteger tus partidos.')
   }finally{changing=false;a.inert=false}
  },true);
  again.onkeydown=e=>{if(e.key==='Enter')go.click()};
@@ -446,7 +446,7 @@ function picker(create,selectedId,session){
    navigator.storage?.persist?.().catch(()=>{});
    home()
   }finally{changing=false;card.inert=false}
-  retry();scheduleBackup()
+  retry();scheduleBackup();refreshAssigned()
  },true);
  if(!create){
   btn(card,'Añadir entrenador',clubLogin);
@@ -519,7 +519,7 @@ const isText=(v,n=200)=>typeof v==='string'&&v.trim().length>0&&v.length<=n;
 const safe=k=>isText(k)&&!(k in Object.prototype);
 const check=v=>{if(!v)fail('El archivo contiene datos incompatibles con BM Pinto Stats.')};
 function validate(t,game){
- check(t&&safe(t.key)&&isText(t.name)&&Number.isInteger(t.season)&&t.season>=2020&&t.season<2100&&Number.isSafeInteger(t.fid)&&t.fid>0);
+ check(t&&safe(t.key)&&isText(t.name)&&Number.isInteger(t.season)&&t.season>=2020&&t.season<2100&&Number.isSafeInteger(t.fid)&&t.fid>=0);
  check(Array.isArray(t.players)&&t.players.length>0&&t.players.length<=500);
  const ids=new Set();
  for(const p of t.players){check(safe(p.key)&&isText(p.name)&&!ids.has(p.key)&&(p.dorsal==null||/^\d{1,3}$/.test(String(p.dorsal))));ids.add(p.key)}
@@ -584,6 +584,77 @@ async function connect(){
  if(!store.owner){store.owner=id;await persist()}
  return data
 }
+async function assignedVariants(t){
+ const info=await rpc('coach_matches_185',{p_team_key:t.key});
+ const variants=info.groups.find(x=>x.key===t.key)?.teams;
+ if(!Array.isArray(variants))fail('No se pudieron consultar los equipos.');
+ return variants.length?variants:[{id:0,name:t.name}]
+}
+async function rosterFor(t){
+ const players=[];
+ for(;;){
+  const page=await rpc('coach_roster_182',{p_team_key:t.key,p_offset:players.length,p_limit:50});
+  players.push(...page.players.map(p=>({key:p.key,name:p.name,dorsal:p.dorsal_status==='assigned'?p.dorsal:null})));
+  if(players.length>=page.total)break;
+  if(!page.players.length)fail('Plantilla incompleta.')
+ }
+ if(!players.length)fail('La plantilla todavía está vacía.');
+ return players
+}
+async function teamData(t,team,players,year){
+ const season=parseInt(year),fid=Number(team.id);
+ const info={name:t.name+(team.variant?' · '+team.variant:''),key:t.key,players,fixtures:[],fid,season};
+ if(fid){
+  try{
+   const res=await fetch('/api/partidos?equipo='+fid,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error();
+   const feed=await res.json();check(feed.season===year&&Number(feed.team)===fid);
+   info.fixtures=feed.events.filter(f=>f.status!=='cancelled'&&f.date>=season+'-07-01'&&f.date<=(season+1)+'-06-30').map(f=>({id:String(f.id),date:f.date,home:f.home,away:f.away}));
+   return normalized(info,false)
+  }catch{
+   info.fixtures=store?.teams.find(x=>same(x,info))?.fixtures||[];
+   return {...normalized(info,false),stale:true}
+  }
+ }
+ return normalized(info,false)
+}
+let refreshing=false,teamNotice='';
+async function refreshAssigned(){
+ if(refreshing||!store?.owner||!navigator.onLine||auth.current()?.user?.id!==store.owner)return;
+ const owner=store.owner,local=store,active=()=>store===local&&auth.current()?.user?.id===owner;
+ const notice=text=>{teamNotice=text;if($('teamNotice'))$('teamNotice').textContent=text};
+ refreshing=true;notice('Actualizando plantillas y calendarios…');
+ const updates=[],issues=[],original=local.teams.slice();
+ try{
+  const data=await rpc('coach_teams_182');
+  const queue=data.teams.slice();
+  async function worker(){
+   while(queue.length&&active()){
+    const t=queue.shift();
+    try{
+     const variants=await assignedVariants(t),players=await rosterFor(t);
+     for(const team of variants){
+      if(!active())return;
+      const item=await teamData(t,team,players,data.season);
+      updates.push(item);if(item.stale)issues.push(item.name+' (calendario)')
+     }
+    }catch{issues.push(t.name)}
+   }
+  }
+  await Promise.all([worker(),worker(),worker()]);
+  if(!active()||changing)return;
+  for(const item of updates.sort((a,b)=>a.name.localeCompare(b.name,'es'))){
+   const old=original.find(x=>same(x,item)),i=local.teams.findIndex(x=>same(x,item));
+   if(old!==local.teams[i])continue;
+   if(i<0)local.teams.push(item);else local.teams[i]=item
+  }
+  if(updates.length)await persist();
+  if(!active())return;
+  notice(error?'No se ha podido guardar la actualización.':(data.teams.length?'Equipos actualizados: '+updates.length+'.':'No tienes equipos asignados esta temporada.')+(issues.length?' Pendiente de actualizar: '+issues.join(', ')+'.':''));
+  if($('teamPanel')&&!editing&&!changing)renderTeams($('teamPanel'))
+ }catch{if(active())notice('No se pudieron actualizar los equipos. Se conservan las copias locales.')}
+ finally{refreshing=false}
+}
 async function download(){
  const data=await connect();
  view.replaceChildren();const a=el(view,'article');el(a,'h2','Descargar · '+data.season);
@@ -593,28 +664,35 @@ async function download(){
  choice.onchange=()=>results.replaceChildren();
  btn(a,'Consultar equipos',async()=>{
   const t=data.teams.find(x=>x.key===choice.value);if(!t)fail('Selecciona un equipo.');
-  account();const info=await rpc('coach_matches_185',{p_team_key:t.key});
+  account();const teams=await assignedVariants(t);
   if(choice.value!==t.key)return;
   results.replaceChildren();
-  const teams=info.groups.find(x=>x.key===t.key)?.teams||[];
-  if(!teams.length)el(results,'p','Este equipo no tiene calendario federativo vinculado.');
   for(const team of teams)btn(results,'Descargar '+team.name,async()=>{
-   account();const players=[];
-   for(;;){
-    const page=await rpc('coach_roster_182',{p_team_key:t.key,p_offset:players.length,p_limit:50});
-    players.push(...page.players.map(p=>({key:p.key,name:p.name,dorsal:p.dorsal_status==='assigned'?p.dorsal:null})));
-    if(players.length>=page.total)break;
-    if(!page.players.length)fail('Plantilla incompleta.')
-   }
-   if(!players.length)fail('La plantilla todavía está vacía.');
-   const season=parseInt(data.season),fid=Number(team.id);
-   const res=await fetch('/api/partidos?equipo='+fid,{cache:'no-store'});
-   if(!res.ok)fail('No se pudo descargar el calendario. Reintenta con conexión.');
-   const feed=await res.json();check(feed.season===data.season&&Number(feed.team)===fid);
-   const fixtures=feed.events.filter(f=>f.status!=='cancelled'&&f.date>=season+'-07-01'&&f.date<=(season+1)+'-06-30').map(f=>({id:String(f.id),date:f.date,home:f.home,away:f.away}));
-   account();await addTeam({name:t.name+' · '+team.variant,key:t.key,players,fixtures,fid,season})
+   account();const item=await teamData(t,team,await rosterFor(t),data.season);
+   account();await addTeam(item);
+   if(item.stale)say('No se pudo actualizar el calendario. Reintenta con conexión.')
   },true)
  },true);btn(a,'Volver',home)
+}
+function friendly(t){
+ const d=el(view,'dialog');d.className='bmStats';d.onclose=()=>d.remove();
+ el(d,'h2','Nuevo amistoso');el(d,'p',t.name+' · '+t.season+'/'+(t.season+1));
+ const rival=field(d,'Nombre del rival'),day=field(d,'Fecha del partido','date');
+ rival.maxLength=100;day.min=t.season+'-07-01';day.max=(t.season+1)+'-06-30';
+ const today=new Date().toLocaleDateString('sv-SE');if(today>=day.min&&today<=day.max)day.value=today;
+ const note=el(d,'p');note.setAttribute('role','alert');
+ btn(d,'Cancelar',()=>d.close());
+ const start=btn(d,'Crear amistoso',async()=>{
+  const away=rival.value.trim().replace(/\s+/g,' '),date=day.value;
+  if(!away||!date||!day.checkValidity()){note.textContent='Escribe el rival y una fecha de esta temporada.';return}
+  const id='amistoso:'+date+':'+normal(away);
+  const old=findGame({...t,id});
+  if(old&&!confirm('Ya existe este amistoso. ¿Abrir el partido guardado?'))return;
+  d.close();
+  await openGame(t,old||{id,date,home:'Amistoso - BM Pinto '+t.name.replaceAll(' · ',' '),away})
+ },true);
+ rival.onkeydown=e=>{if(e.key==='Enter')start.click()};
+ d.showModal()
 }
 async function upload(g){
  const args={p_team:g.key,p_season:g.season,p_federation:g.fid,p_fixture:g.id};
@@ -722,7 +800,7 @@ function home(){
   btn(login,'Entrar',async()=>{const secret=pass.value;pass.value='';
    try{await auth.signIn(email.value,secret);await connect()}
    catch(e){auth.restoreProfile?.(null);throw e}
-   store.session=auth.current();await persist();home();retry()},true)
+   store.session=auth.current();await persist();home();retry();refreshAssigned()},true)
  }else{
   const p=el(view,'p','Sesión del club · '+(auth.current().user.email||'Conectada'));
   btn(p,'Cerrar sesión del club',async()=>{if(busy)return;await auth.signOut();delete store.session;await persist();home()})
@@ -730,8 +808,13 @@ function home(){
  const grid=el(view,'div');grid.className='split';
  const games=el(grid,'article');games.id='games';el(games,'h2','Mis partidos');
  if(!store.games.length)el(games,'p','Abre un encuentro desde tu plantilla o importa un partido de otra tablet.');
+ const kind=store.games.length?field(games,'Tipo de partido','select'):null;
+ if(kind){
+  for(const [key,label] of [['','Todos'],['official','Oficiales'],['friendly','Amistosos']])el(kind,'option',label).value=key;
+  kind.onchange=()=>{for(const card of games.querySelectorAll('[data-type]'))card.hidden=!!kind.value&&kind.value!==card.dataset.type}
+ }
  for(const g of store.games){
-  const card=el(games,'article');
+  const card=el(games,'article');card.dataset.type=g.id.startsWith('amistoso:')?'friendly':'official';
   el(card,'div',g.date.split('-').reverse().join('/')+' · '+(g.queued?'PENDIENTE DE ENVÍO':g.dirty?'EN TABLET':'SINCRONIZADO')).className='tag';
   el(card,'p',g.name);el(card,'h3',g.home+' · '+g.away);
   const clock=el(card,'div');clock.className='gameClock';clocks.set(g,clock);
@@ -759,18 +842,26 @@ function home(){
   if(g.queued)btn(card,'Cancelar envío',async()=>{if(busy)return;g.queued=false;g.problem='';await persist();home()})
  }
  updateClocks();
- const teams=el(grid,'article');el(teams,'h2','Plantillas y calendario');
+ const teams=el(grid,'article');teams.id='teamPanel';renderTeams(teams)
+}
+function renderTeams(teams){
+ teams.replaceChildren();el(teams,'h2','Plantillas y calendario');
+ if(store.owner&&auth.current()?.user?.id===store.owner){
+  el(teams,'p',teamNotice).id='teamNotice';
+  btn(teams,'Actualizar mis equipos',async()=>{if(!navigator.onLine)fail('Conecta el dispositivo para actualizar.');await refreshAssigned()})
+ }
  if(!store.teams.length)el(teams,'p','Descarga una plantilla con internet o usa un archivo .bmpinto. Los partidos del calendario estarán disponibles aquí.');
  for(const t of store.teams){
   const card=el(teams,'article');el(card,'div',t.season+'/'+(t.season+1)+' · '+t.players.length+' JUGADORES').className='tag';
   el(card,'h3',t.name);
+  btn(card,'Nuevo amistoso',()=>friendly(t));
   if(t.fixtures.length){
    const f=field(card,'Partido del calendario','select');
    const today=new Date().toLocaleDateString('sv-SE');
    for(const e of [...t.fixtures].sort((a,b)=>a.date.localeCompare(b.date)))el(f,'option',e.date.split('-').reverse().join('/')+' · '+e.home+' / '+e.away).value=e.id;
    const next=[...f.options].find(o=>t.fixtures.find(e=>e.id===o.value).date>=today);if(next)f.value=next.value;
    btn(card,'Abrir partido',()=>openGame(t,t.fixtures.find(e=>e.id===f.value)),true)
-  }else el(card,'p','Sin encuentros disponibles. Actualiza el calendario con conexión.');
+  }else el(card,'p',t.fid?'Sin encuentros disponibles. Actualiza el calendario con conexión.':'Sin calendario federativo. Puedes registrar amistosos.');
   if(auth.current()?.user?.id===store.owner&&store.owner)btn(card,'Histórico del club',()=>window.BMStats.teamHistory(t.key));
   btn(card,'Exportar plantilla',()=>transfer(t,false));
   btn(card,'Quitar equipo',async()=>{
