@@ -79,12 +79,17 @@ server.listen(0,'127.0.0.1',async()=>{
  rosterSize=18;
  const t=await device();await t.page.setViewportSize({width:360,height:740});
  await t.click('Descargar equipo');await t.click('Consultar equipos');await t.click('Descargar Test A');await t.click('Abrir partido');
- assert(await t.button('Convocar a todos').isDisabled());
- const names=t.page.locator('.callRow .playerPick');
+ await t.button('Reanudar').waitFor();
+ await t.click('Cambiar portero');await t.page.locator('.subs .playerPick').last().click();
+ await t.page.getByRole('button',{name:'POR · Test 6'}).waitFor();
+ await t.click('Cerrar');saved=null;await t.c.setOffline(true);
+ const fresh=await device();await fresh.click('Descargar equipo');await fresh.click('Consultar equipos');await fresh.click('Descargar Test A');await fresh.click('Abrir partido');
+ assert(await fresh.button('Convocar a todos').isDisabled());
+ const names=fresh.page.locator('.callRow .playerPick');
  for(let i=0;i<16;i++)await names.nth(i).click();
  assert(await names.nth(16).isDisabled());await names.first().click();await names.nth(17).click();
- assert.equal(await t.page.locator('.roleToggle').count(),16);
- await t.click('Desconvocar a todos');assert.equal(await t.page.locator('.roleToggle').count(),0);
+ assert.equal(await fresh.page.locator('.roleToggle').count(),16);
+ await fresh.click('Desconvocar a todos');assert.equal(await t.page.locator('.roleToggle').count(),0);
  console.log('PASS 10+5+7, pair, timeout, mobile, undo exclusion, second half, offline persistence and sync');
  }catch(e){console.error(e.message);for(const c of browser?.contexts()||[])for(const p of c.pages())console.error((await p.locator('body').innerText()).slice(-540));process.exitCode=1}
  finally{await browser?.close();server.close()}
