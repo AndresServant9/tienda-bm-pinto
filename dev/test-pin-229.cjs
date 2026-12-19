@@ -19,6 +19,8 @@ server.listen(0,'127.0.0.1',async()=>{
   let json={};if(url.includes('grant_type=password'))json={access_token:req.postDataJSON().email[0],refresh_token:'refresh',expires_in:3600};
   if(url.endsWith('/user'))json={id,email:id+'@example.test',email_confirmed_at:'ok'};
   if(url.endsWith('coach_teams_182'))json={season:'2026/2027',teams:[{key:'test',name:'Test'}]};
+  if(url.endsWith('coach_matches_185'))json={groups:[{key:'test',teams:[{id:123,variant:'A',name:'Test A'}]}]};
+  if(url.endsWith('coach_roster_182'))json={total:1,players:[{key:'p1',name:'Jugador'}]};
   await route.fulfill({json,headers:{'access-control-allow-origin':'*'}})
  });
  const button=name=>p.getByRole('button',{name,exact:true}),click=n=>button(n).click(),fill=(n,v)=>p.getByLabel(n,{exact:true}).fill(v),see=t=>p.getByText(t,{exact:!t.startsWith('Sesión del club')}).first().waitFor();
@@ -31,7 +33,8 @@ server.listen(0,'127.0.0.1',async()=>{
   await fill('PIN del dispositivo',pin);await fill('Repite el PIN',pin);await click('Guardar PIN y entrar');
   await see('Sesión del club · '+id+'@example.test')
  }
- await p.goto(host+'/stats/');await see('✓ Aplicación disponible sin conexión');await add('a','165428');await lock();
+ await p.goto(host+'/stats/');await see('✓ Aplicación disponible sin conexión');await add('a','165428');await button('Abrir partido').waitFor();
+ await c.setOffline(true);await click('Nuevo amistoso');await fill('Nombre del rival','Rival local');await fill('Fecha del partido','2027-01-03');await click('Crear amistoso');await click('Convocar a todos');await click('Ir al partido');await click('Gol · 0');await click('Cerrar');await button('Abrir').waitFor();await c.setOffline(false);await lock();
  await click('Añadir entrenador');await add('b','729481');await lock();await c.setOffline(true);
  await p.getByLabel('Perfil de entrenador').selectOption({label:'a'});await fill('PIN del dispositivo','729481');await click('Desbloquear');await see('PIN incorrecto.');
  await fill('PIN del dispositivo','165428');await click('Desbloquear');await see('Sesión del club · a@example.test');
