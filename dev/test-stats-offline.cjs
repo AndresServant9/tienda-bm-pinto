@@ -26,7 +26,7 @@ server.listen(0,'127.0.0.1',async()=>{
  const c=await browser.newContext({viewport:{width:1024,height:768}}),page=await c.newPage();
  page.setDefaultTimeout(4500);page.on('pageerror',e=>console.error(e.message));
  const button=name=>page.getByRole('button',{name,exact:true}),click=name=>button(name).click(),password=async()=>{for(const n of await page.locator('input[type=password]').all())await n.fill('testing123')};
- await page.goto(url);await button('Crear perfil').waitFor();await page.getByLabel('Nombre del perfil').fill('Entrenador A');await password();await click('Crear perfil');
+ await page.goto(url);await click('Crear perfil solo local');await page.getByLabel('Nombre del perfil').fill('Entrenador A');await password();await click('Crear perfil');
  await page.getByText('✓ Aplicación disponible sin conexión').waitFor();await button('Importar archivo').waitFor();
  return {page,c,button,click,password}
  }

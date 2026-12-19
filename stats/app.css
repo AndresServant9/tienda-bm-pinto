@@ -10,3 +10,4 @@
 .gameClock[data-kind=pause]{background:#ffefd4;color:#904509}
 .gameClock[data-kind=break]{background:#e2edff;color:#154fa0}
 .gameClock[data-kind=done]{background:#182941;color:white}
+#view input.pinInput{font-size:21px;letter-spacing:.3em;font-variant-numeric:tabular-nums}#view label[hidden]{display:none}

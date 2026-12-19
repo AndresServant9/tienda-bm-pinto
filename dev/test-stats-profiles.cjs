@@ -28,6 +28,7 @@ server.listen(0,'127.0.0.1',async()=>{
   const req=route.request(),url=req.url(),id=req.headers().authorization?.split(' ')[1];
   let json={};if(url.includes('grant_type=password'))json={access_token:req.postDataJSON().email[0],refresh_token:'refresh',expires_in:3600};
   if(url.endsWith('/user'))json={id,email:id+'@example.test',email_confirmed_at:'ok'};
+  if(url.endsWith('bm_pinto_stats_210'))json={matches:[]};
   if(url.endsWith('coach_teams_182'))json={season:'2026/2027',teams:[{key:'test',name:'Test'}]};
   await route.fulfill({json,headers:{'access-control-allow-origin':'*'}})
  });
@@ -37,15 +38,15 @@ server.listen(0,'127.0.0.1',async()=>{
  const lock=async()=>{await click('Bloquear y cambiar perfil');await button('Desbloquear').waitFor()};
  await p.goto(host+'/stats/');await unlock('previous-key');await see('Original A');await login('a');
  await click('Abrir partido');await click('Convocar a todos');await click('En juego');await click('Gol · 0');await see('✓ Guardado en esta tablet');await click('Cerrar');
- await click('Mi perfil');await fill('Nombre del perfil','Primero');await fill('Clave local actual','previous-key');await fill('Nueva clave · opcional','replacement');await fill('Repite la nueva clave','replacement');await click('Guardar cambios');await see('Perfil actualizado.');await lock();
- await unlock('previous-key');await see('Clave incorrecta o datos dañados.');await click('Nuevo perfil');
+ await click('Mi perfil');await fill('Nombre del perfil','Primero');await fill('Clave local actual','previous-key');await fill('Nueva clave · opcional','741852');await fill('Repite la nueva clave','741852');await click('Guardar cambios');await see('Perfil actualizado.');await lock();
+ await fill('PIN del dispositivo','123456');await click('Desbloquear');await see('PIN incorrecto.');await click('Crear perfil solo local');
  await fill('Nombre del perfil','Segundo');await fill('Clave local','second-key');await fill('Repite la clave','second-key');await click('Crear perfil');await see('Segundo');
  assert.equal(await button('Abrir partido').count(),0);assert.equal(await button('Abrir').count(),0);await login('b');await lock();
  await c.setOffline(true);
  await p.getByLabel('Perfil de entrenador').selectOption({label:'Segundo'});await unlock('second-key');await see('Sesión del club · b@example.test');
  await click('Mi perfil');await p.getByText('Eliminar mi perfil',{exact:true}).click();await fill('Clave local actual','wrong-key');await click('Eliminar perfil de esta tablet');await see('Clave incorrecta o datos dañados.');
  await fill('Clave local actual','second-key');p.once('dialog',d=>d.accept());await click('Eliminar perfil de esta tablet');await button('Desbloquear').waitFor();assert.equal(await p.locator('option').count(),1);
- await unlock('replacement');await see('Sesión del club · a@example.test');await see('Original A');await click('Abrir');await see('Gol · 1');
+ await fill('PIN del dispositivo','741852');await click('Desbloquear');await see('Sesión del club · a@example.test');await see('Original A');await click('Abrir');await see('Gol · 1');
  assert.equal(await p.evaluate(()=>localStorage.getItem('bm-pinto-club-session-v1')),'store-only');
  console.log('PASS legacy, isolated sessions, offline key rotation, deletion and retained match');
  }catch(e){console.error(e.message);for(const c of browser?.contexts()||[])for(const p of c.pages())console.error((await p.locator('body').innerText()).slice(0,480));process.exitCode=1}
