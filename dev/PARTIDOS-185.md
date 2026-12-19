@@ -21,7 +21,7 @@ Se leen exclusivamente esos calendarios públicos de 16 equipos conocidos del cl
 Limitaciones observadas:
 
 1. LOCATION está vacío: se muestra «Sede: consultar en Federación». No se deduce el pabellón del equipo ni se inventa una ubicación.
-2. El proveedor marca DTSTART con Z pero el valor corresponde a la hora local mostrada en la web. Territorial: 13/12/2026 11:30 en pantalla y 113000Z en feed; Nacional: 05/12/2026 17:00 y 170000Z. El adaptador conserva la hora de pantalla. Nuestra exportación convierte correctamente a UTC según Europe/Madrid, con pruebas para invierno y verano. Revisar esta adaptación si el proveedor corrige su exportación.
+2. Actualización 220 del 19/12/2026. iSquad ha corregido su exportación y ya usa UTC en DTSTART con Z. El partido de Territorial del 13/12 llega como 103000Z y se muestra a las 11:30 de Madrid. La agenda descargada conserva 103000Z. Los horarios locales sin Z y las fechas sin hora se mantienen.
 3. 000000Z significa hora desconocida en los ejemplos oficiales. La pantalla indica hora por confirmar y se exporta como día completo identificado como provisional.
 4. Los UID del proveedor cambian en cada petición; nuestra exportación genera UID estables a partir de equipo y título de partido (grupo, jornada, rivales). Un cambio de nombre del partido podría originar un evento nuevo.
 5. La entrada federativa 226580 no tiene competición. Prebenjamines queda pendiente de vincular; no se ha supuesto su correspondencia.
@@ -70,5 +70,7 @@ Pruebas: `dev/test-match-plans-186.cjs` y `dev/test-match-plans-ui-186.cjs`; com
 
 
 ### Ajuste final de convocatoria y búsqueda
+
+Desde la versión 220, «Gestionar y confirmar partido» permite guardar el margen en minutos por entrenador, equipo federativo y temporada. Sin preferencia se proponen 60 minutos. El margen solo afecta a la sugerencia. Se conservan las horas manuales y confirmadas, salvo que se elija «Usar mi antelación» y se confirme el partido. Si la hora publicada coincide con la que corrigió el entrenador para ese día, la confirmación sigue vigente.
 
 La convocatoria se introduce solo como hora y siempre se guarda el mismo día del partido. Al abrir el editor sin una convocatoria guardada se propone una hora antes si el horario lo permite; permanece por confirmar para las familias hasta la confirmación del entrenador. La sugerencia sigue el horario si este cambia, salvo que el entrenador ya la haya ajustado manualmente. El buscador filtra por nombre/municipio el catálogo guardado, ignora tildes y avisa cuando no hay coincidencias. No busca automáticamente en internet. Inicialmente contiene los tres recintos mencionados arriba; Leganés requiere añadir su pabellón al catálogo.

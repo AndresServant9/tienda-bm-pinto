@@ -11,7 +11,7 @@ export async function onRequest({request,waitUntil}){
  const format=url.searchParams.get('formato')||'json';if(!['json','ics'].includes(format))return calendarResponse({error:'Formato no disponible'},400);
  const output=async response=>format==='ics'&&response.ok?calendarICSResponse(await response.json()):response;
  // Claves canónicas: JSON e ICS comparten la última copia pública correcta.
- const key=new Request(url.origin+'/api/partidos?equipo='+team+'&version=2'),snapshotKey=new Request(url.origin+'/api/partidos?equipo='+team+'&snapshot=199'),cache=globalThis.caches?.default;
+ const key=new Request(url.origin+'/api/partidos?equipo='+team+'&version=220'),snapshotKey=new Request(url.origin+'/api/partidos?equipo='+team+'&snapshot=220'),cache=globalThis.caches?.default;
  async function read(cacheKey){try{const response=await cache?.match(cacheKey);if(!response?.ok)return null;const data=await response.clone().json();return usable(data,team)?{response,data}:null;}catch{return null;}}
  function remember(data,fresh){
   if(!cache)return;

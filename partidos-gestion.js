@@ -2,7 +2,54 @@
  'use strict';
  const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;},rpc=(name,args={})=>window.ClubAuth.authorized('/rest/v1/rpc/'+name,args),dirty=new Set();let saving=0;
  const cut=t=>t?String(t).slice(0,5):null;
- async function prepare(feed,team){return {...feed,events:await Promise.all(feed.events.map(async source=>{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(team.id+'|'+source.id)),key=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join(''),plan=team.plans?.find(p=>p.event_key===key),stale=Boolean(plan&&(plan.match_date!==source.date||cut(plan.match_time)!==cut(source.time)||plan.source_status!==source.status)),valid=Boolean(plan?.confirmed&&!stale),e={...source,_source:source,_key:key,_plan:plan,_stale:stale,_confirmed:valid};
+ const preferences=new WeakMap();
+ function leadFor(team){
+  if(!preferences.has(team)){
+   const state={minutes:60,editors:new Set()};
+   state.ready=rpc('bm_pinto_coach_meeting_lead_220',{p_team:Number(team.id)})
+    .then(minutes=>{if(!Number.isInteger(minutes))throw Error();state.minutes=minutes;})
+    .catch(()=>{state.unavailable=true;});
+   preferences.set(team,state);
+  }
+  return preferences.get(team);
+ }
+ function suggestedMeeting(value,minutes){
+  if(!value)return '';
+  const [h,m]=value.split(':').map(Number),total=h*60+m-minutes;
+  return total<0?'':String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');
+ }
+ function preferencePanel(team,pref,update){
+  const panel=node('div',null,'match-preference'),label=node('label','Mi antelación para este equipo (minutos)'),
+   input=node('input'),button=node('button','Guardar preferencia','match-secondary'),notice=node('p',null,'match-help');
+  input.type='number';input.min='0';input.max='1439';input.required=true;input.value=String(pref.minutes);
+  button.type='button';notice.setAttribute('role','status');
+  label.append(input);panel.append(label,button,notice);
+  if(pref.unavailable)notice.textContent='No se pudo leer tu preferencia. Se sugieren 60 minutos hasta que vuelvas a abrir el equipo.';
+  const binding={panel,refresh(){input.value=String(pref.minutes);update();notice.textContent='Preferencia guardada. Las convocatorias ya fijadas se mantienen.';}};
+  pref.editors.add(binding);
+  button.onclick=async()=>{
+   if(saving||!input.reportValidity())return;
+   saving++;button.disabled=input.disabled=true;
+   try{
+    const minutes=await rpc('bm_pinto_coach_meeting_lead_220',{p_team:Number(team.id),p_minutes:input.valueAsNumber});
+    if(!Number.isInteger(minutes))throw Error();
+    pref.minutes=minutes;pref.unavailable=false;
+    for(const editor of pref.editors){
+     if(editor.panel.isConnected)editor.refresh();else pref.editors.delete(editor);
+    }
+   }catch{notice.textContent='No se pudo guardar la preferencia. Vuelve a intentarlo.';}
+   finally{saving--;button.disabled=input.disabled=false;}
+  };
+  return panel;
+ }
+ function sourceChanged(plan,source){
+  if(!plan)return false;
+  if(plan.match_date!==source.date||plan.source_status!==source.status)return true;
+  if(cut(plan.match_time)===cut(source.time))return false;
+  // La hora oficial ya coincide con la corrección que confirmó el entrenador.
+  return !(source.time&&plan.override_date===source.date&&cut(plan.override_time)===source.time);
+ }
+ async function prepare(feed,team){return {...feed,events:await Promise.all(feed.events.map(async source=>{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(team.id+'|'+source.id)),key=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join(''),plan=team.plans?.find(p=>p.event_key===key),stale=sourceChanged(plan,source),valid=Boolean(plan?.confirmed&&!stale),e={...source,_source:source,_key:key,_plan:plan,_stale:stale,_confirmed:valid};
   if(valid){if(plan.override_date){e.date=plan.override_date;e.time=cut(plan.override_time);}e.status=plan.plan_status==='scheduled'?'pending':plan.plan_status;}
   return e;
  }))};}
@@ -20,11 +67,11 @@
    if(meeting&&plan.meeting_place)meetingBox.append(node('p','Punto de encuentro: '+plan.meeting_place,'match-help'));
    grid.append(venueBox,meetingBox);info.append(grid);
    const complete=e.status!=='pending'||Boolean(venue&&meeting&&e.time);info.append(node('p',valid?(complete?'✓ Información confirmada por el entrenador':'✓ Revisado por el entrenador · Hay datos por confirmar'):'Pendiente de confirmar por el entrenador',valid?'match-confirmation-status match-confirmed':'match-confirmation-status match-unconfirmed'));
-   if(valid&&plan.override_date)info.append(node('p','Fecha y horario ajustados por el entrenador.','match-help'));
+   if(valid&&plan.override_date&&(e.date!==e._source.date||e.time!==e._source.time))info.append(node('p','Fecha y horario ajustados por el entrenador.','match-help'));
   }display();if(!canEdit)return;
   const details=node('details',null,'match-editor'),summary=node('summary','Gestionar y confirmar partido');details.append(summary);card.append(details);let loaded=false;
-  details.addEventListener('toggle',async()=>{if(!details.open||loaded)return;loaded=true;details.append(node('p','Consultando pabellones…'));try{const venues=await rpc('bm_pinto_coach_venues_186');if(!details.isConnected)return;details.replaceChildren(summary);editor(venues);}catch{loaded=false;details.replaceChildren(summary,node('p','No se pudieron consultar los pabellones. Cierra y vuelve a abrir para reintentar.','match-notice'));}});
-  function editor(venues){
+  details.addEventListener('toggle',async()=>{if(!details.open||loaded)return;loaded=true;details.append(node('p','Consultando pabellones…'));try{const pref=leadFor(team);const [venues]=await Promise.all([rpc('bm_pinto_coach_venues_186'),pref.ready]);if(!details.isConnected)return;details.replaceChildren(summary);editor(venues,pref);}catch{loaded=false;details.replaceChildren(summary,node('p','No se pudieron consultar los pabellones. Cierra y vuelve a abrir para reintentar.','match-notice'));}});
+  function editor(venues,pref){
    const plan=e._plan,source=e._source,form=node('form'),fields=node('div',null,'match-editor-fields'),status=node('p');status.setAttribute('role','status');
    const field=(title,type,value='')=>{const label=node('label',title),input=node('input');input.type=type;input.value=value;label.append(input);fields.append(label);return input;};
    const date=field('Fecha del partido','date',e.date),time=field('Hora del partido','time',e.time||'');date.required=true;
@@ -33,8 +80,26 @@
    const venueHelp=node('p','Busca entre los pabellones guardados. Si falta uno, puedes añadirlo al catálogo.','match-help');venueHelp.setAttribute('role','status');fields.append(venueHelp);let chosen=plan?.venue?.id||'';
    function options(){const matches=venues.filter(v=>normalize(v.name+' '+v.town).includes(normalize(search.value)));venueHelp.textContent=search.value.trim()&&!matches.length?'No hay pabellones guardados que coincidan. Usa «Añadir pabellón al catálogo».':'Busca entre los pabellones guardados. Si falta uno, puedes añadirlo al catálogo.';venue.replaceChildren();const blank=node('option','Sede por confirmar');blank.value='';venue.append(blank);for(const v of venues.filter(v=>v.id===chosen||normalize(v.name+' '+v.town).includes(normalize(search.value)))){const o=node('option',v.name+' · '+v.town+' · '+v.address);o.value=v.id;venue.append(o);}venue.value=chosen;}
    options();search.oninput=options;venue.onchange=()=>{chosen=venue.value;};
-   const beforeHour=value=>{if(!value)return '';const [h,m]=value.split(':').map(Number),total=h*60+m-60;return total<0?'':String(Math.floor(total/60)).padStart(2,'0')+':'+String(total%60).padStart(2,'0');};const storedMeeting=!e._stale&&plan?.meeting_at?.slice(0,10)===e.date?plan.meeting_at.slice(11,16):'';let autoMeeting=!storedMeeting;const meeting=field('Hora de convocatoria (mismo día)','time',storedMeeting||beforeHour(e.time)),place=field('Punto de encuentro (opcional)','text',plan?.meeting_place||'');place.maxLength=200;meeting.addEventListener('input',()=>{autoMeeting=false;});time.addEventListener('input',()=>{if(autoMeeting)meeting.value=beforeHour(time.value);});
-   form.append(fields,node('p','La convocatoria es el mismo día del partido. Proponemos una hora antes; puedes cambiarla. Las familias la verán por confirmar hasta que guardes la confirmación.','match-help'));
+   const storedMeeting=!e._stale&&plan?.meeting_at?.slice(0,10)===e.date?plan.meeting_at.slice(11,16):'';
+   let autoMeeting=!storedMeeting;
+   const meeting=field('Hora de convocatoria (mismo día)','time',storedMeeting),place=field('Punto de encuentro (opcional)','text',plan?.meeting_place||'');
+   place.maxLength=200;
+   const help=node('p',null,'match-help'),reset=node('button','Usar mi antelación','match-secondary');
+   reset.type='button';
+   function suggest(){
+    const next=suggestedMeeting(time.value,pref.minutes);
+    if(autoMeeting)meeting.value=next;
+    reset.disabled=!next;
+    help.textContent=(!time.value?'Hora del partido por confirmar. ':!next?'La antelación supera el tiempo disponible en el mismo día. Elige la hora manualmente. ':
+     'Con '+pref.minutes+' min de antelación, la convocatoria sería a las '+next+'. ')+
+     'Solo se mostrará a las familias cuando confirmes el partido.';
+   }
+   reset.onclick=()=>{autoMeeting=true;suggest();dirty.add(form);};
+   meeting.addEventListener('input',()=>{autoMeeting=false;});
+   time.addEventListener('input',suggest);
+   suggest();
+   details.append(preferencePanel(team,pref,suggest));
+   form.append(fields,help,reset);
    const add=node('details',null,'match-venue-add');add.append(node('summary','Añadir pabellón al catálogo'));const extra=node('div',null,'match-editor-fields');
    const extraInput=(text,max)=>{const l=node('label',text),i=node('input');i.maxLength=max;l.append(i);extra.append(l);return i;};
    const name=extraInput('Nombre del pabellón',150),town=extraInput('Municipio',100),address=extraInput('Dirección completa',250),addButton=node('button','Guardar pabellón');addButton.type='button';

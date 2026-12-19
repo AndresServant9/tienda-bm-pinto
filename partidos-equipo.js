@@ -10,7 +10,7 @@
   const task=(async()=>{
    const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
    try{
-    const response=await fetch('/api/partidos?equipo='+encodeURIComponent(team),{signal:controller.signal});if(!response.ok)throw Error('No disponible');
+    const response=await fetch('/api/partidos?equipo='+encodeURIComponent(team)+'&v=220',{signal:controller.signal});if(!response.ok)throw Error('No disponible');
     let data=await response.json();if(data.team!==Number(team)||data.season!=='2026/2027'||!Array.isArray(data.events)||data.events.length>500)throw Error('Respuesta inválida');
     if(window.ClubPublicCalendar){const stale=data.stale===true;data=window.ClubPublicCalendar.remember(team,data);if(stale)data={...data,stale:true};}
     cached.set(team,{data,at:Date.now()});return data;

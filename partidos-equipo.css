@@ -161,4 +161,9 @@
 .match-whatsapp-status:empty{display:none}
 .match-whatsapp :focus-visible{outline:3px solid #d5b900;outline-offset:3px}
 .match-editor{scroll-margin-top:180px}
+.match-preference{display:flex;flex-wrap:wrap;gap:.65rem 1rem;align-items:flex-end;margin-top:.85rem;padding:.9rem;background:#f7f5f2;border-radius:10px}
+.match-preference label{flex:1 1 16rem;min-width:0}
+.match-preference p{flex-basis:100%;margin:0}
+.match-editor button.match-secondary:disabled{cursor:default;opacity:.5}
+@media(max-width:600px){.match-preference button{width:100%}}
 @media(max-width:600px){.match-whatsapp-actions>button,.match-whatsapp-copy-preview{width:100%}.match-whatsapp-editor{padding:.75rem}.match-callup-bulk>button{flex:1}.match-callup-list{grid-template-columns:1fr}.match-whatsapp-editor .match-help{font-size:.8rem}}

@@ -4,7 +4,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{JSDOM}=require
  const feed={team:227449,season:'2026/2027',checked_at:new Date(now-3600000).toISOString(),private_email:'never@example.test',plans:[{secret:true}],events:[{id:'one',date:'2027-01-19',time:'09:30',home:'Pinto',away:'Rival',status:'pending',round:'J5',_plan:{meeting_at:'private'},players:['No guardar'],receipt:'secret'}]};
  const open=()=>new JSDOM('<section id="box"></section>',{url:'https://example.test/entrenadores',runScripts:'outside-only'});
  let dom=open(),w=dom.window;w.eval(helper);w.ClubPublicCalendar.remember(227449,feed);
- const key=w.localStorage.key(0),saved=w.localStorage.getItem(key);assert.ok(key.startsWith('bm-pinto-public-calendar-199:'));assert.ok(!/private|secret|receipt|players|never@example/.test(saved),'Solo se guarda el calendario público, no datos del entrenador');
+ const key=w.localStorage.key(0),saved=w.localStorage.getItem(key);assert.ok(key.startsWith('bm-pinto-public-calendar-220:'));assert.ok(!/private|secret|receipt|players|never@example/.test(saved),'Solo se guarda el calendario público, no datos del entrenador');
  assert.equal(w.ClubPublicCalendar.read(227449).checked_at,feed.checked_at);dom.window.close();
  const options={season:'2026/2027',groups:[{key:'benjamin:mixed',name:'Benjamines',teams:[{id:227449,name:'Pinto Azul',variant:'Azul',url:'https://resultadosbalonmano.isquad.es/maqueta/#v=equipo'}]}]};
  const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
