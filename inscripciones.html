@@ -50,6 +50,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <form id="registration">
 <div id="players"></div>
 <button type="button" class="secondary" id="add">Añadir otro jugador</button>
+<div data-registration-step="0">
 <fieldset id="contactFields" hidden><legend id="contactLegend">Padre/Madre/Tutor</legend>
 <p id="contactHelp">Si inscribes a un menor, introduce los datos de su Padre/Madre/Tutor.</p><div class="grid">
 <label id="contactNameField">Nombre completo<input name="contact" autocomplete="name" required></label>
@@ -67,6 +68,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <label id="guardianMemberField" hidden><input name="member" type="checkbox" disabled> El Padre/Madre/Tutor ya es socio del club (descuento para los menores inscritos)</label>
 <small>Comprobaremos el DNI en el padrón de esta temporada. Si el Padre/Madre/Tutor es socio, se descuentan 10 € en la cuota deportiva de cada hijo menor, sin límite de hijos. Los mayores de edad deben ser socios ellos mismos.</small>
 </fieldset>
+</div>
 <div data-registration-step="1">
 <label><input type="checkbox" name="privacyRead" required> He leído el <a href="privacidad.html" target="_blank" rel="noopener noreferrer">aviso de privacidad</a> y confirmo que inscribo al propio jugador o actúo como Padre/Madre/Tutor con facultad para autorizar su participación.</label>
 </div><button type="submit">Revisar inscripción</button>
