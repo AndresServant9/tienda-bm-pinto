@@ -760,21 +760,7 @@ if (typeof document !== 'undefined') {
           const table = document.createElement('ul');
           for (const {label, amount, deadline} of payments.filter(entry => entry.amount > 0)) {
             const row = document.createElement('li');
-            const concept = window.ClubTransfers.concept({kind:'CUOTA',detail:label,name:player.name,season:season.season});
             row.textContent = label + ' · ' + euro.format(amount) + ' ' + deadline;
-            const reference = document.createElement('small');
-            reference.textContent = 'Concepto de transferencia ' + concept;
-            row.append(reference);
-            if (window.ClubTransfers) {
-              const copy = document.createElement('button');
-              copy.type = 'button';
-              copy.className = 'copy-concept';
-              copy.textContent = 'Copiar concepto';
-              copy.addEventListener('click', async () => {
-                const feedback=document.createElement('span');feedback.setAttribute('role','status');row.append(feedback);await window.ClubTransfers.copy(concept,feedback);
-              });
-              row.append(copy);
-            }
             table.append(row);
           }
           item.append(table);

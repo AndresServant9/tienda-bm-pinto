@@ -10,7 +10,15 @@ assert.equal(form.elements.phone.value,'600000000');
 next.click();
 await form.onsubmit(new w.Event('submit',{cancelable:true}));assert.equal(d.getElementById('summary').hidden,false);const bank=d.getElementById('transferDetails');assert.match(bank.textContent,/CUOTA/);assert.match(bank.textContent,/Ana Prueba/);assert.ok([...bank.querySelectorAll('button')].some(b=>b.textContent==='Copiar concepto'));assert.ok(d.querySelector('#summary > #paymentChoice'));
 const split=form.elements.payment[1],single=form.elements.payment[0],amount=d.getElementById('payNow').textContent;
+function checkConcept(){
+ const buttons=[...d.querySelectorAll('#summary button')].filter(b=>b.textContent==='Copiar concepto');
+ assert.equal(buttons.length,1);
+ assert.ok(bank.contains(buttons[0]));
+ assert.doesNotMatch(d.querySelector('#breakdown').textContent,/Concepto de transferencia/);
+}
+checkConcept();
 split.click();
+checkConcept();
 assert.match(bank.textContent,/Pago 1/);
 assert.notEqual(d.getElementById('payNow').textContent,amount);
 assert.equal(d.getElementById('summary').hidden,false);
