@@ -67,16 +67,18 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <label id="guardianMemberField" hidden><input name="member" type="checkbox" disabled> El Padre/Madre/Tutor ya es socio del club (descuento para los menores inscritos)</label>
 <small>Comprobaremos el DNI en el padrón de esta temporada. Si el Padre/Madre/Tutor es socio, se descuentan 10 € en la cuota deportiva de cada hijo menor, sin límite de hijos. Los mayores de edad deben ser socios ellos mismos.</small>
 </fieldset>
-<div data-registration-step="1"><fieldset><legend>Forma de pago</legend>
-<label><input type="radio" name="payment" value="single" checked> Pago único</label>
-<small id="singlePaymentNote">Consultando las fechas de la temporada…</small>
-<label id="splitPaymentOption"><input type="radio" name="payment" value="split"> Pago fraccionado</label>
-<small id="proratedPaymentNote" hidden>Desde diciembre se paga al inscribirse. El importe se ajusta al mes de incorporación.</small>
-</fieldset>
+<div data-registration-step="1">
 <label><input type="checkbox" name="privacyRead" required> He leído el <a href="privacidad.html" target="_blank" rel="noopener noreferrer">aviso de privacidad</a> y confirmo que inscribo al propio jugador o actúo como Padre/Madre/Tutor con facultad para autorizar su participación.</label>
 </div><button type="submit">Revisar inscripción</button>
 </form>
-<section id="summary" hidden tabindex="-1"><h2>Resumen de la inscripción</h2><output id="total"></output><output id="payNow" class="pay-now" aria-live="polite"></output><ul id="breakdown"></ul><p id="schedule"></p><p id="membership"></p><div id="transferDetails" hidden></div><p id="reviewStatus" class="form-message" role="status" tabindex="-1"></p>
+<section id="summary" hidden tabindex="-1">
+<fieldset id="paymentChoice"><legend>Forma de pago</legend>
+<label><input type="radio" form="registration" name="payment" value="single" checked> Pago único</label>
+<small id="singlePaymentNote">Consultando las fechas de la temporada…</small>
+<label id="splitPaymentOption"><input type="radio" form="registration" name="payment" value="split"> Pago fraccionado</label>
+<small id="proratedPaymentNote" hidden>Desde diciembre se paga al inscribirse. El importe se ajusta al mes de incorporación.</small>
+</fieldset>
+<h2>Resumen de la inscripción</h2><output id="total"></output><output id="payNow" class="pay-now" aria-live="polite"></output><ul id="breakdown"></ul><p id="schedule"></p><p id="membership"></p><div id="transferDetails" hidden></div><p id="reviewStatus" class="form-message" role="status" tabindex="-1"></p>
 <fieldset id="registrationAccount">
 <legend>Cuenta del club (obligatoria)</legend>
 <div><h3>Ya tengo cuenta</h3><p>Introduce el correo y la contraseña de tu cuenta del club.</p>
@@ -203,7 +205,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <script src="justificantes.js?v=103" defer></script>
 <script src="dorsales.js?v=140" defer></script>
 <script src="dorsal-picker.js?v=141" defer></script>
-<script src="temporada-club.js?v=191" defer></script><script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=219" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
+<script src="temporada-club.js?v=191" defer></script><script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=221" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
 </html>
 
 

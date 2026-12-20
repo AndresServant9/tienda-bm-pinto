@@ -330,6 +330,7 @@ if (typeof document !== 'undefined') {
   let reviewedRegistration = null;
   let reviewedPayload = '';
   let registrationKey = '';
+  const paymentChoice = document.querySelector('#paymentChoice');
   let registrationSending = false;
   confirmRegistration.onclick = async () => {
     if (!reviewedRegistration || registrationSending) return;
@@ -349,6 +350,7 @@ if (typeof document !== 'undefined') {
       return;
     }
     registrationSending = true;
+    paymentChoice.disabled = true;
     confirmRegistration.disabled = true;
     accountFields.disabled = true;
     setStatus(reviewStatus, 'Enviando inscripción…', 'info');
@@ -410,6 +412,7 @@ if (typeof document !== 'undefined') {
           : error.message);
     } finally {
       registrationSending = false;
+      paymentChoice.disabled = !openMyRegistrations.hidden;
       confirmRegistration.disabled = false;
       accountFields.disabled = false;
       accountPassword.value = '';
@@ -725,127 +728,138 @@ if (typeof document !== 'undefined') {
     }
     const calculated = calculate(players, false, day);
     memberSummary.textContent=[...new Set(membershipMessages)].join(' ');
-    const payment = day >= season.year+'-'+season.prorationStart ? 'single' : form.elements.payment.value;
-    const singleDeadline = singlePaymentDeadline(now);
-    const deadlines = [day >= season.singlePaymentCutoff ? 'el día de la inscripción' : season.dates[0], ...season.dates.slice(1)];
-    const list = document.querySelector('#breakdown');
-    list.replaceChildren(...players.map((player, index) => {
-      const item = document.createElement('li');
-      const line = player.team ? calculated.lines[index] : null;
-      item.textContent = [player.name, player.category.name, 'Dorsal ' + player.dorsal, player.kit, player.hasKit ? '' : 'Estampado ' + player.printName,
-        !line ? 'Equipo pendiente de confirmar' : line.team === 'national' ? 'Primera Nacional · Exento' :
-          euro.format(line.total) + (line.discount ? ' con ' + euro.format(line.discount) + ' de descuento' : '')].filter(Boolean).join(' · ');
-      const kitContents = document.createElement('small');
-      const garments = player.kitRole === 'goalkeeper'
-        ? 'Primera y segunda camiseta de juego y pantalón largo'
-        : 'Camiseta roja de primera equipación, camiseta de segunda equipación y pantalón corto de juego';
-      kitContents.textContent = 'Pack inicial · ' + garments + ' · Incluye ropa de calentamiento';
-      if (!player.hasKit) item.append(kitContents);
-      const permissions = document.createElement('small');
-      permissions.textContent = player.authorizations.map(([title, choice]) => title + ' ' + choice).join(' · ');
-      item.append(permissions);
-      const residence = document.createElement('small');
-      residence.textContent = player.town + ' · Empadronado en Pinto ' + player.registeredInPinto;
-      item.append(residence);
-      if (line && line.total > 0) {
-        const payments = payment === 'single'
-          ? [{label: 'Pago único', amount: line.total, deadline: singleDeadline}]
-          : scheduledPayments(line.payments, deadlines);
-        const table = document.createElement('ul');
-        for (const {label, amount, deadline} of payments.filter(entry => entry.amount > 0)) {
-          const row = document.createElement('li');
-          const concept = window.ClubTransfers.concept({kind:'CUOTA',detail:label,name:player.name,season:season.season});
-          row.textContent = label + ' · ' + euro.format(amount) + ' ' + deadline;
-          const reference = document.createElement('small');
-          reference.textContent = 'Concepto de transferencia ' + concept;
-          row.append(reference);
-          if (window.ClubTransfers) {
-            const copy = document.createElement('button');
-            copy.type = 'button';
-            copy.className = 'copy-concept';
-            copy.textContent = 'Copiar concepto';
-            copy.addEventListener('click', async () => {
-              const feedback=document.createElement('span');feedback.setAttribute('role','status');row.append(feedback);await window.ClubTransfers.copy(concept,feedback);
-            });
-            row.append(copy);
+    paymentChoice.disabled = false;
+    paymentChoice.hidden = undecided || !calculated.lines.some(line => line.total > 0);
+    function renderPayment() {
+      const payment = day >= season.year+'-'+season.prorationStart ? 'single' : form.elements.payment.value;
+      const singleDeadline = singlePaymentDeadline(now);
+      const deadlines = [day >= season.singlePaymentCutoff ? 'el día de la inscripción' : season.dates[0], ...season.dates.slice(1)];
+      const list = document.querySelector('#breakdown');
+      list.replaceChildren(...players.map((player, index) => {
+        const item = document.createElement('li');
+        const line = player.team ? calculated.lines[index] : null;
+        item.textContent = [player.name, player.category.name, 'Dorsal ' + player.dorsal, player.kit, player.hasKit ? '' : 'Estampado ' + player.printName,
+          !line ? 'Equipo pendiente de confirmar' : line.team === 'national' ? 'Primera Nacional · Exento' :
+            euro.format(line.total) + (line.discount ? ' con ' + euro.format(line.discount) + ' de descuento' : '')].filter(Boolean).join(' · ');
+        const kitContents = document.createElement('small');
+        const garments = player.kitRole === 'goalkeeper'
+          ? 'Primera y segunda camiseta de juego y pantalón largo'
+          : 'Camiseta roja de primera equipación, camiseta de segunda equipación y pantalón corto de juego';
+        kitContents.textContent = 'Pack inicial · ' + garments + ' · Incluye ropa de calentamiento';
+        if (!player.hasKit) item.append(kitContents);
+        const permissions = document.createElement('small');
+        permissions.textContent = player.authorizations.map(([title, choice]) => title + ' ' + choice).join(' · ');
+        item.append(permissions);
+        const residence = document.createElement('small');
+        residence.textContent = player.town + ' · Empadronado en Pinto ' + player.registeredInPinto;
+        item.append(residence);
+        if (line && line.total > 0) {
+          const payments = payment === 'single'
+            ? [{label: 'Pago único', amount: line.total, deadline: singleDeadline}]
+            : scheduledPayments(line.payments, deadlines);
+          const table = document.createElement('ul');
+          for (const {label, amount, deadline} of payments.filter(entry => entry.amount > 0)) {
+            const row = document.createElement('li');
+            const concept = window.ClubTransfers.concept({kind:'CUOTA',detail:label,name:player.name,season:season.season});
+            row.textContent = label + ' · ' + euro.format(amount) + ' ' + deadline;
+            const reference = document.createElement('small');
+            reference.textContent = 'Concepto de transferencia ' + concept;
+            row.append(reference);
+            if (window.ClubTransfers) {
+              const copy = document.createElement('button');
+              copy.type = 'button';
+              copy.className = 'copy-concept';
+              copy.textContent = 'Copiar concepto';
+              copy.addEventListener('click', async () => {
+                const feedback=document.createElement('span');feedback.setAttribute('role','status');row.append(feedback);await window.ClubTransfers.copy(concept,feedback);
+              });
+              row.append(copy);
+            }
+            table.append(row);
           }
-          table.append(row);
+          item.append(table);
         }
-        item.append(table);
+        return item;
+      }));
+      const total = Math.round(calculated.lines.reduce((sum, line) => sum + line.total * 100, 0)) / 100;
+      const familyPayments = scheduledPayments(deadlines.map((date, index) =>
+        calculated.lines.reduce((sum, line) => sum + line.payments[index], 0)), deadlines);
+      document.querySelector('#total').textContent = undecided ? 'Total pendiente de confirmar el equipo' : 'TOTAL A PAGAR · ' + euro.format(total);
+      const transferDetails = document.querySelector('#transferDetails');
+      transferDetails.hidden = undecided || total <= 0;
+      if (!transferDetails.hidden) window.ClubTransfers.render(transferDetails,window.ClubTransfers.concept({kind:'CUOTA',detail:payment==='single'?'Pago único':familyPayments.find(p=>p.amount>0)?.label||'Pago 1',name:players.map(p=>p.name).join(' + '),season:season.season}));
+      document.querySelector('#schedule').textContent = undecided ? '' : payment === 'single'
+        ? 'Pago único de ' + euro.format(total) + ' ' + singleDeadline + '.'
+        : familyPayments.map(({deadline, label, amount}) => label + ' · ' + euro.format(amount) + ' ' + deadline).join(' | ');
+      document.querySelector('#membership').textContent = !undecided && calculated.laterDiscount
+        ? payment === 'split'
+          ? 'Si os hacéis socios más adelante, el descuento de '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.memberDiscount)+' por menor elegible se aplicará al último pago pendiente. Si ya están confirmados todos los pagos, se aplicará a la cuota de socio, hasta '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.laterDiscountCap)+'.'
+          : 'Si os hacéis socios después de confirmar el pago único, el descuento previsto en el alta es de ' + euro.format(calculated.laterDiscount) + '.'
+        : '';
+      setStatus(reviewStatus, undecided ? 'El equipo está pendiente de confirmar por el club.' : '', 'info');
+      const testData = {
+        registration_day: day,
+        payment,
+        member: false,
+        total,
+        players: calculated.lines.map(line => ({
+          name: line.name.slice(0, 120),
+          category: line.category.name, team: line.team, division: line.division, hasKit: line.hasKit, member: line.member,
+          ...(!line.hasKit && { equipment: {
+            role: line.kitRole, printName: line.printName, fitted: line.fitted,
+            shirt: line.fitted ? '' : line.shirt, trousers: line.fitted ? '' : line.shorts,
+          } }),
+          payments: line.payments,
+        })),
+      };
+      const details = {
+        family: {
+          relationship: form.elements.contactRelationship.disabled ? 'self' : form.elements.contactRelationship.value,
+          ...(!form.elements.additionalGuardianName.disabled && form.elements.additionalGuardianName.value.trim() && {additional:{
+            name:form.elements.additionalGuardianName.value.trim(),relationship:'guardian',identifier:form.elements.additionalGuardianIdentifier.value.trim(),
+            email:form.elements.additionalGuardianEmail.value.trim(),phone:form.elements.additionalGuardianPhone.value.trim(),
+          }}),
+        },
+        dorsals: players.map(player => player.dorsal),
+        privacy: {version: season.year+'-'+(season.year+1)+'-v3', acknowledged: form.elements.privacyRead.checked},
+        contact: {
+          name: form.elements.contact.value.trim(),
+          email: form.elements.email.value.trim(),
+          phone: form.elements.phone.value.trim(),
+        },
+        players: [...container.children].map((player, index) => ({
+          birth: field(player, 'birth').value,
+          playerId: field(player, 'playerId').disabled ? '' : field(player, 'playerId').value.trim(),
+          guardianId: ageOnDate(field(player, 'birth').value) < 18 ? form.elements.contactIdentifier.value.trim() : '',
+          address: field(player, 'address').value.trim(),
+          town: players[index].town,
+          registeredInPinto: players[index].registeredInPinto,
+          health: field(player, 'health').disabled ? '' : field(player, 'health').value.trim(),
+          healthConsent: !field(player, 'healthConsent').disabled && field(player, 'healthConsent').checked,
+          authorizations: Object.fromEntries(['outings', 'transport', 'images'].filter(name=>!field(player,name).disabled).map(name => [name, field(player, name).value])),
+        })),
+      };
+      const payload = JSON.stringify([testData, details]);
+      const changed = payload !== reviewedPayload;
+      if (changed) {
+        reviewedPayload = payload;
+        registrationKey = crypto.randomUUID();
       }
-      return item;
-    }));
-    const total = Math.round(calculated.lines.reduce((sum, line) => sum + line.total * 100, 0)) / 100;
-    const familyPayments = scheduledPayments(deadlines.map((date, index) =>
-      calculated.lines.reduce((sum, line) => sum + line.payments[index], 0)), deadlines);
-    document.querySelector('#total').textContent = undecided ? 'Total pendiente de confirmar el equipo' : 'TOTAL A PAGAR · ' + euro.format(total);
-    const transferDetails = document.querySelector('#transferDetails');
-    transferDetails.hidden = undecided || total <= 0;
-    if (!transferDetails.hidden) window.ClubTransfers.render(transferDetails,window.ClubTransfers.concept({kind:'CUOTA',detail:payment==='single'?'Pago único':familyPayments.find(p=>p.amount>0)?.label||'Pago 1',name:players.map(p=>p.name).join(' + '),season:season.season}));
-    document.querySelector('#schedule').textContent = undecided ? '' : payment === 'single'
-      ? 'Pago único de ' + euro.format(total) + ' ' + singleDeadline + '.'
-      : familyPayments.map(({deadline, label, amount}) => label + ' · ' + euro.format(amount) + ' ' + deadline).join(' | ');
-    document.querySelector('#membership').textContent = !undecided && calculated.laterDiscount
-      ? payment === 'split'
-        ? 'Si os hacéis socios más adelante, el descuento de '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.memberDiscount)+' por menor elegible se aplicará al último pago pendiente. Si ya están confirmados todos los pagos, se aplicará a la cuota de socio, hasta '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.laterDiscountCap)+'.'
-        : 'Si os hacéis socios después de confirmar el pago único, el descuento previsto en el alta es de ' + euro.format(calculated.laterDiscount) + '.'
-      : '';
-    setStatus(reviewStatus, undecided ? 'El equipo está pendiente de confirmar por el club.' : '', 'info');
-    const testData = {
-      registration_day: day,
-      payment,
-      member: false,
-      total,
-      players: calculated.lines.map(line => ({
-        name: line.name.slice(0, 120),
-        category: line.category.name, team: line.team, division: line.division, hasKit: line.hasKit, member: line.member,
-        ...(!line.hasKit && { equipment: {
-          role: line.kitRole, printName: line.printName, fitted: line.fitted,
-          shirt: line.fitted ? '' : line.shirt, trousers: line.fitted ? '' : line.shorts,
-        } }),
-        payments: line.payments,
-      })),
-    };
-    const details = {
-      family: {
-        relationship: form.elements.contactRelationship.disabled ? 'self' : form.elements.contactRelationship.value,
-        ...(!form.elements.additionalGuardianName.disabled && form.elements.additionalGuardianName.value.trim() && {additional:{
-          name:form.elements.additionalGuardianName.value.trim(),relationship:'guardian',identifier:form.elements.additionalGuardianIdentifier.value.trim(),
-          email:form.elements.additionalGuardianEmail.value.trim(),phone:form.elements.additionalGuardianPhone.value.trim(),
-        }}),
-      },
-      dorsals: players.map(player => player.dorsal),
-      privacy: {version: season.year+'-'+(season.year+1)+'-v3', acknowledged: form.elements.privacyRead.checked},
-      contact: {
-        name: form.elements.contact.value.trim(),
-        email: form.elements.email.value.trim(),
-        phone: form.elements.phone.value.trim(),
-      },
-      players: [...container.children].map((player, index) => ({
-        birth: field(player, 'birth').value,
-        playerId: field(player, 'playerId').disabled ? '' : field(player, 'playerId').value.trim(),
-        guardianId: ageOnDate(field(player, 'birth').value) < 18 ? form.elements.contactIdentifier.value.trim() : '',
-        address: field(player, 'address').value.trim(),
-        town: players[index].town,
-        registeredInPinto: players[index].registeredInPinto,
-        health: field(player, 'health').disabled ? '' : field(player, 'health').value.trim(),
-        healthConsent: !field(player, 'healthConsent').disabled && field(player, 'healthConsent').checked,
-        authorizations: Object.fromEntries(['outings', 'transport', 'images'].filter(name=>!field(player,name).disabled).map(name => [name, field(player, name).value])),
-      })),
-    };
-    const payload = JSON.stringify([testData, details]);
-    const changed = payload !== reviewedPayload;
-    if (changed) {
-      reviewedPayload = payload;
-      registrationKey = crypto.randomUUID();
+      reviewedRegistration = undecided ? null : {id: registrationKey, data: testData, details};
+      if (changed) firstReceipt.value = '';
+      updateFirstReceipt();
+      confirmRegistration.hidden = undecided;
+      accountFields.hidden = undecided;
+      openMyRegistrations.hidden = true;
+      printRegistration.hidden = true;
     }
-    reviewedRegistration = undecided ? null : {id: registrationKey, data: testData, details};
-    if (changed) firstReceipt.value = '';
-    updateFirstReceipt();
-    confirmRegistration.hidden = undecided;
-    accountFields.hidden = undecided;
-    openMyRegistrations.hidden = true;
-    printRegistration.hidden = true;
+    paymentChoice.onchange = () => {
+      if (registrationSending || paymentChoice.disabled || summary.hidden) return;
+      const hadReceipt = firstReceipt.files.length > 0;
+      renderPayment();
+      if (hadReceipt) setStatus(reviewStatus, 'Has cambiado la forma de pago. Revisa el importe y adjunta el justificante correspondiente.', 'info');
+    };
+    renderPayment();
     summary.hidden = false;
     form.dispatchEvent(new CustomEvent('club-registration-reviewed'));
     summary.focus();
