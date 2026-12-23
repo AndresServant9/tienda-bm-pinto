@@ -200,6 +200,17 @@ $('#cloudClose').onclick=async()=>{if(!cloudPaid().length)return;if(!cloudExport
 let pendingGuestReceipt = null;
 let checkoutLive = false;
 let checkoutPrepared = false;
+let checkoutBuyer = null;
+async function checkoutSession() {
+  const auth = window.ClubAuth;
+  if (!auth) throw Error('Carga de cuenta incompleta. Actualiza la página.');
+  const expected = auth.current()?.user?.id || historyUser?.id;
+  const session = await auth.getSession();
+  if ((expected && session?.user?.id !== expected) || (session && (!session.user?.id || !session.access_token))) {
+    throw Error('La sesión ha cambiado. Vuelve a abrir el carrito.');
+  }
+  return session;
+}
 let checkoutPreparation = 0;
 
 function isPublishedStore() {
@@ -228,8 +239,10 @@ async function prepareCheckout() {
         .map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
       $('#checkoutTransfer').hidden = false;
     }
-    const contact = await loadCheckoutContact();
+    const buyer = await checkoutSession();
+    const contact = await loadCheckoutContact(buyer);
     if (version !== checkoutPreparation) return;
+    checkoutBuyer = buyer?.user.id || null;
     fillCheckoutContact(contact);
     checkoutPrepared = true;
   } catch (error) {
@@ -374,8 +387,9 @@ function hasGuestTestLink() {
   return /^[a-f0-9]{64}$/.test(guestTestCode);
 }
 
-async function guestTestRpc(name, body) {
+async function guestTestRpc(name, body, token) {
   const result = await clubRequest('/rest/v1/rpc/' + name, {
+    token,
     body: { ...body, link_code: await getGuestCheckoutCode() }
   });
   if (!result.ok) throw Error(result.data?.message || 'No se pudo completar el pedido.');
@@ -394,7 +408,10 @@ async function checkOrderMembership(identifier) {
 
 async function submitGuestTestOrder(payload) {
   const code = await getGuestCheckoutCode();
-  const result = await guestTestRpc('bm_pinto_create_guest_test_order', { payload });
+  const session = await checkoutSession();
+  if ((session?.user.id || null) !== checkoutBuyer) throw Error('La cuenta ha cambiado. Vuelve a abrir el carrito.');
+  const result = await guestTestRpc(session ? 'bm_pinto_create_account_order_232' : 'bm_pinto_create_guest_test_order',
+    { payload }, session?.access_token);
   guestCheckoutCode = '';
   return {...result, receiptCode: code};
 }
@@ -453,12 +470,12 @@ function fillCheckoutContact(contact) {
   }
 }
 
-async function loadCheckoutContact() {
-  const token = historyToken;
+async function loadCheckoutContact(buyer) {
+  const token = buyer?.access_token;
   if (!token) return null;
-  const metadata = historyUser?.user_metadata;
+  const metadata = buyer.user.user_metadata;
   const contact = {
-    email: historyUser?.email || '',
+    email: buyer.user.email || '',
     recipient: metadata?.full_name?.trim() || metadata?.store_name || '',
     phone: metadata?.phone?.trim() || metadata?.store_phone || '',
   };
@@ -474,7 +491,7 @@ async function loadCheckoutContact() {
       // A network error still allows the customer to enter missing details.
     }
   }
-  return token === historyToken ? contact : null;
+  return buyer.user.id === window.ClubAuth.current()?.user?.id ? contact : null;
 }
 const historyStatus = $('#historyStatus');
 const historyList = $('#historyOrders');

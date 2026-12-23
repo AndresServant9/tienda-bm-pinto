@@ -9,7 +9,7 @@ async function check(session, live, prepared, fail = false) {
     return {ok: !fail, data: url.endsWith('checkout_live') ? live : true};
   };
   const api = Function('clubSession','checkoutLive','clubRequest','cloudRpc','getGuestCheckoutCode',
-    'let guestCheckoutCode="local";'+source+';return {checkOrderMembership, submitGuestTestOrder}')(session, prepared && live, request, async (name,body)=>(await request(name,{body})).data, async ()=>'local');
+    'let guestCheckoutCode="local",checkoutBuyer=null;const checkoutSession=async()=>null;'+source+';return {checkOrderMembership, submitGuestTestOrder}')(session, prepared && live, request, async (name,body)=>(await request(name,{body})).data, async ()=>'local');
   if (fail) {
     await assert.rejects(api.checkOrderMembership('00000000T'));
     assert.equal(calls.length, 1);
