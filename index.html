@@ -383,7 +383,12 @@ async function guestTestRpc(name, body) {
 }
 
 async function checkOrderMembership(identifier) {
-  if (clubSession) return cloudRpc('bm_pinto_check_test_member', { identifier });
+  // La compra abierta valida el descuento con el mismo código temporal que el pedido.
+  if (clubSession && !checkoutLive) {
+    const mode = await clubRequest('/rest/v1/rpc/bm_pinto_checkout_live', {body:{}});
+    if (!mode.ok || typeof mode.data !== 'boolean') throw Error('No se pudo comprobar el modo de compra.');
+    if (!mode.data) return cloudRpc('bm_pinto_check_test_member', {identifier});
+  }
   return guestTestRpc('bm_pinto_guest_test_member', { identifier });
 }
 
