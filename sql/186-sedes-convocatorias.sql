@@ -1,4 +1,4 @@
--- Copia numerada de supabase/migrations/20261204230932_sedes_convocatorias_186.sql
+-- Copia numerada de supabase/migrations/20261204235009_sedes_convocatorias_186.sql
 -- 186: pabellones compartidos y convocatoria por partido. Requiere 185.
 begin;
 create table if not exists bm_pinto.match_venues_186 (

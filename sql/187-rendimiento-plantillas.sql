@@ -1,4 +1,4 @@
--- Copia numerada de supabase/migrations/20261206175740_rendimiento_plantillas_187.sql
+-- Copia numerada de supabase/migrations/20261206195526_rendimiento_plantillas_187.sql
 -- 187: calcula una sola vez la plantilla filtrada para total y página.
 -- Conserva la firma y los permisos de 183. No modifica datos.
 begin;

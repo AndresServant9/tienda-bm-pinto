@@ -1,4 +1,4 @@
--- Copia numerada de supabase/migrations/20261204221444_partidos_federacion_185.sql
+-- Copia numerada de supabase/migrations/20261204234958_partidos_federacion_185.sql
 -- 185: primera fase de calendarios oficiales. No sincroniza partidos ni envía avisos.
 -- Requiere 183. Equipos verificados el 04/12/2026. A/B solo divide calendarios.
 begin;

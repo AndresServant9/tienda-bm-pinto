@@ -26,7 +26,7 @@ La medición de tamaño es LOCAL y artificial: dos hijos con fotos ficticias de 
 El entorno local sustituye la función existente de consulta de socios por una dependencia mínima en dev/hub-fixtures.sql; producción sigue usando su función real. El ensayo local no pretende volver a probar la lógica completa de cuotas/carnés de esa dependencia, que este cambio no modifica.
 
 Archivos e integración posterior
-1. Aplicar UNA sola vez supabase/migrations/20261206202149_mi_club_resumen_188.sql o su copia idéntica sql/188-mi-club-resumen.sql. No aplicar las dos como migraciones distintas.
+1. Aplicar UNA sola vez supabase/migrations/20261206204743_mi_club_resumen_188.sql o su copia idéntica sql/188-mi-club-resumen.sql. No aplicar las dos como migraciones distintas.
 2. Publicar mi-club.js y mi-club.html después de aplicar SQL 188. Los navegadores con el código anterior siguen usando las funciones existentes: no se elimina ni cambia ninguna de ellas.
 3. Comprobar resumen familiar, adulto y administrador con sesiones normales. Confirmar que no se descargan fichas completas desde Mi club. Si hay que revertir la interfaz, publicar la versión anterior de esos dos archivos; la nueva función de lectura puede permanecer sin uso.
 4. No desplegar dev/hub-fixtures.sql: es exclusivo de la base ficticia local. No requiere cambios de tablas ni migración de datos reales.

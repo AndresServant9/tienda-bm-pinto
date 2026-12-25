@@ -69,19 +69,72 @@
   catch(error){if(token===epoch&&!denied(error)){message(error.status===409||error.code==='PT409'?'Otro entrenador ha guardado cambios o la plantilla ha cambiado. Conservamos tus marcas en pantalla; pulsa Consultar día para cargar la última versión antes de corregirla.':'No se confirmó el guardado. Conservamos tus marcas. Puedes reintentar; si ya se guardó, tendrás que volver a consultar el día.',true);}}
   finally{if(token===epoch){busy=false;controls();}}
  }
- async function checkMissingMembers(){
-  if(!day?.version||!team||day.cancelled)return;const token=epoch,date=day.date,key=team.key,version=day.version;
-  try{const roster=[];let total=0;do{const data=await rpc('bm_pinto_coach_roster_182',{p_team_key:key,p_offset:roster.length,p_limit:100});if(token!==epoch||day?.version!==version)return;if(!Array.isArray(data.players)||!Number.isInteger(data.total))throw Error('Datos inválidos');total=data.total;if(!data.players.length)break;roster.push(...data.players);}while(roster.length<total&&roster.length<1000);
-   const missing=roster.filter(p=>p.extra&&p.start_date&&p.start_date<=date&&!day.players.some(saved=>saved.key===p.key));$('attendanceIncludeMembers').hidden=!missing.length;$('attendanceIncludeHelp').hidden=!missing.length;$('attendanceIncludeHelp').textContent=missing.length?'Faltan jugadores habituales en esta lista: '+missing.map(p=>p.name).join(', ')+'. Puedes incluirlos, revisar sus marcas y guardar.':'';
-  }catch(error){if(token!==epoch)return;if(!denied(error)){$('attendanceIncludeMembers').hidden=false;$('attendanceIncludeHelp').hidden=false;$('attendanceIncludeHelp').textContent='No se pudo comprobar si faltan jugadores habituales. Pulsa Incluir jugadores añadidos para reintentar.';}}
+ // El servidor incluye solo las incorporaciones pendientes. Para instalaciones
+ // anteriores, consultar la plantilla por páginas hasta completar el despliegue.
+ async function missingMembers(refresh=false){
+  const current=day,key=team.key,token=epoch;
+  let candidates=current.pending_members;
+  if(refresh&&Array.isArray(candidates)){
+   const updated=await rpc('bm_pinto_coach_attendance_session_182',{p_team_key:key,p_day:current.date,p_kind:current.kind||'training'});
+   if(token!==epoch||day!==current)return null;
+   if(!validDay(updated)||updated.version!==current.version||updated.cancelled)throw Error('Sesión modificada');
+   candidates=updated.pending_members;
+  }
+  if(!Array.isArray(candidates)){
+   candidates=[];
+   let offset=0;
+   while(offset<1000){
+    const data=await rpc('bm_pinto_coach_roster_182',{p_team_key:key,p_offset:offset,p_limit:100});
+    if(token!==epoch||day!==current)return null;
+    if(!Array.isArray(data.players)||!Number.isInteger(data.total))throw Error('Datos inválidos');
+    candidates.push(...data.players.filter(p=>p.extra&&p.start_date&&p.start_date<=current.date));
+    offset+=data.players.length;
+    if(!data.players.length||offset>=data.total)break;
+   }
+  }
+  const saved=new Set(current.players.map(p=>p.key));
+  return candidates.filter(p=>!saved.has(p.key));
+ }
+ let memberCheck=0;
+ async function checkMissingMembers(refresh=false){
+  if(!day?.version||!team||day.cancelled)return;
+  const session=day,request=++memberCheck;
+  try{
+   const missing=await missingMembers(refresh);
+   if(!missing||session!==day||request!==memberCheck)return;
+   $('attendanceIncludeMembers').hidden=!missing.length;
+   $('attendanceIncludeHelp').hidden=!missing.length;
+   $('attendanceIncludeHelp').textContent=missing.length?'Faltan jugadores habituales en esta lista: '+missing.map(p=>p.name).join(', ')+'. Puedes incluirlos, revisar sus marcas y guardar.':'';
+  }catch(error){
+   if(session!==day||request!==memberCheck)return;
+   if(!denied(error)){
+    $('attendanceIncludeMembers').hidden=false;
+    $('attendanceIncludeHelp').hidden=false;
+    $('attendanceIncludeHelp').textContent='No se pudo comprobar si faltan jugadores habituales. Pulsa Incluir jugadores añadidos para reintentar.';
+   }
+  }
  }
  async function includeMembers(){
-  if(!day?.version||!team||busy||day.cancelled)return;const token=epoch,date=day.date,key=team.key;busy=true;controls();message('Consultando jugadores incorporados…');
-  try{const roster=[];let total=0;do{const data=await rpc('bm_pinto_coach_roster_182',{p_team_key:key,p_offset:roster.length,p_limit:100});if(token!==epoch)return;if(!Array.isArray(data.players)||!Number.isInteger(data.total))throw Error('Datos inválidos');total=data.total;if(!data.players.length)break;roster.push(...data.players);}while(roster.length<total&&roster.length<1000);
-   const additions=roster.filter(p=>p.extra&&p.start_date&&p.start_date<=date&&!day.players.some(saved=>saved.key===p.key));
-   if(!additions.length){message('No hay jugadores añadidos pendientes para esta fecha. Revisa su fecha de incorporación en Gestionar jugadores habituales.');return;}
-   if(window.confirm('Incluir en esta sesión: '+additions.map(p=>p.name).join(', ')+'. Revisa si asistieron y guarda los cambios.')){day.players.push(...additions.map(p=>({key:p.key,name:p.name,dorsal:p.dorsal,present:false,note:''})));renderDay();dirty=true;message('Jugadores incluidos sin guardar. Marca quién asistió y guarda la asistencia.');}
-  }catch(error){if(token===epoch&&!denied(error))message('No se pudo consultar la plantilla. Vuelve a intentarlo.',true);}finally{if(token===epoch){busy=false;controls();}}
+  if(!day?.version||!team||busy||day.cancelled)return;
+  const token=epoch;
+  memberCheck++;
+  busy=true;controls();message('Consultando jugadores incorporados…');
+  try{
+   const additions=await missingMembers(true);
+   if(token!==epoch||!additions)return;
+   if(!additions.length){
+    $('attendanceIncludeMembers').hidden=true;
+    $('attendanceIncludeHelp').hidden=true;
+    message('No hay jugadores añadidos pendientes para esta fecha. Revisa su fecha de incorporación en Gestionar jugadores habituales.');
+    return;
+   }
+   if(window.confirm('Incluir en esta sesión: '+additions.map(p=>p.name).join(', ')+'. Revisa si asistieron y guarda los cambios.')){
+    day.players.push(...additions.map(p=>({key:p.key,name:p.name,dorsal:p.dorsal,present:false,note:''})));
+    renderDay();dirty=true;message('Jugadores incluidos sin guardar. Marca quién asistió y guarda la asistencia.');
+   }else message('La lista se mantiene sin cambios.');
+  }catch(error){
+   if(token===epoch&&!denied(error))message('No se pudo actualizar la lista. Consulta de nuevo la sesión antes de añadir jugadores.',true);
+  }finally{if(token===epoch){busy=false;controls();}}
  }
  async function cancelSession(cancelled){
   if(!day?.version||!team||busy)return;const reason=cancelled?$('attendanceCancelReason').value.trim():'Recuperación de sesión cancelada';if(!reason){message('Indica el motivo de la cancelación.',true);return;}
@@ -160,7 +213,7 @@
  $('attendanceDate').onchange=controls;
  $('attendanceKind').onchange=()=>loadDay($('attendanceDate').value);
  $('attendanceCancel').onclick=()=>cancelSession(true);$('attendanceRestore').onclick=()=>cancelSession(false);$('attendanceHistoryKind').onchange=loadHistory;
- window.addEventListener('coach:roster-changed',event=>{if(team?.key===event.detail?.team_key&&!dirty&&!busy){if(day?.version===0)loadDay(day.date,day.kind||'training');else checkMissingMembers();}});
+ window.addEventListener('coach:roster-changed',event=>{if(team?.key===event.detail?.team_key&&!dirty&&!busy){if(day?.version===0)loadDay(day.date,day.kind||'training');else checkMissingMembers(true);}});
  for(const [id,delta]of [['attendanceDayPrevious',-1],['attendanceDayNext',1]])$(id).onclick=()=>{const date=$('attendanceDate').value;if(date&&!busy)loadDay(shiftDate(date,delta));};
  for(const [id,present]of [['attendanceAllPresent',true],['attendanceAllAbsent',false]])$(id).onclick=()=>{if(!day||busy||day.cancelled)return;for(const player of day.players){player.present=present;updateToggle(player);}changed();};
  $('attendanceDayTab').onclick=()=>switchView('day');$('attendanceHistoryTab').onclick=()=>switchView('history');$('attendanceHistoryLoad').onclick=loadHistory;

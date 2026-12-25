@@ -38,9 +38,9 @@ Regresiones: 588 comparaciones de cuotas de 190, panel, tienda, cabeceras, recur
 Orden futuro de publicación, manteniendo 2026/2027
 1. Comparar main y definiciones del servidor con esta rama, revisar copia de seguridad reciente y guardar las funciones anteriores. Si el guard de una migración detecta cambios, revisar su diferencia; no eliminar la comprobación para forzarla.
 2. Aplicar UNA ruta de cada SQL, en este orden:
-   supabase/migrations/20261207110623_campanas_independientes_191.sql
-   supabase/migrations/20261207111019_reglas_campana_192.sql
-   supabase/migrations/20261207111903_carnes_por_campana_193.sql
+   supabase/migrations/20261207145509_campanas_independientes_191.sql
+   supabase/migrations/20261207145557_reglas_campana_192.sql
+   supabase/migrations/20261207145627_carnes_por_campana_193.sql
    Las copias sql/191-..., sql/192-... y sql/193-... son idénticas. No aplicarlas como migraciones adicionales.
 3. Desplegar supabase/functions/enviar-carne-socio-campana/index.ts y enviar-carne-socio-prueba/index.ts, conservando verify_jwt=true y los secretos existentes. Desplegar recordatorio-cuotas/index.ts conservando verify_jwt=false y su autenticación por secreto Cron. No cambiar programación ni destinatarios al hacer este despliegue. Los envíos vitalicios y la descarga de carné existentes ya eligen plantilla por temporada; no necesitan cambiar su código en este bloque.
 4. Publicar los archivos de interfaz de esta rama. Comprobar alta, renovación con/sin nacimiento, privacidad, cuota y estado de campaña con una cuenta normal, además del panel. Una prueba real de recepción del carné se hace solo con destinatario autorizado y solicitud ficticia identificada.

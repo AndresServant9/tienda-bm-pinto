@@ -29,7 +29,7 @@ Limitaciones observadas:
 
 ## Publicación futura
 
-Aplicar una sola vez `supabase/migrations/20261204221444_partidos_federacion_185.sql` (copia numerada SQL 185), y publicar frontend + `functions/api/partidos.js`, `functions/package.json`, `lib/federation-calendar.mjs` y `_routes.json` mediante Git/Pages o Wrangler. La carga manual por arrastrar archivos en el dashboard de Cloudflare no compila Functions.
+La versión `supabase/migrations/20261204234958_partidos_federacion_185.sql` ya figura en el historial del club. El procedimiento original de publicación se conserva como referencia. Publicar el frontend con `functions/api/partidos.js`, `functions/package.json`, `lib/federation-calendar.mjs` y `_routes.json` mediante Git/Pages o Wrangler. La carga manual por arrastrar archivos en el dashboard de Cloudflare no compila Functions.
 
 `/api/partidos?equipo=ID` devuelve JSON deportivo; `&formato=ics` devuelve agenda. Lista de equipos cerrada, sin URL arbitraria, sin redirecciones upstream, límite de 1 MB/500 eventos y tiempo máximo de 10 segundos. Caché con clave normalizada para evitar saltos por parámetros extra. No requiere secretos ni modifica el esquema de tienda.
 
@@ -54,7 +54,7 @@ Por petición del club se retira el histórico de partidos de la pantalla: el fe
 
 ## Sedes, convocatoria y confirmación del entrenador (186)
 
-Implementado en la misma rama de desarrollo. Requiere aplicar SQL 186 después de 185 antes de publicar `partidos-gestion.js`, las páginas y los estilos actualizados. La migración canónica generada por CLI es `supabase/migrations/20261204230932_sedes_convocatorias_186.sql`; `sql/186-sedes-convocatorias.sql` es su copia numerada, no otra migración independiente. No se ha aplicado en producción.
+La versión `supabase/migrations/20261204235009_sedes_convocatorias_186.sql` se aplicó después de la 185. El archivo `sql/186-sedes-convocatorias.sql` es su copia numerada. Ambas versiones constan en el respaldo y no requieren una segunda ejecución.
 
 La suscripción oficial de equipo deja LOCATION vacío. Se comprobó también el PDF público `https://balonmano.isquad.es/imprimir_calendario_v3.php?id=1038716`: incluye emparejamientos, jornadas y marcadores, pero no pabellones ni direcciones. La ficha web sí ofrece sede, pero no se ha localizado una extracción automática estable que vincule lugar y partido con garantía. Por eso se implementa confirmación manual por partido, sin inferir su sede a partir del club o del equipo local.
 

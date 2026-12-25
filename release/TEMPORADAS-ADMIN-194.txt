@@ -27,7 +27,7 @@ Revisión y permisos
 
 Instalación futura, SIN abrir campañas
 1. Seguir primero release/CAMPANA-2027-191-193.txt: SQL 191, 192, 193 en ese orden y desplegar las tres funciones de correo adaptadas. Comprobar las plantillas oficiales privadas 2026 y 2027.
-2. Ejecutar SQL 194: sql/194-administracion-temporadas.sql o su migración equivalente supabase/migrations/20261207134333_administracion_temporadas_194.sql, UNA de las dos copias. Es repetible y se detiene si las funciones que reemplaza han cambiado de forma inesperada. Conserva sus definiciones anteriores en bm_pinto.function_upgrades_194.
+2. Ejecutar SQL 194: sql/194-administracion-temporadas.sql o su migración equivalente supabase/migrations/20261207145710_administracion_temporadas_194.sql, UNA de las dos copias. Es repetible y se detiene si las funciones que reemplaza han cambiado de forma inesperada. Conserva sus definiciones anteriores en bm_pinto.function_upgrades_194.
 3. Publicar los cambios del frontend de esta rama. Nuevos recursos: temporadas-admin.js y temporadas-admin.css. No omitirlos al preparar los recursos públicos.
 4. Entrar al panel con administrador, comprobar campañas y listados. Instalar 194 no abre ninguna campaña. En la fecha acordada, abrir desde el propio panel tras revisar.
 

@@ -1,5 +1,7 @@
 # Desarrollo de dorsales en inscripciones
 
+Antes de preparar una actualización de la base de datos, ejecuta `npm run test:migrations`. El [historial verificado](docs/migraciones.md) explica qué actualizaciones ya están aplicadas y cómo comparar el proyecto con el respaldo.
+
 Versión de integración 161. Las migraciones 140 y 160 y el padrón privado de dorsales deben estar instalados antes de publicar esta versión.
 
 ## Entorno aislado

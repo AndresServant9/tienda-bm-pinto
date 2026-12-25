@@ -22,7 +22,7 @@ Validación completada:
 - Revisión visual a 390 px y en escritorio. Sin desbordamiento horizontal.
 
 Orden de activación:
-1. Ejecutar sql/196-mis-datos-y-socio.sql en el proyecto tienda-bm-pinto. Su copia para migraciones está en supabase/migrations/20261209102615_mis_datos_y_estado_socio_196.sql. Ejecutar una de las copias.
+1. Ejecutar sql/196-mis-datos-y-socio.sql en el proyecto tienda-bm-pinto. Su copia para migraciones está en supabase/migrations/20261209105710_mis_datos_y_estado_socio_196.sql. Ejecutar una de las copias.
 2. Revisar los permisos y comprobar las cuatro funciones públicas 196 con una sesión propia verificada.
 3. Publicar los archivos de la rama sobre la versión actual de main, conservando cambios ajenos. El punto de partida revisado fue c3e7d925d7b49127f0b6652688171482a272990e.
 4. Comprobar /mis-datos, el menú Mi cuenta y el estado de socio en producción. La cuenta personal debe completar su DNI desde el formulario; no se ha vinculado de oficio.

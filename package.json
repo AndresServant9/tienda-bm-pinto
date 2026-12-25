@@ -4,6 +4,8 @@
  "private": true,
  "scripts": {
   "dev": "node dev/server.cjs",
+  "test:migrations": "node dev/test-migrations.cjs",
+  "test:integracion-235": "node dev/test-migrations.cjs && node dev/test-asistencia-233.cjs && node dev/test-integracion-235.cjs",
   "test": "node dev/test-dorsals.cjs && node dev/test-historical.cjs && node dev/test-release.cjs && node dev/test-history-links.cjs && node dev/test-confirmed-links.cjs && node dev/test-private-source.cjs",
   "test:form": "node dev/test-form.cjs",
   "test:http": "node dev/test-http.cjs",

@@ -31,8 +31,8 @@ No se ha añadido una pantalla administrativa para editar campañas. Ese control
 
 Orden para publicar cuando se solicite
 1. Verificar copia de seguridad y estado de las migraciones previas hasta 188.
-2. Aplicar supabase/migrations/20261206210413_panel_paginado_189.sql.
-3. Aplicar supabase/migrations/20261206210503_temporada_compartida_190.sql.
+2. Aplicar supabase/migrations/20261206220306_panel_paginado_189.sql.
+3. Aplicar supabase/migrations/20261206220427_temporada_compartida_190.sql.
    Las copias sql/189-panel-paginado.sql y sql/190-temporada-compartida.sql son idénticas a las respectivas migraciones. Usar una ruta u otra, nunca aplicar ambas como migraciones diferentes.
    SQL 190 guarda la definición previa de los tres procedimientos que adapta y falla si su forma ya no coincide con la inspeccionada. No modifica filas reales de solicitudes, compras o inscripciones.
 4. Publicar panel.html, panel.js, socios.html, socios.js, inscripciones.html, inscripcion.js, temporada-club.js y temporada-base.json. El JSON es la semilla de pruebas/Node; los navegadores obtienen las reglas del servidor.

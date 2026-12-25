@@ -8,7 +8,7 @@ Migraciones instaladas mediante el conector de Supabase:
 20261207145557 reglas_campana_192
 20261207145627 carnes_por_campana_193
 20261207145710 administracion_temporadas_194
-Los prefijos de los archivos locales corresponden a su generación original. Las versiones anteriores son las registradas en producción; no ejecutar db push para volver a aplicarlas por su fecha local.
+El 24 de diciembre se alinearon los prefijos locales con estas cuatro versiones del historial. Las cuatro ya se habían aplicado.
 
 Funciones de correo desplegadas, conservando secretos, destinatarios y configuración de acceso:
 enviar-carne-socio-campana v8, verify_jwt=true
