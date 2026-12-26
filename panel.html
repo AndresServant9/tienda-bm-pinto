@@ -81,6 +81,32 @@
   .member-count-filters strong { display: block; font-size: 1.25rem; }
   .member-age { font-size: .88rem; color: #534d47; }
   .member-help { padding: .75rem; background: #f6f4ef; border-radius: .55rem; }
+  #memberViews { display:flex; flex-wrap:wrap; gap:.4rem; width:fit-content; padding:.35rem; border-radius:.8rem; }
+  #memberViews button[aria-pressed=false] { color:#534d47; background:white; }
+  #memberViews button:hover { border-color:#a60832; }
+  #directoryTotal { color:#82112d; font-weight:700; padding:.25rem .7rem; border-radius:1rem; background:#fff0f3; }
+  #directoryTotal:empty { display:none; }
+  #directoryForm { display:grid; grid-template-columns: minmax(8rem,1fr) minmax(12rem,2fr) minmax(12rem,1.3fr) auto; align-items:end; gap:.75rem; }
+  #directoryRows { padding:0; list-style:none; margin:0; }
+  #directoryRows li { display:flex; align-items:center; gap:.4rem; padding:.75rem .4rem; border-bottom:1px solid #e4e0da; }
+  #directoryRows strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+  #directoryRows div { display:flex; flex-wrap:wrap; gap:.4rem; }
+  #directoryRows div:empty { display:none; }
+  #directoryRows span { padding:.1rem .5rem; border-radius:.4rem; background:#f4f2ee; color:#514843; font-size:.8rem; }
+  #directoryRows span.lifetime { background:#fff2c7; color:#6e470e; }
+  #directoryRows small { min-width:8rem; text-align:right; color:#5f5954; font-variant-numeric:tabular-nums; }
+  #directoryStatus { color:#534d47; font-size:.94rem; }
+  @media(max-width:850px) { #directoryForm { grid-template-columns:1fr 1fr; } }
+  @media(max-width:525px) {
+    #directoryForm { grid-template-columns:auto; }
+    #memberViews { width:100%; }
+    #memberViews button { flex:auto; padding-inline:.4rem; font-size:.9rem; }
+    #directoryRows li { flex-wrap:wrap; padding-inline:0; }
+    #directoryRows div { width:100%; order:3; }
+    #directoryRows small { min-width:0; font-size:.8rem; }
+    #directoryNav { gap:.25rem; font-size:.85rem; }
+    #directoryNav button { padding-inline:.6rem; }
+  }
 
 .club-tasks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.club-tasks .club-task{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:18px;border:1px solid #e3d9c8;border-radius:10px;background:#fff8e6;color:#282421;min-height:100px}.club-task strong{font-size:1.5rem}.club-task span{font-size:.95rem}.club-task-section h2{margin-bottom:8px}.club-task-section>p{color:#68635c;margin-bottom:18px}
 </style>
@@ -204,7 +230,34 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     </section>
     </section>
     <section id="membersPane" role="tabpanel" aria-labelledby="tabMembers" hidden>
-    <details class="surface" open>
+    <div class="surface" id="memberViews" role="group" aria-label="Consultas de socios">
+      <button id="memberViewRequests" aria-pressed="true" aria-controls="requestsDirectory" type="button">Solicitudes</button>
+      <button id="memberViewRoster" aria-pressed="false" aria-controls="memberDirectory" type="button">Listado de socios</button>
+    </div>
+    <section id="memberDirectory" class="surface" aria-labelledby="directoryTitle" hidden>
+      <div class="section-heading">
+        <h2 id="directoryTitle">Listado de socios</h2>
+        <span id="directoryTotal"></span>
+      </div>
+      <form id="directoryForm" role="search" aria-label="Buscar socios" autocomplete="off">
+        <label>Temporada<select id="directorySeason"><option value="">Campaña actual</option></select></label>
+        <label>Nombre o DNI/NIE completo<input id="directorySearch" type="search" maxlength="100" placeholder="Buscar socio" autocomplete="off" spellcheck="false"></label>
+        <label>Mostrar<select id="directoryFilter">
+          <option value="all">Todos</option><option value="lifetime">Vitalicios</option><option value="shared">Documento compartido</option>
+        </select></label>
+        <button type="submit">Consultar</button>
+      </form>
+      <p class="member-help" id="directoryArchive" hidden>El archivo de esta temporada incluye datos antiguos que pueden corresponder a simpatizantes. Las entradas de archivo se identifican en el listado.</p>
+      <p id="directoryStatus" role="status"></p>
+      <ul id="directoryRows" aria-label="Socios encontrados"></ul>
+      <nav class="pagination" id="directoryNav" aria-label="Páginas del listado de socios" hidden>
+        <button type="button" class="secondary" id="directoryPrev">Anterior</button>
+        <span id="directoryPage"></span>
+        <button type="button" class="secondary" id="directoryNext">Siguiente</button>
+      </nav>
+      <p class="results-note">Solo se muestran los tres últimos caracteres del documento. Este listado no acredita el derecho a voto.</p>
+    </section>
+    <details id="requestsDirectory" class="surface" open>
       <summary>Solicitudes de socios <span data-campaign-membership></span></summary>
       <div class="filter-grid">
         <label>Temporada <select id="memberSeason" disabled><option value="">Campaña actual</option></select></label>
@@ -277,7 +330,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
   </section>
 </main>
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
-<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=208" defer></script>
+<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=237" defer></script>
 <link rel="stylesheet" href="temporadas-admin.css?v=194"><script src="temporadas-admin.js?v=204" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 <link rel="stylesheet" href="entrenadores-admin.css?v=178"><link rel="stylesheet" href="roles-admin.css?v=228"><script src="roles-admin.js?v=228" defer></script>

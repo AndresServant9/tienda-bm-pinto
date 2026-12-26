@@ -12,6 +12,7 @@ let registrationPage = 1;
 let membershipFee;
 let supportsSeasonFilters=false;
 function configurePanelCampaigns(config){
+ memberDirectory.reset();
  membershipFee=config.membership.membershipFee;supportsSeasonFilters=config.panelSeasonFilters===true;
  const fallback=Number(config.membership.season.slice(0,4)),years=config.years||[fallback];
  for(const [id,kind] of [['registrationSeason','registration'],['memberSeason','membership']]){
@@ -30,6 +31,7 @@ function decodeRegistration(row){row.paymentFlags=row.payment_flags;row.accountE
 const panelTabs = [...document.querySelectorAll('[data-panel-tab]')];
 function selectPanel(id) {
   if(id==='coachesPane'&&get('tabCoaches').hidden)return;
+  if (id !== 'membersPane' && !get('memberDirectory').hidden) memberDirectory.reset();
   for (const tab of panelTabs) {
     const selected = tab.dataset.panelTab === id;
     tab.setAttribute('aria-selected', String(selected));
@@ -548,7 +550,7 @@ function renderTaskOverview(){
  const target=get('clubTasks');if(!target)return;target.replaceChildren();
  function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count==null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);}
  const registrationTask=(state='',due='',account='')=>{selectPanel('registrationsPane');clearRegistrationFilters();get('paymentState').value=state;get('dueFilter').value=due;get('accountFilter').value=account;get('registrationList').open=true;resetPageAndRender();get('registrationList').scrollIntoView({block:'start',behavior:'smooth'});};
- const memberTask=state=>{get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;selectPanel('membersPane');if(memberLoaded)void loadMembers();};
+ const memberTask=state=>{memberDirectory.requests();get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;selectPanel('membersPane');if(memberLoaded)void loadMembers();};
  task(registrationMeta?.tasks.review,'Inscripciones con justificantes en revisión',()=>registrationTask('in_review'));
  task(registrationMeta?.tasks.overdue,'Inscripciones con cuotas vencidas',()=>registrationTask('','overdue'));
  task(memberMeta?.counts.pending,'Socios por validar',()=>memberTask('pending'));
@@ -1031,6 +1033,117 @@ function renderMembers() {
       list.append(entry);
     }
 }
+// Consulta del padrón. Solo se carga al abrirlo y no se conserva entre sesiones.
+function createMemberDirectory({get, item, read, canRead}) {
+  const view = get('memberDirectory'), requests = get('requestsDirectory');
+  const search = get('directorySearch'), filter = get('directoryFilter'), season = get('directorySeason');
+  const status = get('directoryStatus'), list = get('directoryRows'), nav = get('directoryNav');
+  let generation = 0, page = 1, timer;
+
+  function clearResults() {
+    generation++;
+    clearTimeout(timer);
+    list.replaceChildren();
+    get('directoryTotal').textContent = status.textContent = '';
+    get('directoryArchive').hidden = nav.hidden = true;
+    view.removeAttribute('aria-busy');
+  }
+
+  function rowFor(person) {
+    const row = item('li', ''), badges = item('div', '');
+    if (person.lifetime) {
+      const badge = item('span', 'Vitalicio');
+      badge.className = 'lifetime';
+      badges.append(badge);
+    }
+    if (person.shared) badges.append(item('span', 'Documento compartido'));
+    if (person.archive) badges.append(item('span', 'Archivo'));
+    row.append(item('strong', person.name), badges,
+      item('small', person.ending ? 'DNI/NIE · •••' + person.ending : 'DNI/NIE no disponible'));
+    return row;
+  }
+
+  async function loadPage(next = 1) {
+    clearResults();
+    if (view.hidden || !canRead()) return;
+    const run = generation;
+    view.setAttribute('aria-busy', 'true');
+    status.textContent = 'Consultando el listado…';
+    try {
+      const data = await read({p_season:season.value, p_search:search.value.trim(), p_filter:filter.value, p_page:next});
+      if (run !== generation || !canRead()) return;
+      season.replaceChildren(...data.seasons.map(value => {
+        const option = item('option', value + (value === data.current ? ' · Actual' : ''));
+        option.value = value;
+        return option;
+      }));
+      season.value = data.season;
+      page = data.page;
+      get('directoryTotal').textContent = data.total + (data.total === 1 ? ' registro' : ' registros');
+      get('directoryArchive').hidden = !data.archive;
+      list.replaceChildren(...data.rows.map(rowFor));
+      const first = (page - 1) * 20 + 1;
+      status.textContent = data.matches
+        ? 'Mostrando ' + first + '–' + (first + data.rows.length - 1) + ' de ' + data.matches
+        : data.total ? 'No hay coincidencias con estos filtros.' : 'Todavía no hay socios en esta temporada.';
+      get('directoryPage').textContent = page + ' de ' + data.pages;
+      get('directoryPrev').disabled = page <= 1;
+      get('directoryNext').disabled = page >= data.pages;
+      nav.hidden = data.pages <= 1;
+    } catch (error) {
+      if (run !== generation) return;
+      clearResults();
+      status.textContent = error.code === '42501' || [401,403].includes(error.status)
+        ? 'Tu cuenta no tiene acceso al listado de socios.'
+        : 'No se pudo cargar el listado. Pulsa Consultar para volver a intentarlo.';
+    } finally {
+      if (run === generation) view.removeAttribute('aria-busy');
+    }
+  }
+
+  function show(roster) {
+    clearResults();
+    view.hidden = !roster;
+    requests.hidden = roster;
+    get('memberViewRoster').setAttribute('aria-pressed',String(roster));
+    get('memberViewRequests').setAttribute('aria-pressed',String(!roster));
+    if (roster) void loadPage();
+    else requests.open = true;
+  }
+  get('memberViewRequests').onclick = () => show(false);
+  get('memberViewRoster').onclick = () => show(true);
+  get('directoryForm').onsubmit = event => { event.preventDefault(); void loadPage(); };
+  season.onchange = filter.onchange = () => loadPage();
+  search.oninput = () => {
+    clearResults();
+    const text = search.value.trim();
+    if (/\d/.test(text) && !/^[0-9XYZ]\d{7}[A-Z]$/i.test(text.replace(/[\s.-]/g,''))) {
+      status.textContent = 'Escribe el DNI o NIE completo, incluida la letra.';
+      return;
+    }
+    timer = setTimeout(() => loadPage(), 300);
+  };
+  function move(delta) {
+    void loadPage(page + delta);
+    view.scrollIntoView?.({block:'start'});
+  }
+  get('directoryPrev').onclick = () => move(-1);
+  get('directoryNext').onclick = () => move(1);
+  return {
+    requests: () => show(false),
+    reset() {
+      show(false);
+      search.value = '';
+      season.replaceChildren(new Option('Campaña actual', ''));
+      filter.value = 'all';
+    }
+  };
+}
+const memberDirectory = createMemberDirectory({
+  get, item, read: args => rpc('bm_pinto_member_directory_237', args),
+  canRead: () => Boolean(token) && !get('panel').hidden
+});
+
 async function searchMembers(){memberPage=1;await loadMembers();}
 async function loadMembers(){
  const session=token;if(!session||memberActionBusy)return;const current=++memberLoadRevision;
@@ -1070,6 +1183,7 @@ get('refresh').addEventListener('click', async () => {
   }
 });
 function clearPanelSession() {
+  memberDirectory.reset();
   supportsSeasonFilters=false;for(const id of ['registrationSeason','memberSeason']){get(id).replaceChildren();get(id).disabled=true;}
   memberLoadRevision++;
   clearTimeout(registrationSearchTimer);clearTimeout(memberSearchTimer);registrationMeta=null;memberMeta=null;registrationError=false;registrationLoading=false;exportBusy=false;exportEpoch++;
