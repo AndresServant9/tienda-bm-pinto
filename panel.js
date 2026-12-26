@@ -1038,10 +1038,15 @@ function createMemberDirectory({get, item, read, canRead}) {
   const view = get('memberDirectory'), requests = get('requestsDirectory');
   const search = get('directorySearch'), filter = get('directoryFilter'), season = get('directorySeason');
   const status = get('directoryStatus'), list = get('directoryRows'), nav = get('directoryNav');
+  const download = get('directoryExport'), info = get('voteInfo');
+  let currentSeason = '', lastQuery;
   let generation = 0, page = 1, timer;
 
   function clearResults() {
     generation++;
+    download.disabled = true;
+    lastQuery = null;
+    info.hidden = true;
     clearTimeout(timer);
     list.replaceChildren();
     get('directoryTotal').textContent = status.textContent = '';
@@ -1056,6 +1061,7 @@ function createMemberDirectory({get, item, read, canRead}) {
       badge.className = 'lifetime';
       badges.append(badge);
     }
+    if (person.review) badges.append(item('span', person.review));
     if (person.shared) badges.append(item('span', 'Documento compartido'));
     if (person.archive) badges.append(item('span', 'Archivo'));
     row.append(item('strong', person.name), badges,
@@ -1079,6 +1085,17 @@ function createMemberDirectory({get, item, read, canRead}) {
       }));
       season.value = data.season;
       page = data.page;
+      currentSeason = data.current;
+      for (const option of filter.options) {
+        if (['vote','review'].includes(option.value)) option.disabled = currentSeason !== data.season;
+      }
+      lastQuery = {p_season:data.season,p_search:search.value.trim(),p_filter:filter.value};
+      download.disabled = !data.matches;
+      const voting = ['vote','review'].includes(filter.value);
+      info.hidden = !voting && currentSeason === data.season;
+      info.textContent = voting
+        ? 'Censo provisional a ' + data.as_of.split('-').reverse().join('/') + ' · 18 años cumplidos y 365 días seguidos como socio. Consulta «Voto pendiente de revisar» si faltan datos o se comparte documento.'
+        : 'Para consultar el derecho a voto, selecciona la campaña actual.';
       get('directoryTotal').textContent = data.total + (data.total === 1 ? ' registro' : ' registros');
       get('directoryArchive').hidden = !data.archive;
       list.replaceChildren(...data.rows.map(rowFor));
@@ -1113,7 +1130,33 @@ function createMemberDirectory({get, item, read, canRead}) {
   get('memberViewRequests').onclick = () => show(false);
   get('memberViewRoster').onclick = () => show(true);
   get('directoryForm').onsubmit = event => { event.preventDefault(); void loadPage(); };
-  season.onchange = filter.onchange = () => loadPage();
+  season.onchange = () => {
+    if (season.value !== currentSeason && ['vote','review'].includes(filter.value)) filter.value='all';
+    return loadPage();
+  };
+  filter.onchange = () => loadPage();
+  download.onclick = async () => {
+    if (!lastQuery || download.disabled || !canRead()) return;
+    const run = generation, query = lastQuery;
+    download.disabled = true;
+    try {
+      const data = await read({...query,p_export:true,p_page:1});
+      if (run !== generation || !canRead()) return;
+      if (data.rows.length !== data.matches || !data.matches) throw Error();
+      const label = filter.selectedOptions[0].textContent;
+      const table = [['Nombre y apellidos','DNI/NIE parcial','Temporada','Consulta','Filtro','Observaciones']];
+      for (const row of data.rows) table.push([row.name,row.ending?'•••'+row.ending:'',data.season,
+        data.as_of.split('-').reverse().join('/'),label,
+        [row.review,row.shared&&'Documento compartido',row.lifetime&&'Vitalicio',row.archive&&'Archivo'].filter(Boolean).join(' · ')]);
+      downloadCsv(table,'socios-'+query.p_filter+'-'+data.season.replace('/','-')+'-'+data.as_of+'.csv');
+      status.textContent = 'Descarga preparada · ' + data.matches + ' registros de todas las páginas.';
+    } catch {
+      if (run === generation) {
+        clearResults();
+        status.textContent = 'No se pudo descargar. Vuelve a consultar el listado.';
+      }
+    } finally { if (run === generation) download.disabled = false; }
+  };
   search.oninput = () => {
     clearResults();
     const text = search.value.trim();
@@ -1140,7 +1183,7 @@ function createMemberDirectory({get, item, read, canRead}) {
   };
 }
 const memberDirectory = createMemberDirectory({
-  get, item, read: args => rpc('bm_pinto_member_directory_237', args),
+  get, item, read: args => rpc('bm_pinto_member_directory_238', args),
   canRead: () => Boolean(token) && !get('panel').hidden
 });
 

@@ -20,7 +20,7 @@ async function test(role) {
     authorized:async (route,args) => {
       if (route.endsWith('admin_registration_page_189')) return {version:189,page:1,limit:20,total:0,rows:[],totals:{confirmed:0,in_review:0,pending:0},tasks:{review:0,overdue:0,unlinked:0},options:{teams:[],categories:[]},kits:{total:0,exportable:0,fitted:0},has_installments:false};
       if (route.endsWith('admin_member_page_189')) return {version:189,page:1,limit:20,total:0,rows:[],counts:{total:0,active:0,pending:0,approved:0,awaiting:0,rejected:0,card_issue:0}};
-      assert.ok(route.endsWith('bm_pinto_member_directory_237'));
+      assert.ok(route.endsWith('bm_pinto_member_directory_238'));
       calls++;
       if (held) await held;
       if (fail) throw {code:'42501'};

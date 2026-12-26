@@ -244,11 +244,16 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
         <label>Nombre o DNI/NIE completo<input id="directorySearch" type="search" maxlength="100" placeholder="Buscar socio" autocomplete="off" spellcheck="false"></label>
         <label>Mostrar<select id="directoryFilter">
           <option value="all">Todos</option><option value="lifetime">Vitalicios</option><option value="shared">Documento compartido</option>
+          <option value="vote">Con derecho a voto</option><option value="review">Voto pendiente de revisar</option>
         </select></label>
         <button type="submit">Consultar</button>
       </form>
       <p class="member-help" id="directoryArchive" hidden>El archivo de esta temporada incluye datos antiguos que pueden corresponder a simpatizantes. Las entradas de archivo se identifican en el listado.</p>
-      <p id="directoryStatus" role="status"></p>
+      <p class="member-help" hidden id="voteInfo"></p>
+      <div class="section-heading" style="margin-top:1rem">
+        <p id="directoryStatus" role="status"></p>
+        <button type="button" class="secondary" disabled id="directoryExport">Descargar búsqueda (CSV)</button>
+      </div>
       <ul id="directoryRows" aria-label="Socios encontrados"></ul>
       <nav class="pagination" id="directoryNav" aria-label="Páginas del listado de socios" hidden>
         <button type="button" class="secondary" id="directoryPrev">Anterior</button>
@@ -330,7 +335,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
   </section>
 </main>
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
-<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=237" defer></script>
+<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=238" defer></script>
 <link rel="stylesheet" href="temporadas-admin.css?v=194"><script src="temporadas-admin.js?v=204" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 <link rel="stylesheet" href="entrenadores-admin.css?v=178"><link rel="stylesheet" href="roles-admin.css?v=228"><script src="roles-admin.js?v=228" defer></script>
