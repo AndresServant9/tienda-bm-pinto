@@ -4,6 +4,8 @@ El respaldo del 24 de diciembre de 2026 contiene 36 versiones aplicadas, desde l
 
 El 25 de diciembre se aplicaron las versiones 233, 234 y 235. Sus nombres y huellas SQL se cotejaron directamente con el historial de Supabase y con las versiones probadas en local. Figuran en `confirmedAfterSnapshot` por separado hasta el próximo respaldo. Su incorporación deja 39 versiones comprobadas. La 235 mantiene la consulta del panel de socios y actualiza la huella que comprueba la 194.
 
+El 26 de diciembre de 2026 se aplicó la versión 236. El historial de Supabase y la copia del repositorio coinciden en nombre, versión y contenido. Son 40 versiones verificadas. La consulta del descuento de inscripción requiere sesión. El formulario público conserva la renovación 192, que llama internamente a la comprobación anterior. La limpieza de rechazos de cuotas queda reservada al disparador de la base de datos.
+
 ## Antes de preparar una publicación
 
 1. Ejecuta `npm run test:migrations` desde la raíz. Funciona sin conexión, con Node.js y sin credenciales. Comprueba los nombres, fechas y contenido de las versiones registradas. También compara las copias numeradas disponibles en `sql/`.

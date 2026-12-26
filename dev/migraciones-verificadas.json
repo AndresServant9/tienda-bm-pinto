@@ -38,10 +38,11 @@
     "20261219232603_amistosos_sin_federacion_230.sql": "1624e5adeef080e1ce295f71da96f3634da9bf7e152f9ea6220d7fed15fa2bc1",
     "20261223184038_pedidos_cuenta_232.sql": "ca3b131a740397dba4dd7eda611aabcf8dfd02e07fd6c45b5936a29565889218"
   },
-  "confirmedAt": "2026-12-25T19:41:41Z",
+  "confirmedAt": "2026-12-26T00:03:27Z",
   "confirmedAfterSnapshot": {
     "20261225194107_rendimiento_asistencia_233.sql": "52be3b9af1173742bd3a4e2f6b8fd26def0ec5db3075988193c1e2e9f561153e",
     "20261225194113_rendimiento_jugadores_234.sql": "13cfc74b0608abf8819a4f21d7a592c7c5c543614e2a95614ce99395c2380eaf",
-    "20261225194120_rendimiento_panel_socios_235.sql": "11ca6bcb85c6bbb225ead61ec15b6a0efd7815909b6ac73a86d6a869e415850e"
+    "20261225194120_rendimiento_panel_socios_235.sql": "11ca6bcb85c6bbb225ead61ec15b6a0efd7815909b6ac73a86d6a869e415850e",
+    "20261226000315_permisos_socios_cuotas_236.sql": "5f661bcc68f23949e4d9aeb4871b2fcaa50de2963e2c5b6ab045f3c1d13d9f4a"
   }
 }
