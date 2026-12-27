@@ -377,6 +377,14 @@ if (typeof document !== 'undefined') {
           throw Error('La sesión ha caducado. Introduce de nuevo el correo y la contraseña para enviar la inscripción; los datos del formulario se conservan.');
         }
         const failure = await response.json().catch(() => ({}));
+        if (response.status === 429 || failure.code === 'PT429') {
+          const minutes = Number(failure.details);
+          const wait = Number.isInteger(minutes) && minutes > 0 && minutes <= 60
+            ? 'en ' + minutes + (minutes === 1 ? ' minuto' : ' minutos') : 'más tarde';
+          const reason = failure.message === 'Límite horario de la cuenta'
+            ? 'Has alcanzado el límite de inscripciones de tu cuenta.' : 'Hay muchas inscripciones en este momento.';
+          throw Error(reason + ' Vuelve a intentarlo ' + wait + ' sin cerrar esta pantalla.');
+        }
         if (failure.code === 'PGRST202') throw Error('El envío de inscripciones no está disponible. Contacta con el club.');
         if(failure.code==='PT409')throw Error(/socio/i.test(failure.message || '') ? 'No se ha encontrado socio en la temporada actual.' : failure.message || 'Los datos de la inscripción han cambiado. Vuelve a revisarlos.');
         if(failure.code==='PT410') {
@@ -673,7 +681,15 @@ if (typeof document !== 'undefined') {
       if(!normalized)return false;
       if(!lookupResults.has(normalized)){
         setStatus(memberStatus,'Comprobando los DNI de socio…','info');
-        const response=await accountRequest('/rest/v1/rpc/bm_pinto_check_public_member',{identifier:normalized});
+        const check=()=>accountRequest('/rest/v1/rpc/bm_pinto_check_public_member',{identifier:normalized});
+        let response=await check();
+        if(response.data?.code==='PT429'){
+          setStatus(memberStatus,'Hay muchas consultas de socios. Volveremos a comprobar el descuento en unos segundos…','info');
+          await new Promise(resolve=>setTimeout(resolve,1100+Math.random()*900));
+          if(revision!==reviewRevision)throw Error('Has cambiado datos. Pulsa de nuevo Revisar inscripción.');
+          response=await check();
+          if(response.data?.code==='PT429')throw Error('La consulta de socios sigue ocupada. Espera unos segundos y pulsa Revisar inscripción. Tus datos se conservan.');
+        }
         if(!response.ok||typeof response.data!=='boolean')throw Error('No se pudo comprobar la condición de socio. Vuelve a revisar la inscripción en unos instantes.');
         lookupResults.set(normalized,response.data);
       }
