@@ -47,7 +47,29 @@
         response.status === 400 || response.status === 401 ? 'Correo o contraseña incorrectos. Si todavía no tienes cuenta, pulsa «Crear cuenta». Si acabas de registrarte, verifica tu correo.' : 'No se pudo conectar con el club. Inténtalo de nuevo.');
       error.status = response.status; error.code = data.code; error.serverMessage = data.message; throw error;
     }
+    if (path === '/rest/v1/rpc/bm_pinto_player_dossier' && data?.photo?.object_path) {
+      try { await readPrivate(data.photo,'base64',token); }
+      catch { data.photo.base64 = ''; } // A failed photo must not hide the rest of the dossier.
+    } else if (data?.object_path && (path === '/rest/v1/rpc/bm_pinto_download_registration_test_receipt' ||
+        (path === '/rest/v1/rpc/bm_pinto_review_membership_test' && !body?.p_approve))) {
+      await readPrivate(data,'file',token);
+    }
     return data;
+  }
+  async function readPrivate(item,field,token) {
+    if (!token || !/^(cuota|socio|foto)\/[a-f0-9-]{36}$/.test(item.object_path)) throw Error('Archivo no disponible');
+    const r = await fetch(base+'/storage/v1/object/authenticated/bm-pinto-privados/'+item.object_path,{
+      headers:{apikey:key,Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(45000)
+    });
+    if (!r.ok || r.headers.get('content-type')?.split(';')[0] !== item.mime) throw Error('No se pudo descargar el archivo.');
+    const blob = await r.blob();
+    if (!blob.size || blob.size>5242880) throw Error('Archivo no disponible');
+    item[field] = await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result.split(',')[1]);
+      reader.onerror=reader.onabort=()=>reject(Error('No se pudo leer el archivo.'));
+      reader.readAsDataURL(blob);
+    });
   }
   function normalize(data, user) {
     if (!data?.access_token || !data?.refresh_token || !user?.id || !user.email_confirmed_at) throw Error('Verifica el correo para acceder a tu cuenta.');
