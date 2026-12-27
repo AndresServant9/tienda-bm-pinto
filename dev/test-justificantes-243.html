@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Prueba local de justificantes</title>
+<pre id="result">En curso</pre>
+<script src="../justificantes.js"></script>
+<script>
+const waitForTest=setInterval(()=>{
+  if(document.querySelector('#result').textContent!=='En curso') clearInterval(waitForTest);
+},1);
+(async () => {
+  const {prepare,read} = ClubReceipts;
+  const assert = (ok,label) => {if (!ok) throw Error(label)};
+  const rejected = async (file, msg) => {
+    try { await prepare(file); } catch (e) {
+      assert(e.name==='ReceiptError' && e.message.includes(msg),e.message);
+      return;
+    }
+    throw Error('Se admitió ' + file.name);
+  };
+  const pdf = new File(['%PDF-1.5',new Uint8Array(6*1024*1024)],'p.pdf',{type:'application/pdf'});
+  await rejected(pdf,'PDF');
+  assert(await prepare(pdf,10)===pdf,'PDF de tienda');
+  await rejected(new File(['texto'],'a.jpg',{type:'image/jpeg'}),'Formato');
+  await rejected(new File([new Uint8Array(16*1024*1024)],'grande.png',{type:'image/png'}),'15 MB');
+  const c=document.createElement('canvas'),ctx=c.getContext('2d');
+  const photo=async type=>new File([await new Promise(r=>c.toBlob(r,type,0.99))],'prueba',{type});
+  c.width=2400; c.height=1900;
+  ctx.fillStyle='black';ctx.font='36px sans-serif';ctx.fillText('Transferencia de prueba 123,45 EUR',40,70);
+  const small=await photo('image/png');
+  assert(await prepare(small)===small,'PNG pequeño');
+  const noise=ctx.createImageData(2400,1750);
+  for(let i=0;i<noise.data.length;i+=4){
+    noise.data[i]=Math.random()*256;noise.data[i+1]=Math.random()*256;
+    noise.data[i+2]=Math.random()*256;noise.data[i+3]=255;
+  }
+  ctx.putImageData(noise,0,150);
+  const log=[];
+  for(const type of ['image/png','image/jpeg']){
+    const file=await photo(type),out=await prepare(file);
+    assert(file.size>5*1024*1024 && out.size<5*1024*1024 && out.type==='image/jpeg','Conversión '+type+' '+file.size);
+    const img=await createImageBitmap(out);
+    assert(img.width===2000 && img.height===1583,'Proporciones');
+    img.close();
+    assert((await read(file)).startsWith('/9j/'),'Base64 JPEG');
+    log.push(type+' '+file.size+' -> '+out.size);
+  }
+  const original=window.createImageBitmap;
+  window.createImageBitmap=()=>{throw Error('Sin conversión')};
+  const large=await photo('image/jpeg');
+  assert(await prepare(large,10)===large,'Recuperar original');
+  await rejected(large,'reducir');
+  window.createImageBitmap=original;
+  document.querySelector('#result').textContent='PASS '+log.join(', ');
+})().catch(e=>document.querySelector('#result').textContent='FAIL '+e.message);
+</script>

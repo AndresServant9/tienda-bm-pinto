@@ -162,7 +162,7 @@ function receiptForm(id, payment, context = {}) {
   input.type = 'file';
   input.accept = '.pdf,.jpg,.jpeg,.png';
   input.required = true;
-  const label = node('label', 'Justificante (PDF, JPG o PNG, máximo 5 MB)');
+  const label = node('label', 'Justificante (PDF hasta 5 MB · JPG o PNG hasta 15 MB, con reducción automática a 5 MB como máximo)');
   label.append(input);
   const button = node('button', 'Subir justificante');
   const feedback = node('p', '');

@@ -170,8 +170,8 @@ receiptStep.onsubmit = async event => {
   const file = receiptStep.elements.receipt.files[0];
   statusMessage.hidden = false;
   statusMessage.dataset.kind = 'error';
-  if (!file?.size || file.size > 5 * 1024 * 1024) {
-    statusMessage.textContent = 'Selecciona un PDF, JPG o PNG de hasta 5 MB.';
+  if (!file?.size) {
+    statusMessage.textContent = 'Selecciona un PDF, JPG o PNG.';
     return;
   }
   const controls = [...receiptStep.elements, ...choices];

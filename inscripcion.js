@@ -151,7 +151,7 @@ if (typeof document !== 'undefined') {
         (amount <= 0 ? ' · No tienes que hacer una transferencia ahora.' : '') : '';
     firstReceiptField.hidden = amount <= 0;
     firstReceiptLabel.textContent = 'Justificante del primer pago (' +
-      new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(amount) + ') · PDF, JPG o PNG, máximo 5 MB';
+      new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(amount) + ') · PDF hasta 5 MB · JPG o PNG hasta 15 MB, con reducción automática a 5 MB como máximo';
   }
 
   document.querySelector('#editRegistration').onclick = () => {
@@ -344,8 +344,8 @@ if (typeof document !== 'undefined') {
       accountPassword.setAttribute('aria-invalid', String(!accountPassword.value));
       return;
     }
-    if (needsReceipt && (!file?.size || file.size > 5 * 1024 * 1024)) {
-      setStatus(reviewStatus, 'Adjunta un justificante de hasta 5 MB para el primer pago.');
+    if (needsReceipt && (!file?.size)) {
+      setStatus(reviewStatus, 'Adjunta un justificante para el primer pago.');
       firstReceipt.focus();
       return;
     }
