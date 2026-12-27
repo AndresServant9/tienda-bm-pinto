@@ -16,8 +16,40 @@ const regPage=(page,total=47)=>({version:189,page,limit:20,total,rows:structured
   throw Error('Ruta inesperada '+route);
  }};
  const flush=async()=>{for(let i=0;i<6;i++)await tick();};
+ w.eval(fs.readFileSync(path.join(root,'salud-sistema.js'),'utf8'));
+ const original=w.ClubAuth.authorized;
+ let pct=70,consultas=0,resolveLate;
+ w.ClubAuth.authorized=async(route,args)=>{
+   if(!route.endsWith('system_health_246'))return original(route,args);
+   consultas++;
+   const data={checked:new Date(),database:5e6*pct,queue:{total:1,due:0,retry:1,repeated:0,late:0},
+     files:[{bucket:'bm-pinto-privados',bytes:pct*1e7,objects:3,missing:0,unlinked:1,unknown_size:0}],
+     jobs:[{name:'archivos-privados-244',active:true,last:new Date(),status:'failed'}]};
+   if(!pct)return new Promise(resolve=>resolveLate=()=>resolve(data));
+   return data;
+ };
  try{
   w.eval(fs.readFileSync(path.join(root,'panel.js'),'utf8'));await flush();assert.equal(d.getElementById('panel').hidden,false);assert.equal(d.getElementById('tabCoaches').hidden,process.argv.includes('--management'));assert.equal(d.querySelectorAll('#registrations>li').length,20);assert.match(d.getElementById('count').textContent,/47 inscripciones/);assert.match(d.getElementById('filteredPaymentTotals').textContent,/4700,00|4.700,00/);assert.ok(!calls.some(c=>c.route.endsWith('bm_pinto_list_registration_tests')));
+  const tab=d.getElementById('tabHealth'),report=d.getElementById('healthReport');
+  assert.equal(consultas,0);
+  assert.equal(tab.hidden,process.argv.includes('--management'));
+  tab.click();await flush();
+  if(tab.hidden){
+    w.location.hash='#salud';await flush();
+    assert.equal(consultas,0);assert.equal(d.getElementById('healthPane').hidden,true);
+  }else{
+    for(pct of [69,70,85,95]){
+      d.getElementById('healthRefresh').click();await flush();
+      assert.equal(report.querySelectorAll('progress').length,2);
+      assert.equal(report.textContent.includes('umbral del '+pct+' %'),pct>=70);
+      assert.match(report.textContent,/sin v.nculo/);assert.match(report.textContent,/Fallida/);
+    }
+    pct=0;d.getElementById('healthRefresh').click();await flush();
+    d.getElementById('tabRegistrations').click();resolveLate();await flush();
+    assert.equal(report.textContent,'');
+  }
+  console.log('PASS 246 health panel permissions and navigation');
+
   d.querySelector('[data-page-next]').click();await flush();assert.equal(calls.filter(c=>c.route.endsWith('admin_registration_page_189')).at(-1).args.p_page,2);assert.match(d.querySelector('[data-page-information]').textContent,/21–40 de 47/);
   d.getElementById('exportRegistrations').click();await flush();const csv=await blob.text();assert.equal(csv.trim().split('\r\n').length,48);assert.ok(csv.includes("'=SUM(1)"),'Se conserva la protección frente a fórmulas CSV');
   d.getElementById('reference').value='x';d.getElementById('reference').dispatchEvent(new w.Event('input'));d.getElementById('reference').value='xy';d.getElementById('reference').dispatchEvent(new w.Event('input'));await new Promise(r=>setTimeout(r,300));await flush();assert.equal(calls.filter(c=>c.route.endsWith('admin_registration_page_189')).at(-1).args.p_page,1);assert.equal(calls.filter(c=>c.route.endsWith('admin_registration_page_189')).at(-1).args.p_filters.reference,'xy');

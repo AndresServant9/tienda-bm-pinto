@@ -30,7 +30,8 @@ function decodeRegistration(row){row.paymentFlags=row.payment_flags;row.accountE
 
 const panelTabs = [...document.querySelectorAll('[data-panel-tab]')];
 function selectPanel(id) {
-  if(id==='coachesPane'&&get('tabCoaches').hidden)return;
+  if(!panelTabs.some(tab=>tab.dataset.panelTab===id&&!tab.hidden))return;
+  if(id!=='healthPane')window.ClubHealth?.clear();
   if (id !== 'membersPane' && !get('memberDirectory').hidden) memberDirectory.reset();
   for (const tab of panelTabs) {
     const selected = tab.dataset.panelTab === id;
@@ -38,6 +39,7 @@ function selectPanel(id) {
     tab.tabIndex = selected ? 0 : -1;
     get(tab.dataset.panelTab).hidden = !selected;
   }
+  if (id === 'healthPane' && token) window.ClubHealth?.refresh();
   if (id === 'seasonsPane' && token) window.ClubCampaignAdmin?.refresh();
   if (id === 'membersPane' && token && !memberLoaded) loadMembers();
 }
@@ -56,7 +58,7 @@ for (const [index, tab] of panelTabs.entries()) {
     visibleTabs[target].focus();
   });
 }
-window.addEventListener('hashchange',()=>{if(location.hash==='#roles')selectPanel('coachesPane');});
+window.addEventListener('hashchange',()=>{if(location.hash==='#roles')selectPanel('coachesPane');else if(location.hash==='#salud')selectPanel('healthPane');});
 
 async function request(path, body) {
   if (token && !path.startsWith('/auth/')) {
@@ -1226,6 +1228,7 @@ get('refresh').addEventListener('click', async () => {
   }
 });
 function clearPanelSession() {
+  get('tabHealth').hidden=true;
   memberDirectory.reset();
   supportsSeasonFilters=false;for(const id of ['registrationSeason','memberSeason']){get(id).replaceChildren();get(id).disabled=true;}
   memberLoadRevision++;
@@ -1272,9 +1275,10 @@ async function applyPanelSession(session) {
   const [admin,management]=await Promise.all([window.ClubAuth.isAdmin(),window.ClubAuth.canManageClub?window.ClubAuth.canManageClub():window.ClubAuth.isAdmin()]);
   if(current!==accessRevision)return;
   get('tabCoaches').hidden=!admin;
+  get('tabHealth').hidden=!admin;
   if(!management){get('status').textContent='Tu cuenta no tiene permisos de gestión del club.';return;}
   token=session.access_token;
-  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;configurePanelCampaigns(config);await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';if(admin&&location.hash==='#roles')selectPanel('coachesPane');void loadMembers(); }
+  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;configurePanelCampaigns(config);await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';if(admin&&location.hash==='#salud')selectPanel('healthPane');else if(admin&&location.hash==='#roles')selectPanel('coachesPane');void loadMembers(); }
   catch { if(current===accessRevision)get('status').textContent='No se pudo cargar el panel. Pulsa Actualizar o vuelve a abrirlo.'; }
 }
 window.ClubAuth.subscribe(applyPanelSession);

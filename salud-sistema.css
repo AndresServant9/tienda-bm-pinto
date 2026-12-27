@@ -1,0 +1,24 @@
+#healthReport { display:grid; gap:1rem; }
+#healthStatus, #healthReport small { display:block; font-size:.875rem; color:#5f5755; }
+#healthReport .health-grid, #healthReport .health-stats { display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#healthReport .health-stats { grid-template-columns:repeat(4,minmax(0,1fr)); margin:.8rem 0; }
+#healthReport .health-stats b { font-size:1.55rem; font-variant-numeric:tabular-nums; }
+#healthReport .health-card, #healthReport .health-banner { border:1px solid #e4e0da; border-radius:.85rem; padding:clamp(.85rem,2vw,1.3rem); min-width:0; }
+#healthReport h3 { font-size:1rem; margin:0 0 .45rem; }
+#healthReport ul { padding-left:1.2rem; margin:.4rem 0 0; }
+#healthReport .health-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.75rem 0; }
+#healthReport .health-row + .health-row { border-top:1px solid #eee9e5; }
+#healthReport .health-grid strong { font-size:1.45rem; }
+#healthReport .health-chip { font-size:.85rem; font-weight:700; padding:.3rem .65rem; border-radius:1rem; background:#f4f2ee; }
+#healthReport .green { color:#145738; background:#e9f7ef; --color:#18774b; }
+#healthReport .yellow { color:#644307; background:#fff5d5; --color:#be8300; }
+#healthReport .orange { color:#883706; background:#ffebdb; --color:#ca5505; }
+#healthReport .red { color:#94032b; background:#ffe2eb; --color:#ad0632; }
+#healthReport progress { display:block; appearance:none; width:100%; height:.65rem; margin:0 0 .8rem; border:0; border-radius:1rem; overflow:hidden; }
+#healthReport progress::-webkit-progress-bar { background:#eeeae6; }
+#healthReport progress::-webkit-progress-value { background:var(--color); }
+#healthReport progress::-moz-progress-bar { background:var(--color); }
+@media(max-width:42rem){
+ #healthReport .health-grid { grid-template-columns:minmax(0,1fr); }
+ #healthReport .health-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

@@ -144,6 +144,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
           <button id="tabMembers" type="button" role="tab" aria-selected="false" aria-controls="membersPane" data-panel-tab="membersPane" tabindex="-1">Socios</button>
           <button id="tabReminders" type="button" role="tab" aria-selected="false" aria-controls="remindersPane" data-panel-tab="remindersPane" tabindex="-1">Recordatorios</button>
           <button id="tabSeasons" type="button" role="tab" aria-selected="false" aria-controls="seasonsPane" data-panel-tab="seasonsPane" tabindex="-1">Temporadas</button>
+          <button id="tabHealth" type="button" role="tab" aria-selected="false" aria-controls="healthPane" data-panel-tab="healthPane" tabindex="-1" hidden>Salud del sistema</button>
           <button id="tabCoaches" type="button" role="tab" aria-selected="false" aria-controls="coachesPane" data-panel-tab="coachesPane" tabindex="-1" hidden>Roles y accesos</button>
         </div>
         <button id="logout" class="secondary" type="button">Cerrar sesión</button>
@@ -299,6 +300,14 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
         <div class="actions"><button id="campaignCancel" class="secondary" type="button">Cancelar</button><button id="campaignApply" type="button">Aplicar cambio</button></div>
       </dialog>
     </section>
+    <section id="healthPane" class="surface" role="tabpanel" aria-labelledby="tabHealth" hidden>
+      <div class="section-heading">
+        <h2>Salud del sistema</h2>
+        <button id="healthRefresh" class="secondary" type="button">Actualizar</button>
+      </div>
+      <p role="status" id="healthStatus"></p>
+      <div id="healthReport"></div>
+    </section>
     <section id="coachesPane" role="tabpanel" aria-labelledby="tabCoaches" hidden>
       <section class="surface" aria-labelledby="coachHeading">
         <div class="section-heading"><h2 id="coachHeading">Roles y accesos del club</h2><button id="showCoaches" class="secondary" type="button">Ver cuentas con roles</button></div>
@@ -335,7 +344,8 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
   </section>
 </main>
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
-<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=238" defer></script>
+<link rel="stylesheet" href="salud-sistema.css?v=246"><script src="salud-sistema.js?v=246" defer></script>
+<script src="temporada-club.js?v=194" defer></script><script src="panel.js?v=246" defer></script>
 <link rel="stylesheet" href="temporadas-admin.css?v=194"><script src="temporadas-admin.js?v=204" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 <link rel="stylesheet" href="entrenadores-admin.css?v=178"><link rel="stylesheet" href="roles-admin.css?v=228"><script src="roles-admin.js?v=228" defer></script>
