@@ -228,7 +228,7 @@ async function loadEnrollments(session) {
     const membership = get('membershipDiscount');
     membership.hidden = !discount || Number(discount.discount) <= 0;
     membership.textContent = membership.hidden ? '' :
-      'Descuento previsto en el alta de socio: ' + euro.format(discount.discount) + '.';
+      'Al solicitar el alta se comprobará el descuento de socio según los responsables y las cuotas pagadas.';
     enrollments.replaceChildren(...rows.map(row => enrollment(row, rejections)));
     applyPaymentFilter();
   }

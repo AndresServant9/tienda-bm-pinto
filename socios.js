@@ -10,7 +10,7 @@ const currency = new Intl.NumberFormat('es-ES', {style: 'currency', currency: 'E
 let draft;
 let reviewRequestId = crypto.randomUUID();
 let membershipCampaign,campaignError;
-const campaignReady=window.ClubCampaign.load().then(config=>{membershipCampaign=config.membership;document.querySelector('h1').textContent='Socios '+membershipCampaign.season;document.title='Socios '+membershipCampaign.season+' · Club Balonmano Pinto';document.querySelector('#membershipFeeNote').textContent='Cuota anual de socio de '+currency.format(membershipCampaign.membershipFee)+'. El club revisará tu justificante y te enviará el carné al validar la solicitud.';if(membershipCampaign.open===false)throw Error('Las altas y renovaciones de '+membershipCampaign.season+' todavía no están abiertas.');}).catch(error=>{membershipCampaign=null;campaignError=error.message||'No se pudo consultar la campaña. Recarga la página para reintentar.';clearStatus();for(const form of [profile,renewal])form.querySelector('button[type=submit]').disabled=true;});
+const campaignReady=window.ClubCampaign.load().then(config=>{membershipCampaign=config.membership;document.querySelector('h1').textContent='Socios '+membershipCampaign.season;document.title='Socios '+membershipCampaign.season+' · Club Balonmano Pinto';document.querySelector('#membershipFeeNote').textContent='Cuota anual de socio de '+currency.format(membershipCampaign.membershipFee)+'. El club te enviará el carné al validar la solicitud.';if(membershipCampaign.open===false)throw Error('Las altas y renovaciones de '+membershipCampaign.season+' todavía no están abiertas.');}).catch(error=>{membershipCampaign=null;campaignError=error.message||'No se pudo consultar la campaña. Recarga la página para reintentar.';clearStatus();for(const form of [profile,renewal])form.querySelector('button[type=submit]').disabled=true;});
 const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 campaignReady.then(()=>{if(membershipCampaign)window.ClubCampaign.linkPrivacy?.(document,membershipCampaign.privacyVersion);});
 for(const input of document.querySelectorAll('input[name=birth]')){input.min='1900-01-01';input.max=today;}
@@ -144,14 +144,15 @@ for (const form of [profile, renewal]) {
         controls.forEach(control => { control.disabled = false; });
       }
     }
-    draft = {submission: {p_id: reservation?.id ?? requestId, p_identifier: normalized, p_kind: kind, p_profile: data}};
+    const noPayment=kind==='new' && reservation && Number(reservation.membership_discount)===Number(reservation.base_fee);
+    draft = {noPayment,submission: {p_id: reservation?.id ?? requestId, p_identifier: normalized, p_kind: kind, p_profile: data}};
     requestSummary.textContent = kind === 'new'
       ? data.fullName + ' · ' + data.email + ' · ' +
         (reservation ? 'Importe a transferir: ' + currency.format(reservation.base_fee - reservation.membership_discount) + '.' +
           (reservation.membership_discount > 0
             ? ' Como la inscripción ya está pagada, aplicamos ' + currency.format(reservation.membership_discount) + ' de descuento en tu cuota de socio.' : '') +
           (reservation.pending_installment_discount > 0
-            ? ' Al validar el justificante, se aplicará un ajuste de ' + currency.format(reservation.pending_installment_discount) + ' en la última cuota de la inscripción.' : '')
+            ? ' Al validar la solicitud, se aplicará un ajuste de ' + currency.format(reservation.pending_installment_discount) + ' en la última cuota de la inscripción.' : '')
           : 'Cuota anual general: '+currency.format(membershipCampaign.membershipFee)+'.')
       : 'Renovación comprobada en el histórico de socios · Cuota anual general: '+currency.format(membershipCampaign.membershipFee)+'.';
     let conceptField=receiptStep.querySelector('[data-member-concept-name]');if(!conceptField){const label=document.createElement('label');label.dataset.memberConceptName='';label.textContent='Nombre y apellidos del socio para el concepto';const input=document.createElement('input');input.name='conceptName';input.type='text';input.maxLength=120;label.append(input);receiptStep.querySelector('#transferDetails').before(label);conceptField=label;}
@@ -160,7 +161,13 @@ for (const form of [profile, renewal]) {
     clearStatus();
     form.hidden = true;
     receiptStep.hidden = false;
-    receiptStep.elements.receipt.focus();
+    receiptStep.querySelector('h2').textContent=noPayment?'Revisar solicitud':'Revisar solicitud y adjuntar justificante';
+    receiptStep.elements.receipt.required=!noPayment;
+    receiptStep.elements.receipt.closest('label').hidden=!!noPayment;
+    document.querySelector('#transferDetails').hidden=!!noPayment;
+    if(noPayment)requestSummary.textContent+=' No necesitas hacer una transferencia ni adjuntar justificante.';
+    if(reservation?.review_amount>0)requestSummary.textContent+=' El club revisará los '+currency.format(reservation.review_amount)+' que exceden la cuota.';
+    (noPayment?receiptStep.elements.privacyRead:receiptStep.elements.receipt).focus();
   };
 }
 document.querySelector('#editRequest').onclick = selectMode;
@@ -170,7 +177,7 @@ receiptStep.onsubmit = async event => {
   const file = receiptStep.elements.receipt.files[0];
   statusMessage.hidden = false;
   statusMessage.dataset.kind = 'error';
-  if (!file?.size) {
+  if (!draft.noPayment && !file?.size) {
     statusMessage.textContent = 'Selecciona un PDF, JPG o PNG.';
     return;
   }
@@ -179,7 +186,7 @@ receiptStep.onsubmit = async event => {
   statusMessage.textContent = 'Enviando solicitud…';
   statusMessage.dataset.kind = 'info';
   try {
-    const encoded = await window.ClubReceipts.read(file);
+    const encoded = draft.noPayment ? null : await window.ClubReceipts.read(file);
     const response = await fetch(api, {
       method: 'POST',
       headers: {apikey: key, 'Content-Type': 'application/json'},
@@ -210,7 +217,7 @@ receiptStep.onsubmit = async event => {
     renewal.reset();
     selectMode();
     statusMessage.hidden = false;
-    statusMessage.textContent = 'Solicitud recibida. El club revisará el justificante y te enviará el carné cuando la valide.';
+    statusMessage.textContent = 'Solicitud recibida. El club te enviará el carné cuando la valide.';
     statusMessage.dataset.kind = 'success';
   } catch (error) {
     statusMessage.dataset.kind = 'error';

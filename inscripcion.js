@@ -47,7 +47,7 @@ function calculate(players, member, day = madridDate(),rules=season) {
     }
     return {...player, member: playerMember, memberDiscount, discount, payments, total: payments.reduce((sum, value) => sum + value, 0)};
   });
-  return {lines, laterDiscount: Math.min(rules.laterDiscountCap, eligible.filter(player => !(player.member ?? member)).length * rules.memberDiscount)};
+  return {lines, laterDiscount: eligible.some(player => !(player.member ?? member)) ? rules.memberDiscount : 0};
 }
 function normalizeIdentifier(value) {
   return String(value || '').replace(/[\s.-]/g, '').toUpperCase();
@@ -697,14 +697,31 @@ if (typeof document !== 'undefined') {
     }
     const checkedPlayers=new Map(),membershipMessages=[];
     const guardianClaim=form.elements.member.checked&&!form.elements.member.disabled;
-    const guardianMatches=guardianClaim?await isMember(form.elements.contactIdentifier.value):false;
-    if(guardianClaim)membershipMessages.push(guardianMatches?'Padre/Madre/Tutor: socio comprobado.':'No se ha encontrado socio en la temporada actual.');
+    let remaining=0;
+    if(guardianClaim){
+      const first=normalizeIdentifier(form.elements.contactIdentifier.value);
+      const second=normalizeIdentifier(form.elements.additionalGuardianIdentifier.value);
+      if(second && (!form.elements.additionalGuardianName.value.trim() || first===second))
+        throw Error('Indica el nombre y un DNI/NIE distinto para el segundo responsable.');
+      if(!clubSession?.token)throw Error('Inicia sesión con tu cuenta del club para comprobar el descuento familiar.');
+      setStatus(memberStatus,'Comprobando el descuento de socio…','info');
+      const result=await accountRequest('/rest/v1/rpc/bm_pinto_guardian_allowance_253',
+        {p_first:first,p_second:second},clubSession.token);
+      if(!result.ok||![-1,0,1,12].includes(result.data))throw Error('No se pudo comprobar el descuento. Vuelve a revisar la inscripción.');
+      remaining=result.data;
+      membershipMessages.push(remaining<0?'El descuento de este socio ya se ha aplicado esta temporada.':
+        remaining===0?'No se ha encontrado socio en la temporada actual.':
+        remaining===1?'Un responsable socio. El descuento se aplica al primer menor con cuota.':
+        'Dos responsables socios. Cada menor con cuota recibe el descuento.');
+    }
     for(const player of container.children){
       const minor=ageOnDate(field(player,'birth').value)<18;
       const ownClaim=!minor&&!field(player,'ownMember').disabled&&field(player,'ownMember').checked;
       const identifier=field(player,'playerId').disabled?(minor?form.elements.contactIdentifier.value:''):field(player,'playerId').value;
       const ownMatches=ownClaim?await isMember(identifier):false;
-      checkedPlayers.set(player,ownMatches||(minor&&guardianMatches));
+      const childDiscount=minor&&remaining>0&&(field(player,'team').disabled||field(player,'team').value!=='national');
+      if(childDiscount)remaining--;
+      checkedPlayers.set(player,ownMatches||childDiscount);
       if(ownClaim)membershipMessages.push((container.children.length>1?field(player,'playerName').value.trim()+': ':'')+(ownMatches?'Socio comprobado.':'No se ha encontrado socio en la temporada actual.'));
     }
     if(revision!==reviewRevision)throw Error('Has cambiado datos durante la comprobación. Pulsa de nuevo Revisar inscripción.');
@@ -794,9 +811,7 @@ if (typeof document !== 'undefined') {
         ? 'Pago único de ' + euro.format(total) + ' ' + singleDeadline + '.'
         : familyPayments.map(({deadline, label, amount}) => label + ' · ' + euro.format(amount) + ' ' + deadline).join(' | ');
       document.querySelector('#membership').textContent = !undecided && calculated.laterDiscount
-        ? payment === 'split'
-          ? 'Si os hacéis socios más adelante, el descuento de '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.memberDiscount)+' por menor elegible se aplicará al último pago pendiente. Si ya están confirmados todos los pagos, se aplicará a la cuota de socio, hasta '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(season.laterDiscountCap)+'.'
-          : 'Si os hacéis socios después de confirmar el pago único, el descuento previsto en el alta es de ' + euro.format(calculated.laterDiscount) + '.'
+        ? 'Si os hacéis socios después, se revisará el último plazo pendiente. Si ya está todo pagado, el descuento se aplicará al alta de socio y el club revisará cualquier exceso.'
         : '';
       setStatus(reviewStatus, undecided ? 'El equipo está pendiente de confirmar por el club.' : '', 'info');
       const testData = {

@@ -862,6 +862,7 @@ function renderMembers() {
         const fee = Number(data.membership_discount || 0);
         const installment = Number(data.installment_discount || 0);
         discounts.textContent = [
+          request.review_amount>0 ? 'Pendiente de revisión por el club · Exceso de descuento de '+money.format(request.review_amount) : '',
           fee ? 'Descuento en la cuota de socio: ' + money.format(fee) + ' · Cuota calculada: ' + money.format((request.base_fee ?? membershipFee) - fee) : '',
           installment ? 'Ajuste en la última cuota de inscripción: ' + money.format(installment) : '',
         ].filter(Boolean).join(' · ');
@@ -908,7 +909,8 @@ function renderMembers() {
       }
       const download = item('button', 'Descargar justificante');
       download.type = 'button';
-      download.hidden = Boolean(request.awaiting_receipt);
+      const feeCovered = Number(request.membership_discount)>=Number(request.base_fee??membershipFee);
+      download.hidden = Boolean(request.awaiting_receipt || feeCovered);
       (window.marcarArchivo || (button => button))(download,'Socios',request.id);
       const approve = item('button', 'Validar y ver siguiente');
       approve.type = 'button';
@@ -983,7 +985,9 @@ function renderMembers() {
       };
       approve.onclick = async () => {
         if (memberActionBusy) return;
-        if (!window.confirm('¿Has comprobado el ingreso? Se validará esta solicitud, se enviará el carné y se mostrará la siguiente pendiente.')) return;
+        const prompt = feeCovered ? 'La cuota queda cubierta por el descuento. No hay ingreso que comprobar.' : '¿Has comprobado el ingreso?';
+        const excess = request.review_amount>0 ? ' Quedan '+money.format(request.review_amount)+' para revisión del club.' : '';
+        if (!window.confirm(prompt+excess+' Se validará la solicitud y se enviará el carné.')) return;
         memberActionBusy = true;
         approve.disabled = rejectRequest.disabled = true;
         status.textContent = 'Validando solicitud…';
