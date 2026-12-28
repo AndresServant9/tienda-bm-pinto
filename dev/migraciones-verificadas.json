@@ -38,11 +38,28 @@
     "20261219232603_amistosos_sin_federacion_230.sql": "1624e5adeef080e1ce295f71da96f3634da9bf7e152f9ea6220d7fed15fa2bc1",
     "20261223184038_pedidos_cuenta_232.sql": "ca3b131a740397dba4dd7eda611aabcf8dfd02e07fd6c45b5936a29565889218"
   },
-  "confirmedAt": "2026-12-26T00:03:27Z",
+  "confirmedAt": "2026-12-28T16:57:50Z",
   "confirmedAfterSnapshot": {
     "20261225194107_rendimiento_asistencia_233.sql": "52be3b9af1173742bd3a4e2f6b8fd26def0ec5db3075988193c1e2e9f561153e",
     "20261225194113_rendimiento_jugadores_234.sql": "13cfc74b0608abf8819a4f21d7a592c7c5c543614e2a95614ce99395c2380eaf",
     "20261225194120_rendimiento_panel_socios_235.sql": "11ca6bcb85c6bbb225ead61ec15b6a0efd7815909b6ac73a86d6a869e415850e",
-    "20261226000315_permisos_socios_cuotas_236.sql": "5f661bcc68f23949e4d9aeb4871b2fcaa50de2963e2c5b6ab045f3c1d13d9f4a"
+    "20261226000315_permisos_socios_cuotas_236.sql": "5f661bcc68f23949e4d9aeb4871b2fcaa50de2963e2c5b6ab045f3c1d13d9f4a",
+    "20261226143412_listado_socios_237.sql": "456a7f167182829f42b40cfadde139bd1c5d93d4d0900a271bae8f82daaa8487",
+    "20261226151247_censo_socios_238.sql": "d0bd010b15f7ab50f3bdc5bb3f115017d9f1b1dcda3a700aed0aa61f6a59f065",
+    "20261226151728_adultos_239.sql": "29dc1fa6418fcad0849a83fe760d2cf7613871b73e24fbcefaad3983cb4c9062",
+    "20261226152119_antiguedad_vitalicia_240.sql": "e23b7456d20e9c00c920d05782f33b281da2fc3359a9b4424503319f81704b70",
+    "20261227091241_archivo_historico_241.sql": "bc758585a8d5cdd104a87d5e212a317266e88c7c8f7294e51fef5622f0d7ce2e",
+    "20261227095127_apertura_inscripciones_242.sql": "09489bd9f0857dab2cdb4e22842f2e8a68b79158a2b550ecdcd1f3589a617d55",
+    "20261227145114_archivos_privados_244.sql": "e0a1758d83c21628cdc9c1f1febf666e96ad8a66a2f668b372fef345fcf7cf46",
+    "20261227150130_reintentos_archivos_245.sql": "4e067e72d44761acb414a928a27b3f7c2c6a7b3c3b0898bfc437a75aeb5beae1",
+    "20261227192020_salud_sistema_246.sql": "bca7f81cce7b2fc3cd879e3c6aa94305f1e31bdfa56c2d1521de023324702635",
+    "20261228005816_archivo_temporadas_247.sql": "4fe29b9707af57f383cd2bff32ff44ec51d9bc7039dfbe72690b0a03704700e6",
+    "20261228010951_seguridad_archivo_248.sql": "da4c3173815527165739833b7a70a44b0dc0a533090bddf2125113801cbde313",
+    "20261228094552_retirar_auxiliares_249.sql": "18ec6a76a0e1cc9a4dc4645861611c0f39af31f02b17e98058ee7dc1a9987f65",
+    "20261228105227_retirar_entrenadores_anteriores_250.sql": "af9bc152b702b250753126d9002876d7081878b9b3b68bab9ca7d5ff7fd2e20c",
+    "20261228112203_revisar_envios_vitalicios_y_retirar_socios_anteriores_251.sql": "f36080fcb8322628ab22eb39a43790e046a26f463c8a7a4264acb08271552c92",
+    "20261228112658_retirar_consultas_anteriores_inscripciones_cuotas_252.sql": "bb2642c0469b9a322e09aed5ab08784b9af3e9ae6f3197b8c8f4ca502f3b0c3e",
+    "20261228143856_descuento_familiar_por_responsables_socios_253.sql": "06bdb817f2cfa0d5519672d408de71ae8257c82c4554b6c1e3a166087d76a322",
+    "20261228164330_retirar_enlace_invitado_y_asignacion_estadisticas_anteriores_254.sql": "10e0635ac7e57e5f5eaeecccae4797b731ab7d2d1bf1408004e52725b4f1c640"
   }
 }
