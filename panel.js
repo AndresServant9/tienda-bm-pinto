@@ -371,6 +371,7 @@ function render() {
           }
           if (payment.status === 'in_review' || payment.receipt_received_at) {
             const download = item('button', 'Descargar justificante');
+            (window.marcarArchivo || (button => button))(download,'Inscripciones',[row.id,payment.schedule,payment.installment].join(':'));
             download.type = 'button';
             download.onclick = async () => {
               download.disabled = true;
@@ -908,6 +909,7 @@ function renderMembers() {
       const download = item('button', 'Descargar justificante');
       download.type = 'button';
       download.hidden = Boolean(request.awaiting_receipt);
+      (window.marcarArchivo || (button => button))(download,'Socios',request.id);
       const approve = item('button', 'Validar y ver siguiente');
       approve.type = 'button';
       approve.hidden = Boolean(request.approved_at || request.rejected_at || request.awaiting_receipt ||

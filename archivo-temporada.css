@@ -1,0 +1,8 @@
+#archivoClub summary{font-weight:750;color:#98062c;cursor:pointer;padding:10px 0}
+#archivoClub details>div>div,#archivoClub article{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid #ded9d3;padding:16px 0;overflow-wrap:anywhere}
+#archivoClub strong{flex:1 1 190px}
+#archivoClub select{width:auto;max-width:100%}
+#archivoClub article>*:not(button){width:100%;margin:0}
+#archivoClub ul{max-height:17rem;overflow:auto;padding-inline-start:1.5rem;box-sizing:border-box}
+#archivoClub label{display:grid;gap:6px}
+#archivoClub [role=status]{color:#355840}

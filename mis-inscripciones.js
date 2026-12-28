@@ -127,7 +127,7 @@ function enrollment(row, rejections) {
 }
 
 function downloadReceipt(id, payment) {
-  const button = node('button', 'Descargar justificante');
+  const button = (window.marcarArchivo || (button => button))(node('button', 'Descargar justificante'),'Inscripciones',[id,payment.schedule,payment.installment].join(':'));
   button.type = 'button';
   button.onclick = async () => {
     const session = token;

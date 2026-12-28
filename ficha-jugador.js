@@ -105,7 +105,7 @@
   }else if(!info)members.append(node('p','El estado de socio no está disponible. Actualiza la ficha para comprobarlo.','player-empty'));
  }
  function receiptButton(id,payment){
-  const button=node('button','Descargar justificante'),feedback=node('span');button.type='button';feedback.setAttribute('role','status');
+  const button=(window.marcarArchivo || (button => button))(node('button','Descargar justificante'),'Inscripciones',[id,payment.schedule,payment.installment].join(':')),feedback=node('span');button.type='button';feedback.setAttribute('role','status');
   button.onclick=async()=>{const current=generation;button.disabled=true;feedback.textContent='';try{
    const receipt=await rpc('bm_pinto_download_registration_test_receipt',{p_id:id,p_schedule:payment.schedule,p_installment:payment.installment});if(current!==generation)return;
    const extension=({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'})[receipt?.mime];if(!extension||!receipt.file)throw Error('Archivo no disponible');

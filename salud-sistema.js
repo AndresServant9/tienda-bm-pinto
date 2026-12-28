@@ -47,6 +47,8 @@
     capacity('Base de datos',data.database,500e6,false);
     capacity('Archivos en Storage',sum('bytes'),1e9,true);
     page.append(metrics,el('small','Referencia del plan gratuito · Avisos al 70 %, 85 % y 95 %.'));
+    page.append(line('Archivo de temporadas','Fuera de Storage · Verifica cada copia en Temporadas',sum('archived')+' archivados'));
+    if(sum('processing'))alerts.push('Hay una retirada sin completar. Revisa el archivo de temporadas.');
     if(sum('unknown_size'))alerts.push('Algunos archivos aún no indican su tamaño.');
     const q=data.queue, queue=card('Traslado de archivos');
     if(q.repeated)alerts.push('Hay archivos con tres o más intentos. Revisa si siguen pendientes en la próxima actualización.');
