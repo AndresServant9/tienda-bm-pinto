@@ -10,8 +10,8 @@
  let state=null,epoch=0,user=null,busy=false,pending=null,lastFocus=null;
  const rpc=(name,args={})=>window.ClubAuth.authorized('/rest/v1/rpc/bm_pinto_admin_campaign_'+name+'_194',args);
  function status(text,error=false){get('campaignAdminStatus').textContent=text;get('campaignAdminStatus').className=error?'campaign-error':'results-note';}
- function closeReview(){pending=null;if(get('campaignReview').open)get('campaignReview').close();get('campaignReview').hidden=true;get('campaignReviewBody').replaceChildren();lastFocus?.focus();}
- function clear(){epoch++;state=null;busy=false;closeReview();lastFocus=null;get('campaignCancel').disabled=false;get('campaignApply').disabled=true;get('campaignAdminRefresh').disabled=false;get('campaignCards').replaceChildren();get('campaignHistory').replaceChildren();get('campaignCurrent').textContent='';status('');}
+ function closeReview(){pending=null;get('campaignReviewBody').inert=false;if(get('campaignReview').open)get('campaignReview').close();get('campaignReview').hidden=true;get('campaignReviewBody').replaceChildren();lastFocus?.focus();}
+ function clear(){epoch++;sportAdmin=false;state=null;busy=false;closeReview();lastFocus=null;get('campaignCancel').disabled=false;get('campaignApply').disabled=true;get('campaignAdminRefresh').disabled=false;get('campaignCards').replaceChildren();get('campaignHistory').replaceChildren();get('campaignCurrent').textContent='';status('');}
  function pairs(items){const dl=element('dl');for(const [title,value] of items){dl.append(element('dt',title),element('dd',value));}return dl;}
  function fees(season){const details=element('details'),list=element('ul');details.append(element('summary','Cuotas deportivas de referencia'));
   for(const category of season.rules.categories||[]){const total=category.installments.reduce((sum,n)=>sum+n,0);list.append(element('li',`${category.name}: ${money.format(total)} con pack · ${money.format(total-category.installments[0])} si ya tiene el pack`));}
@@ -22,6 +22,72 @@
   if(!state.history.length){list.append(element('li','Todavía no hay cambios realizados desde este panel.'));return;}
   for(const item of state.history){const time=new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short'}).format(new Date(item.created_at));list.append(element('li',`${actions[item.operation]||item.operation} · ${kinds[item.kind]} ${item.season} · ${item.actor} · ${time}`));}
  }
+ const sportRpc=(name,args={})=>window.ClubAuth.authorized('/rest/v1/rpc/bm_pinto_sport_'+name+'_257',args);
+ let sportAdmin=false;
+ function sportButton(cards){
+  if(!sportAdmin||!state.seasons.some(s=>s.year===state.clubYear+1))return;
+  const card=element('section',undefined,'campaign-card sport-card');
+  const button=element('button','Revisar cambio deportivo','secondary');
+  button.type='button';button.disabled=busy;
+  button.addEventListener('click',()=>reviewSport(button));
+  card.append(element('h3','Equipos y tienda · '+label(state.clubYear+1)),
+   element('p','Revisa entrenadores y jugadores que doblan antes de cambiar la temporada del club. Los cambios se aplican solo al confirmar.'),button);
+  cards.append(card);
+ }
+ async function reviewSport(button){
+  if(busy||!state)return;
+  const version=epoch;busy=true;button.disabled=true;status('Consultando las nuevas plantillas…');
+  try{
+   const plan=await sportRpc('preview');
+   if(version!==epoch)return;
+   if(plan?.year!==state.clubYear+1||!plan.token)throw Error('Actualiza las campañas antes de continuar.');
+   const body=get('campaignReviewBody'),applyButton=get('campaignApply'),dialog=get('campaignReview');
+   body.replaceChildren(element('h3','Cambio deportivo · '+label(plan.year)),
+    element('p','Cambiarán los equipos, la asistencia, la tienda y las actividades. Se conservan las sesiones anteriores. Los calendarios se vinculan por separado.'));
+   if(plan.reason)body.append(element('p',plan.reason,'campaign-warning'));
+   if(plan.missing.length)body.append(element('p','Equipos anteriores sin plantilla nueva · '+plan.missing.join(', ')+'. Revisa sus asignaciones cuando tengan jugadores.','campaign-warning'));
+   body.append(element('h4','Entrenadores'),element('p','Las propuestas aparecen marcadas. Puedes cambiarlas. Los permisos ya concedidos se conservan. A y B comparten entrenadores.'));
+   const teams=[],players=[];
+   function check(parent,text,checked=false,locked=false){
+    const row=element('label',undefined,'sport-check'),box=element('input');
+    box.type='checkbox';box.checked=checked;box.disabled=locked;box.addEventListener('change',update);
+    row.append(box,element('span',text));parent.append(row);return box;
+   }
+   for(const g of plan.groups){
+    const pair=['A','B'].includes(g.variant);
+    if(pair&&teams.some(t=>t.g.k===g.k&&t.pair))continue;
+    const groups=pair?plan.groups.filter(h=>h.k===g.k&&['A','B'].includes(h.variant)):[g];
+    const section=element('fieldset'),options=[];
+    section.append(element('legend',g.label+' · '+(groups.length>1?'A y B':g.variant||'Sin calendario')+' · '+g.n+' en plantilla'));
+    for(const c of plan.coaches){
+     const existing=groups.some(h=>h.assigned.includes(c.id));
+     const box=check(section,c.label+(existing?' · Ya asignado':''),existing||groups.some(h=>h.suggested.includes(c.id)),existing);
+     options.push({box,id:c.id});
+    }
+    teams.push({g,pair,options});body.append(section);
+   }
+   body.append(element('h4','Jugadores habituales de otros equipos'));
+   if(!plan.players.length)body.append(element('p','Sin incorporaciones anteriores.'));
+   for(const p of plan.players){
+    const box=check(body,p.name+' · '+(p.origin?p.origin+' → ':'')+p.label+(p.reason?' · '+p.reason:''),false,!!p.reason);
+    if(!p.reason)players.push({box,k:p.k,id:p.id});
+   }
+   const confirm=check(body,'He revisado las asignaciones y quiero activar '+label(plan.year)+'.');
+   function update(){
+    const coaches=teams.flatMap(({g,options})=>options.filter(o=>o.box.checked).map(o=>({k:g.k,fid:g.fid,id:o.id})));
+    const missing=teams.some(t=>!t.options.some(o=>o.box.checked));
+    const selected=players.filter(p=>p.box.checked).map(({k,id})=>({k,id}));
+    pending={sport:true,allowed:!plan.reason&&!!teams.length&&!missing&&confirm.checked,args:{p_year:plan.year,p_token:plan.token,p_coaches:coaches,p_players:selected}};
+    applyButton.disabled=busy||!pending.allowed;
+    get('campaignReviewStatus').textContent=missing?'Asigna al menos un entrenador a cada equipo.':coaches.length+' asignaciones · '+selected.length+' incorporaciones';
+   }
+   lastFocus=button;applyButton.textContent='Activar temporada deportiva';busy=false;update();
+   dialog.hidden=false;if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
+   dialog.scrollTop=0;status('');
+  }catch(error){if(version===epoch)status(error.serverMessage||error.message,true);}
+  finally{if(version===epoch){busy=false;button.disabled=false;}}
+ }
+
  function render(preferred={}){
   get('campaignCurrent').textContent=`Equipos y tienda: ${label(state.clubYear)} · Nuevas inscripciones: ${label(state.registrationYear)} · Nuevos socios: ${label(state.membershipYear)}`;
   const cards=get('campaignCards');cards.replaceChildren();
@@ -48,7 +114,7 @@
    }
    select.addEventListener('change',details);details();
   }
-  renderHistory();
+  sportButton(cards);renderHistory();
  }
  async function refresh(){
   if(busy)return;const version=++epoch;status('Consultando campañas…');get('campaignAdminRefresh').disabled=true;
@@ -58,7 +124,7 @@
    if(version!==epoch)return;user=session.user.id;
    const data=await rpc('state');if(version!==epoch)return;
    if(data?.version!==194||!Array.isArray(data.seasons)||!Array.isArray(data.history))throw Error('La gestión de temporadas no está disponible todavía en este servidor.');
-   state=data;render();status('Preparar una campaña no la abre. La apertura se realiza con una confirmación aparte.');
+   const admin=await window.ClubAuth.isAdmin?.();if(version!==epoch)return;sportAdmin=admin===true;state=data;render();status('Preparar una campaña no la abre. La apertura se realiza con una confirmación aparte.');
   }catch(error){if(version===epoch){state=null;get('campaignCards').replaceChildren();get('campaignHistory').replaceChildren();get('campaignCurrent').textContent='';status(error.serverMessage||error.message,true);}}
   finally{if(version===epoch)get('campaignAdminRefresh').disabled=false;}
  }
@@ -82,11 +148,12 @@
  async function apply(){
   if(!pending?.allowed||busy)return;busy=true;const version=epoch,request=pending;get('campaignApply').disabled=true;get('campaignCancel').disabled=true;get('campaignReviewStatus').textContent='Aplicando el cambio…';
   try{
-   const result=await rpc('apply',request.args);if(version!==epoch)return;
-   if(result?.version!==194||result.state?.version!==194)throw Error('No se pudo confirmar el resultado. Puedes reintentar el mismo envío.');
-   state=result.state;closeReview();render({[request.args.p_kind]:request.args.p_year});status('Cambio guardado.');window.dispatchEvent(new CustomEvent('club-campaigns-changed'));
+   if(request.sport)get('campaignReviewBody').inert=true;
+   const result=request.sport?await sportRpc('apply',request.args):await rpc('apply',request.args);if(version!==epoch)return;
+   if((request.sport?result?.year!==request.args.p_year:result?.version!==194)||result?.state?.version!==194)throw Error('No se pudo confirmar el resultado. Puedes reintentar el mismo envío.');
+   state=result.state;closeReview();render({[request.args.p_kind]:request.args.p_year});status(request.sport?'Temporada deportiva activada. Revisa los calendarios de Federación.':'Cambio guardado.');window.dispatchEvent(new CustomEvent('club-campaigns-changed'));
   }catch(error){if(version===epoch)get('campaignReviewStatus').textContent=error.serverMessage||error.message;}
-  finally{if(version===epoch){busy=false;get('campaignApply').disabled=!pending?.allowed;get('campaignCancel').disabled=false;if(state&&!pending)render({[request.args.p_kind]:request.args.p_year});}}
+  finally{if(version===epoch){busy=false;get('campaignReviewBody').inert=false;get('campaignApply').disabled=!pending?.allowed;get('campaignCancel').disabled=false;if(state&&!pending)render({[request.args.p_kind]:request.args.p_year});}}
  }
  get('campaignAdminRefresh').addEventListener('click',refresh);get('campaignCancel').addEventListener('click',()=>{if(!busy)closeReview();});get('campaignApply').addEventListener('click',apply);
  get('campaignReview').addEventListener('cancel',event=>{event.preventDefault();if(!busy)closeReview();});

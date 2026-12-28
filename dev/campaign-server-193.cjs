@@ -20,7 +20,7 @@ const routes={bm_pinto_campaign_settings_190:[[],()=>[]],bm_pinto_is_admin:[[],(
    if(endpoint==='/auth/v1/user')return user?send(res,{...user,email_confirmed_at:day+'T12:00:00Z'}):send(res,{message:'Cuenta ficticia requerida'},401);
    if(endpoint==='/auth/v1/logout')return send(res,{});
    if(endpoint.startsWith('/functions/'))return send(res,{message:'Ensayo local: no se envían correos.'},503);
-   const rpc=endpoint.split('/').pop();if(rpc==='bm_pinto_my_club_roles')return send(res,{coach:false});if(rpc==='bm_pinto_my_registration_dorsals'||rpc==='bm_pinto_my_registration_test_receipt_rejections')return send(res,[]);if(rpc==='bm_pinto_my_registration_test_membership_discount')return send(res,{discount:0});
+   const rpc=endpoint.split('/').pop();if(rpc==='bm_pinto_my_club_roles')return send(res,{coach:false,manage_club:adminPreview&&user?.id===users[1].id});if(rpc==='bm_pinto_my_registration_dorsals'||rpc==='bm_pinto_my_registration_test_receipt_rejections')return send(res,[]);if(rpc==='bm_pinto_my_registration_test_membership_discount')return send(res,{discount:0});
    if(!routes[rpc])return send(res,{message:'Esta herramienta no forma parte del ensayo de campaña.'},404);
    const task=async()=>{try{await db.query("select set_config('request.jwt.claim.sub',$1,false)",[user?.id||'']);const args=routes[rpc][1](b),result=await db.query('select public.'+rpc+'('+args.map((_,i)=>'$'+(i+1)).join(',')+') as data',args);send(res,result.rows[0].data);}catch(error){send(res,{message:error.message,code:error.code},400);}};queue=queue.then(task,task);await queue;return;
   }

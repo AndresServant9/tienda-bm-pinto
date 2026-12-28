@@ -10,3 +10,9 @@
 #campaignReview{color:#242424;background:white;border:1px solid #dcd7d0;border-radius:1rem;padding:1.5rem;width:min(92vw,40rem);max-height:88dvh;overflow-y:auto}
 #campaignReview::backdrop{background:#0007}#campaignReview h3{margin-top:0}#campaignReviewStatus:empty{display:none}
 @media(max-width:700px){#campaignCards{grid-template-columns:1fr}.campaign-card .actions button{flex:1 1 11rem}}
+#campaignCards .sport-card{grid-column:1/-1;background:#faf9f7}
+#campaignReview .sport-check{display:flex;align-items:flex-start;gap:.65rem;min-height:44px;padding:.65rem 0;margin:0;font-weight:500;overflow-wrap:anywhere}
+#campaignReview .sport-check input{flex:0 0 auto;width:1.15rem;height:1.15rem;margin:.13rem 0 0;accent-color:#ae0030}
+#campaignReview .sport-check:has(input:disabled){color:#635c58}
+#campaignReview fieldset{min-width:0;margin:1rem 0;border-radius:.65rem;border:1px solid #ded9d3}
+#campaignReviewBody>.sport-check:last-child{border-top:1px solid #ded9d3;margin-top:1rem;font-weight:700}

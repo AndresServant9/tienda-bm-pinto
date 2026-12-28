@@ -10,7 +10,7 @@ try{
  w.eval(fs.readFileSync('dev-guard.js','utf8'));w.eval(fs.readFileSync('club-auth.js','utf8'));await w.ClubAuth.signIn('admin@example.test','PruebaLocal123!');
  for(const name of ['temporada-club.js','panel.js','temporadas-admin.js'])w.eval(fs.readFileSync(name,'utf8'));
  await until(()=>!d.getElementById('panel').hidden,'Panel cargado');assert.equal(d.getElementById('registrationSeason').value,'2026');assert.equal(d.getElementById('registrationSeason').disabled,false);
- assert.ok(!calls.some(c=>c.path.endsWith('campaign_state_194')));d.getElementById('tabSeasons').click();await until(()=>d.querySelectorAll('.campaign-card').length===2,'Campañas cargadas');
+ assert.ok(!calls.some(c=>c.path.endsWith('campaign_state_194')));d.getElementById('tabSeasons').click();await until(()=>d.querySelectorAll('[data-campaign-kind]').length===2,'Campañas cargadas');
  const button=(kind,operation)=>d.querySelector(`[data-campaign-kind=${kind}] [data-campaign-action=${operation}]`);
  const review=async(kind,operation)=>{button(kind,operation).click();await until(()=>d.getElementById('campaignReview').open,'Revisión abierta');};
  if(!future){
