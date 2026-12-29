@@ -1,6 +1,6 @@
 :root {
   --club-red: #c00835;
-  --club-yellow: #ffe25a;
+  --store-accent: #9e062d;
   --club-line: #dedad6;
   --club-shadow: 0 5px 18px #2416180a;
 }
@@ -35,7 +35,8 @@ header.club-masthead #cartButton {
 }
 header.club-masthead #cartButton, body .club-hero-actions a {display: inline-flex}
 header.club-masthead #cartButton {grid-area: 1 / 3; gap: 7px}
-#count {background: var(--club-yellow);color: #191919;border-radius: 20px;min-width: 21px;padding: 2px 5px;font-size: 13px}
+body > .notice {background: var(--store-accent);color: #fff}
+#count {background: var(--store-accent);color: #fff;border-radius: 20px;min-width: 21px;padding: 2px 5px;font-size: 13px}
 header.club-masthead :is(.club-nav,.club-navigation) {grid-column: 1 / -1}
 header.club-masthead .club-account-bar > button:hover,
 header.club-masthead #cartButton:hover {background: #ffffff20}
@@ -46,9 +47,9 @@ body .hero {
   margin: 12px 0;
 }
 body .hero h1 {margin: 0;line-height: 1.02}
-.hero h1 span {display: block;color: var(--club-yellow)}
+.hero h1 span {display: block;color: var(--store-accent)}
 body .hero p {margin: 8px 0;line-height: 1.4}
-body .hero .club-motto {color: var(--club-yellow);font-weight: 700;margin-bottom: 0;overflow-wrap: anywhere}
+body .hero .club-motto {color: var(--store-accent) !important;font-weight: 700;margin-bottom: 0;overflow-wrap: anywhere}
 .club-hero-actions {margin: 14px 0 0}
 body .club-hero-actions a, #grid .info button:enabled,
 #hubLogin, #registration button[type=submit], .registration-step-actions button:not(.secondary),
