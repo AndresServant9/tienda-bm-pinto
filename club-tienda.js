@@ -82,8 +82,31 @@ $('#filters').onclick=e=>{if(!e.target.dataset.filter)return;document.querySelec
 // El carrito pertenece a este navegador. Las tarifas se calculan siempre con el catálogo actual.
 const cartKey='bm-pinto.cart.v1',cartTTL=7*24*60*60*1000;
 let cartSnapshot=null,cartTimer,cartBusy=false,cartInMemory=false;
+const floatingCart=document.createElement('button');
+floatingCart.id='floatingCart';
+floatingCart.type='button';
+floatingCart.hidden=true;
+floatingCart.setAttribute('aria-haspopup','dialog');
+const floatingQty=document.createElement('span');
+floatingCart.append($('#cartButton svg').cloneNode(true),floatingQty);
+document.querySelector('main').append(floatingCart);
+floatingCart.onclick=showCart;
+let cartAbove=false;
+function refreshFloatingCart(){
+  const qty=$('#count').textContent;
+  floatingCart.hidden=!cartAbove || !Number(qty);
+  floatingQty.textContent=qty;
+  floatingCart.setAttribute('aria-label','Abrir carrito ('+qty+')');
+}
+if('IntersectionObserver' in window){
+  new IntersectionObserver(([entry])=>{
+    cartAbove=entry.boundingClientRect.bottom<=0;
+    refreshFloatingCart();
+  }).observe($('#cartButton'));
+}
 function refreshCount(){
   $('#count').textContent=String(basket.reduce((n,x)=>n+Number(x.data.qty),0));
+  refreshFloatingCart();
 }
 function validCartLine(line){
   if(!line||!Number.isInteger(line.id)||!products[line.id]||comingSoonProducts.has(line.id)||line.name!==products[line.id][0])return false;

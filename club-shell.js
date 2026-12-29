@@ -150,7 +150,7 @@
   accountMenu.querySelectorAll('a,button').forEach(control=>control.addEventListener('click',()=>{accountMenu.open=false;}));
   dialog.addEventListener('close',()=>{form.elements.password.value='';});
   bar.querySelector('[data-login]').onclick = open;
-  bar.querySelector('[data-logout]').onclick = async () => { await auth.signOut(); };
+  bar.querySelector('[data-logout]').onclick = async () => { await auth.signOut({returnToStore:true}); };
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
   dialog.querySelector('[data-create-account]').onclick = () => { dialog.close(); window.dispatchEvent(new Event('club-create-account')); };
   form.onsubmit = async event => {

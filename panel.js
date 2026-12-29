@@ -1268,7 +1268,7 @@ function clearPanelSession() {
   get('panel').hidden = true;
   get('login').hidden = false;
 }
-get('logout').addEventListener('click', () => window.ClubAuth.signOut());
+get('logout').addEventListener('click', () => window.ClubAuth.signOut({returnToStore:true}));
 let accessRevision=0, panelUserId=null;
 async function applyPanelSession(session) {
   if(session?.user.id && session.user.id === panelUserId && token){token=session.access_token;return;}

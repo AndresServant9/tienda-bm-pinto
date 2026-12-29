@@ -86,8 +86,8 @@
     await auth.acceptSession(data);
     // El observador carga el historial usando la misma cuenta que el resto del club.
   };
-  historyLogout.onclick = () => auth.signOut();
-  document.getElementById('clubLogout').onclick = () => auth.signOut();
+  historyLogout.onclick = () => auth.signOut({returnToStore:true});
+  document.getElementById('clubLogout').onclick = () => auth.signOut({returnToStore:true});
   const oldAdminSubmit = document.getElementById('clubLoginForm');
   oldAdminSubmit.onsubmit = async event => {
     event.preventDefault();

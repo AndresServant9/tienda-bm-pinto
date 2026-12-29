@@ -152,7 +152,22 @@
   if(minor){
   const family=card('playerFamily',(data.family.name||'Familia').replace(/^Familia de Familia de /,'Familia de '));
   const siblingLinks=node('div',undefined,'player-actions');for(const p of data.siblings){const a=node('a',p.name);a.href=familyPlayerLink(p.id,data.admin?'panel.html':'mis-inscripciones.html');siblingLinks.append(a);}family.append(siblingLinks);
-  for(const c of data.contacts){const article=node('article');article.append(node('h3',c.name));if(data.membership_state)article.append(memberBadge(data.membership_state.contacts?.[c.id],data.membership_state.season));fields(article,[['Relación',({father:'Padre',mother:'Madre',guardian:'Padre/Madre/Tutor',self:'Titular',account:'Cuenta familiar'})[c.relationship]||c.relationship],['Correo',c.email],['Teléfono',c.phone],['Vínculo',c.confirmed?'Relación confirmada':'Pendiente de confirmar por el club'],['Cuenta de acceso',c.has_account?'Cuenta familiar autorizada':'Este contacto no tiene acceso de cuenta']]);if(data.admin&&c.id&&c.confirmed&&!c.has_account){const revoke=node('button','Desvincular compras de este contacto');revoke.type='button';const message=node('p');message.setAttribute('role','status');revoke.onclick=async()=>{revoke.disabled=true;try{await rpc('bm_pinto_revoke_family_contact',{p_contact_id:c.id});await loadDossier(data.player.id,generation);}catch{message.textContent='No se pudo desvincular. Si tiene una cuenta autorizada, el club debe revisar su acceso.';}finally{revoke.disabled=false;}};article.append(revoke,message);}family.append(article);}
+  for(const c of data.contacts){const article=node('article');article.append(node('h3',c.name));if(data.membership_state)article.append(memberBadge(data.membership_state.contacts?.[c.id],data.membership_state.season));fields(article,[['Relación',({father:'Padre',mother:'Madre',guardian:'Padre/Madre/Tutor',self:'Titular',account:'Cuenta familiar'})[c.relationship]||c.relationship],['Correo',c.email],['Teléfono',c.phone],['Vínculo',c.confirmed?'Relación confirmada':'Pendiente de confirmar por el club'],['Cuenta de acceso',c.has_account?'Cuenta familiar autorizada':'Este contacto no tiene acceso de cuenta']]);if(data.admin&&c.id&&c.confirmed&&!c.has_account){if(c.email && ['mother','father','guardian'].includes(c.relationship)){
+     const authorize=node('button','Autorizar cuenta familiar');
+     authorize.type='button';
+     const result=node('p');result.setAttribute('role','status');
+     authorize.onclick=async()=>{
+      if(!window.confirm('¿Has comprobado que '+c.email+' pertenece a '+c.name+' y puede consultar las fichas de todos los menores de esta familia, sus pagos y los pedidos familiares?'))return;
+      authorize.disabled=true;
+      try{
+       await rpc('bm_pinto_link_family_account',{p_family_id:data.family.id,p_email:c.email});
+       await loadDossier(data.player.id,generation);
+      }catch{result.textContent='Comprueba que el correo esté verificado y que la cuenta no pertenezca a otra familia.';}
+      finally{authorize.disabled=false;}
+     };
+     article.append(authorize,result);
+    }
+    const revoke=node('button','Desvincular compras de este contacto');revoke.type='button';const message=node('p');message.setAttribute('role','status');revoke.onclick=async()=>{revoke.disabled=true;try{await rpc('bm_pinto_revoke_family_contact',{p_contact_id:c.id});await loadDossier(data.player.id,generation);}catch{message.textContent='No se pudo desvincular. Si tiene una cuenta autorizada, el club debe revisar su acceso.';}finally{revoke.disabled=false;}};article.append(revoke,message);}family.append(article);}
   if(data.admin){
    const contactTools=node('details');contactTools.append(node('summary','Añadir responsable o correo de compras'));
    contactTools.append(node('p','Puede haber comprado como invitado, sin cuenta del club. Al confirmar el correo, sus pedidos se verán en las fichas de los hijos menores de esta familia. Este vínculo no permite iniciar sesión.','player-note'));
@@ -193,10 +208,18 @@
  }
  async function load(session){const account=session?.user?.id||null;if(lastAccount===account)return;lastAccount=account;const current=++generation;clear();get('playerStatus').textContent=account?'Consultando ficha…':'Inicia sesión con tu cuenta del club para consultar las fichas.';if(!account)return;
   try{const admin=await (auth.canManageClub?auth.canManageClub():auth.isAdmin());if(current!==generation)return;isClubAdmin=admin;const back=params.get('return');get('backToPlayers').href=['panel.html','mis-inscripciones.html','mi-club.html'].includes(back)?back:admin?'panel.html':'mis-inscripciones.html';
+   if(back==='familia')get('backToPlayers').href='ficha-jugador.html?familia=1&return=mis-inscripciones.html';
    if(back==='datos-jugadores.html'&&admin)get('backToPlayers').href='/datos-jugadores'+(listContext?'?lista='+encodeURIComponent(listToken):'');
    if(params.has('player'))await loadDossier(params.get('player'),current);
    else if(params.has('registration')||params.has('history'))await showSource(current);
-   else{const rows=await rpc('bm_pinto_family_players');if(current!==generation)return;get('familyRoster').hidden=false;get('familyRoster').querySelector('h2').textContent=admin?'Fichas de jugadores':'Mis fichas';get('playerStatus').textContent=rows.length?'Selecciona una ficha para consultar sus datos, cuotas y pedidos.':'Todavía no hay fichas vinculadas. Se crean al confirmar la inscripción o al revisar el archivo.';for(const p of rows){const a=node('a',p.name+(p.category?' · '+p.category:''));a.href='ficha-jugador.html?player='+encodeURIComponent(p.id)+'&return='+encodeURIComponent(admin?'panel.html':'mis-inscripciones.html');get('familyRosterEntries').append(a);}}
+   else{
+    const personal=params.get('familia')==='1';
+    if(personal)title('Fichas de mi familia');
+    const rows=await rpc(personal?'bm_pinto_my_players_259':'bm_pinto_family_players');
+    if(current!==generation)return;
+    get('familyRoster').hidden=false;
+    get('familyRoster').querySelector('h2').textContent=personal?'Jugadores vinculados a mi cuenta':admin?'Fichas de jugadores':'Mis fichas';
+    get('playerStatus').textContent=rows.length?'Selecciona una ficha para consultar sus datos, cuotas y pedidos.':'Todavía no hay fichas vinculadas. Se crean al confirmar la inscripción o al revisar el archivo.';for(const p of rows){const a=node('a',p.name+(p.category?' · '+p.category:''));a.href='ficha-jugador.html?player='+encodeURIComponent(p.id)+'&return='+encodeURIComponent(personal?'familia':admin?'panel.html':'mis-inscripciones.html');get('familyRosterEntries').append(a);}}
   }catch{if(current===generation){clear();get('playerStatus').textContent='No se pudo abrir la ficha. Revisa tu acceso y vuelve a intentarlo desde el listado.';}}
  }
  get('confirmFamilyLink').onclick=async()=>{const input=get('familyAccountEmail');if(!input.value||!input.reportValidity())return;const button=get('confirmFamilyLink');button.disabled=true;try{await showSource(generation,input.value.trim());}catch{get('playerStatus').textContent='No se pudo vincular la ficha. Revisa el correo, la fecha de nacimiento y los datos del archivo.';}finally{button.disabled=false;}};

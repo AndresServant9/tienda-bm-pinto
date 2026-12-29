@@ -109,7 +109,20 @@
     if (!refreshing) refreshing = refresh().finally(() => { refreshing = null; });
     return refreshing;
   }
-  async function signOut() {
+  async function signOut({returnToStore=false}={}) {
+    try { return await endSession(); }
+    finally {
+      if(returnToStore && !isolated) {
+        try {
+          sessionStorage.removeItem('club.navigation.session217');
+          sessionStorage.removeItem('club.navigation.pending217');
+        } catch {}
+        history.scrollRestoration='manual';
+        location.replace('/');
+      }
+    }
+  }
+  async function endSession() {
     const session = read();
     if(isolated)localEpoch=crypto.randomUUID();else try { localStorage.setItem(epochKey, crypto.randomUUID()); } catch {}
     write(null);

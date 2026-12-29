@@ -293,6 +293,6 @@ form.onsubmit = async event => {
   catch(error) { setMessage(error.message,'error'); }
   finally { form.elements.password.value='';button.disabled=false; }
 };
-get('signout').onclick = () => window.ClubAuth.signOut();
+get('signout').onclick = () => window.ClubAuth.signOut({returnToStore:true});
 window.ClubAuth.subscribe(applyFamilySession);
 window.ClubAuth.getSession().then(applyFamilySession).catch(error=>setMessage(error.message,'error'));
