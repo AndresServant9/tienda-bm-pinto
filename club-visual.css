@@ -89,7 +89,7 @@ main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3p
 #filters button {min-height: 44px;border-radius: 10px}
 #grid {gap: 18px}
 #grid .card {border-radius: 16px;box-shadow: var(--club-shadow)}
-#grid .art {aspect-ratio: 3/2;height: auto;width: 100%;overflow: hidden}
+#grid .art {background: #f4f4f4;aspect-ratio: 3/2;height: auto;width: 100%;overflow: hidden}
 #grid .catalog-photo {object-fit: contain}
 #grid .info {padding: 18px}
 #grid h3 {font-size: 1.23rem;line-height: 1.2;letter-spacing: -.025em}
