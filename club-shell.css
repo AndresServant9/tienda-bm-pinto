@@ -101,6 +101,9 @@ header.club-masthead .brand small{letter-spacing:.08em}
 body .hero{margin:1rem 0;padding:24px 30px;grid-template-columns:1fr .45fr}
 body .hero h1{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;margin:.6rem 0}
 body .hero img{max-height:180px}
+body .hero .family-note{font-size:.9rem}
+body .hero .family-note a{display:inline;padding:0;background:transparent;text-decoration:underline;text-underline-offset:.2em}
+.hub-page .club-account-bar [data-login]{display:none}
 body .hero p{margin:.65rem 0;max-width:600px}
 .club-hero-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
 body .hero .club-hero-secondary{background:transparent;border:1px solid #ffffff65}
@@ -131,19 +134,19 @@ body .benefits{padding:.75rem 1rem;font-size:.85rem;gap:.75rem}
 .member-data-actions small{display:block}
 dialog .close{min-width:44px;min-height:44px}
 @media(max-width:600px){
- header.club-masthead{padding:.85rem;gap:.75rem .4rem;margin:.75rem 0}
+ body header.club-masthead{display:grid;padding:.85rem;gap:.75rem .4rem;margin:.75rem 0}
  header.club-masthead .club-identity>img{width:36px;height:40px;flex-basis:36px}
- header.club-masthead .club-identity{gap:.5rem}
+ header.club-masthead .club-identity{gap:.5rem;grid-column:1 / -1;overflow-wrap:anywhere}
+ header.club-masthead .club-account-bar{grid-column:1 / -1;grid-row:2;flex-wrap:wrap;gap:.3rem}
+ header.club-masthead .club-account-bar>[data-install]{font-size:.8rem}
  header.club-masthead .club-identity p{font-size:.72rem}
  header.club-masthead .club-identity strong{font-size:.85rem}
  header.club-masthead .club-identity small{font-size:.62rem}
  header.club-masthead .club-account-menu>summary{padding:.5rem .6rem;font-size:.85rem;gap:.3rem}
- header.club-masthead .club-account-bar{gap:.3rem}
- header.club-masthead .club-account-bar>[data-install]{position:absolute;top:calc(100% + .5rem);right:0;font-size:.8rem}
  header.club-masthead .club-account-panel{width:min(310px,calc(100vw - 3.5rem))}
- header.club-masthead .club-navigation{grid-column:1 / -1;grid-row:2;display:grid;grid-template-columns:.8fr 1.4fr .8fr}
+ header.club-masthead .club-navigation{grid-column:1 / -1;grid-row:auto;display:grid;grid-template-columns:.8fr 1.4fr .8fr}
  header.club-masthead .club-navigation a{font-size:.84rem;padding:.5rem .3rem}
- header.club-masthead #cartButton{grid-row:3;grid-column:1 / -1;justify-self:end;padding:.5rem .8rem}
+ header.club-masthead #cartButton{grid-row:auto;grid-column:1 / -1;justify-self:end;padding:.5rem .8rem}
  body .club-store-header{margin:.75rem 1rem;max-width:calc(100% - 2rem)}
  body .hero{grid-template-columns:1fr;padding:20px;margin-top:.75rem}
  body .hero h1{font-size:36px}
