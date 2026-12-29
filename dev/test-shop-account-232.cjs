@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const html = fs.readFileSync(require.resolve('../index.html'),'utf8');
+const html = fs.readFileSync(require.resolve('../club-tienda.js'),'utf8');
 function extract(name) {
   const start = html.indexOf('async function '+name+'(');
   assert.ok(start >= 0);

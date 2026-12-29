@@ -16,7 +16,7 @@ function open(raw,now=start){
   w.structuredClone=structuredClone;
   w.ClubAuth={current:()=>null,getSession:async()=>null,subscribe(){},emailVerification:()=>null};
   const run=code=>vm.runInContext(code,dom.getInternalVMContext());
-  for(const s of d.scripts)if(!s.src&&s.textContent.trim())run(s.textContent);
+  run(fs.readFileSync(require.resolve('../club-tienda.js'),'utf8'));
   return {w,d,run,get:()=>w.localStorage.getItem(key)};
 }
 (async()=>{

@@ -1,5 +1,5 @@
 'use strict';
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),{JSDOM}=require('jsdom');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{JSDOM}=require('jsdom');
 const root=path.resolve(__dirname,'..');
 for(const file of fs.readdirSync(root).filter(x=>x.endsWith('.html'))){
  const html=fs.readFileSync(path.join(root,file),'utf8'),dom=new JSDOM(html);
@@ -9,16 +9,20 @@ for(const file of fs.readdirSync(root).filter(x=>x.endsWith('.html'))){
   if(!value||/^(https?:|data:|\/\/)/.test(value))continue;
   assert.ok(fs.existsSync(path.join(root,value.split('?')[0].replace(/^\//,''))),'recurso ausente '+file+' '+value);
  }
+ const doc=dom.window.document;
+ if(file==='index.html'){
+  const scripts=[...doc.scripts].map(el=>el.getAttribute('src')?.split('?')[0]);
+  assert.equal(scripts.filter(src=>src==='/club-tienda.js').length,1);
+  assert.ok(scripts.indexOf('/club-store.js')>scripts.indexOf('/club-tienda.js'));
+  for(const id of ['grid','productForm','cart','checkoutForm','checkoutSubmit','cartButton']){
+   assert.equal(doc.querySelectorAll('#'+id).length,1,id);
+  }
+ }
+ for(const script of doc.scripts)assert.ok(script.src||!script.textContent.trim(),'Script incrustado en '+file);
  dom.window.close();
 }
 const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
 assert.match(headers,/connect-src 'self' https:\/\/dfwnzfznhnkcqrdcydnx\.supabase\.co;/);
 assert.match(headers,/frame-ancestors 'none'/);assert.match(headers,/object-src 'none'/);
-// Comparar con el punto de partida publicado, no con una versión anterior a
-// las mejoras de tienda que ya se integraron en main.
-const baseline='origin/main';
-const navigationVersion=text=>text.replace(/\r\n/g,'\n').replace(/club-shell\.js\?v=\d+/g,'club-shell.js?v=VERSION');
-const original=navigationVersion(execFileSync('git',['show',baseline+':index.html'],{cwd:root,encoding:'utf8'}));
-const current=navigationVersion(fs.readFileSync(path.join(root,'index.html'),'utf8'));
-assert.equal(current,original,'el catalogo y checkout operativos permanecen intactos');
-console.log('PASS: paginas publicadas sin demo, recursos locales presentes, CSP de produccion y tienda/checkout intactos.');
+assert.ok(headers.includes("script-src 'self';"),'Solo se permiten scripts locales');
+console.log('PASS: recursos publicados, estructura de tienda y CSP de producción.');
