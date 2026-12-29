@@ -51,7 +51,10 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    d.getElementById('checkoutForm').elements.recipient.value='Persona de compra';d.getElementById('checkoutForm').elements.recipient.dispatchEvent(new w.Event('input'));d.getElementById('transferReference').textContent='BMP-FICTICIO';await tick();const bank=d.querySelector('#checkoutTransfer .transfer-details');assert.ok(bank);assert.match(bank.textContent,/TIENDA/);assert.match(bank.textContent,/Persona de compra/);assert.match(bank.textContent,/BMP-FICTICIO/);assert.equal(d.getElementById('transferReference').textContent,'BMP-FICTICIO','Se conserva la referencia usada por el servidor');
    const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
    for(const script of d.scripts)if(!script.src&&script.textContent.trim())assert.ok(headers.includes(createHash('sha256').update(script.textContent).digest('base64')),'CSP coincide');
-   const assets=[...html.matchAll(/\/assets\/catalogo\/[a-f0-9]+\.(?:png|jpg|webp)/g)].map(m=>m[0]);assert.ok(assets.length>=20);
+   assert.equal(d.querySelector('.hero .club-motto')?.textContent,'#ContigoSomosMasGrandes');
+   const assets=new Set([...html.matchAll(/\/assets\/catalogo\/(?:normalizadas\/)?[\w-]+\.(?:png|jpg|webp|svg)/g)].map(m=>m[0]));
+   assert.ok(assets.size>=20,'imágenes distintas del catálogo');
+   for(const name of ['pack-recto','pack-slim'])assert.ok(assets.has('/assets/catalogo/normalizadas/'+name+'.svg'),name);
    for(const asset of assets)assert.ok(fs.statSync(path.join(root,asset.slice(1))).size>0,'imagen incluida');
    console.log('PASS UX tienda: sesión invitado/usuario, una cabecera, disponibles primero, búsqueda, portero, carrito local, imágenes y CSP.');
  }finally{dom.window.close();}

@@ -48,7 +48,7 @@ body .hero {
 body .hero h1 {margin: 0;line-height: 1.02}
 .hero h1 span {display: block;color: var(--club-yellow)}
 body .hero p {margin: 8px 0;line-height: 1.4}
-.hero .club-motto {display: none}
+body .hero .club-motto {color: var(--club-yellow);font-weight: 700;margin-bottom: 0;overflow-wrap: anywhere}
 .club-hero-actions {margin: 14px 0 0}
 body .club-hero-actions a, #grid .info button:enabled,
 #hubLogin, #registration button[type=submit], .registration-step-actions button:not(.secondary),
@@ -108,7 +108,7 @@ main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3p
   .club-share-label {display: none}
   header.club-store-header .club-account-panel {right: -60px}
   body .hero {padding: 18px;grid-template-columns: 1fr;background: linear-gradient(112deg,#1c1c1e 77%,#490d1c 77% 81%,#ac082f 81% 92%,#da123e 92%)}
-  body .hero img,body .hero p:not(.club-delivery-estimate),body .benefits {display: none}
+  body .hero img,body .hero p:not(.club-delivery-estimate):not(.club-motto),body .benefits {display: none}
   body .hero h1 {font-size: 34px}
   body .hero .club-delivery-estimate {max-width: 78%;margin-bottom: 0}
   body .club-hero-actions a {padding: 10px 13px;font-size: 15px}
