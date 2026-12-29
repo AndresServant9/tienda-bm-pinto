@@ -93,12 +93,6 @@ main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3p
 #grid .catalog-photo {object-fit: contain}
 #grid .info {padding: 18px}
 #grid h3 {font-size: 1.23rem;line-height: 1.2;letter-spacing: -.025em}
-#grid .prices {align-items: center;flex-wrap: wrap;gap: 6px;margin: 16px 0}
-.prices > div:last-child {text-align: right;margin-left: auto}
-#grid .prices small {font-size: 12px}
-#grid .prices strong {font-size: 17px;color: #605959}
-#grid .prices > div:first-child strong {font-size: 24px;color: var(--club-red)}
-.saving {font-size: 12px;font-weight: 750;background: #fff2a8;padding: 4px 7px;border-radius: 6px}
 @media(max-width: 760px) {
   body header.club-masthead {padding: 7px 8px;gap: 4px;margin: 8px auto}
   header.club-masthead .club-identity {gap: 6px}
@@ -167,3 +161,12 @@ main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3p
 }
 .club-load-error > button:hover {background: #ffe2ea}
 .club-load-error > button:focus-visible {outline: 2px solid #8a0629; outline-offset: 3px}
+.price-block {margin: 14px 0}
+.price-general, .price-member {display: flex;justify-content: space-between;align-items: center;gap: 8px}
+.price-general {color: #191919;font-weight: 650;padding: 0 4px}
+.price-general strong {font-size: 28px;line-height: 1.2}
+.price-member {background: var(--club-red);border-radius: 999px;padding: 6px 16px 6px 6px;margin-top: 8px}
+.price-member span {background: #191919;color: white;border-radius: 999px;padding: 5px 12px;font-size: 13px;font-weight: 700}
+.price-member strong {color: var(--club-yellow);font-size: 21px}
+.price-note {margin: 6px 4px 0;text-align: right;font-size: 13px;color: #605959}
+.price-note a {color: #910528}
