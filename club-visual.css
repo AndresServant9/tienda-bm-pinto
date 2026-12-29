@@ -133,3 +133,37 @@ main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3p
   #filters button {padding: 5px;font-size: 13px}
   #grid .info {padding: 14px}
 }
+
+#productForm select[data-size-required][aria-invalid="true"] {
+  border-color: #a60832;
+}
+.club-size-error:not([hidden]) {
+  display: block;
+  margin-top: 4px;
+  color: #8a0629;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.club-load-error {
+  padding: .85rem 1rem;
+  border: 2px solid #a60832;
+  border-radius: .5rem;
+  background: #fff0f3;
+  color: #8a0629;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.club-load-error > button {
+  display: block;
+  min-height: 44px;
+  margin: .65rem 0 0;
+  padding: .5rem .85rem;
+  border: 1px solid #8a0629;
+  border-radius: .375rem;
+  background: #fff;
+  color: #8a0629;
+  font: inherit;
+  cursor: pointer;
+}
+.club-load-error > button:hover {background: #ffe2ea}
+.club-load-error > button:focus-visible {outline: 2px solid #8a0629; outline-offset: 3px}

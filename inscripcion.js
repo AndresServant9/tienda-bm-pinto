@@ -886,7 +886,7 @@ if (typeof document !== 'undefined') {
   form.dataset.ready = 'true';
   form.inert=false;form.removeAttribute('aria-busy');
   document.dispatchEvent(new Event('club-registration-ready'));
- })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';document.querySelector('header').after(note);});
+ })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';window.ClubCampaign.showLoadError?.(note,error,note.textContent);document.querySelector('header').after(note);});
 }
 
 
