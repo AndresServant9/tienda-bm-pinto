@@ -18,7 +18,7 @@ const fs=require('node:fs');
     (3,'C','{}',null,current_date-8000,1),
     (4,'D','{}',bm_pinto.verified_family_user(),current_date-8000,2);
   `);
-  await db.exec(fs.readFileSync('supabase/migrations/20261229220000_mis_jugadores_259.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261229210242_mis_jugadores_259.sql','utf8'));
   await db.exec('set role authenticated');
   const list=async()=> (await db.query('select public.bm_pinto_my_players_259() as items')).rows[0].items.map(x=>x.id);
   assert.deepEqual(await list(),[1,4]);

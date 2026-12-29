@@ -2,8 +2,18 @@ import nodemailer from 'npm:nodemailer@7';
 import {dispatch} from './mail.mjs';
 
 Deno.serve(async req=>{
-  const secret=Deno.env.get('FAMILY_INVITE_CRON_SECRET');
-  if(req.method!=='POST'||!secret||req.headers.get('x-family-cron')!==secret)return new Response(null,{status:403});
+  // Firma de corta duración, limitada a esta tarea. No se envía el secreto de Vault.
+  const secret=Deno.env.get('REGISTRATION_REMINDER_CRON_SECRET');
+  const stamp=req.headers.get('x-family-time')||'';
+  const signature=req.headers.get('x-family-cron')||'';
+  if(req.method!=='POST'||!secret||secret.length<32||!/^\d{10}$/.test(stamp)||
+    Math.abs(Date.now()/1000-Number(stamp))>120||!/^[a-f0-9]{64}$/.test(signature))
+    return new Response(null,{status:403});
+  const encoder=new TextEncoder();
+  const signingKey=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify']);
+  const bytes=Uint8Array.from(signature.match(/../g)!,part=>parseInt(part,16));
+  if(!await crypto.subtle.verify('HMAC',signingKey,bytes,encoder.encode('invitacion-familiar:'+stamp)))
+    return new Response(null,{status:403});
   const base=Deno.env.get('SUPABASE_URL'), key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const user=Deno.env.get('ORDER_SMTP_USER'),pass=Deno.env.get('ORDER_SMTP_PASSWORD');
   if(!base||!key||!user||!pass)return new Response(null,{status:503});

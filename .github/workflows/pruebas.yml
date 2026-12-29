@@ -25,3 +25,6 @@ jobs:
       - run: npm run test:ux
       - run: npm run test:tienda
       - run: npm run test:migrations
+      - run: node dev/test-mi-familia-259.cjs
+      - run: node dev/test-invitaciones-260.cjs
+      - run: node dev/test-invitaciones-ui-260.cjs
