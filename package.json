@@ -27,7 +27,7 @@
   "test:campaign-http": "node dev/test-campaign-http-193.cjs",
   "test:integration": "node dev/test-integration-190.cjs",
   "test:gestiones": "node dev/test-gestiones.cjs",
-  "test:ux": "node dev/test-ux.cjs",
+  "test:ux": "node dev/test-ux.cjs && node dev/test-cart.cjs",
   "test:coaches": "node dev/test-coaches.cjs && node dev/test-coaches-ui.cjs",
   "test:coach-area": "node dev/test-coach-area.cjs && node dev/test-coach-area-ui.cjs",
   "test:coach-roster-fix": "node dev/test-coach-roster-fix.cjs",

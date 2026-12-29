@@ -154,7 +154,68 @@ document.querySelectorAll('dialog > button.close').forEach(button => {
 });
 render();
 $('#filters').onclick=e=>{if(!e.target.dataset.filter)return;document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('active',b===e.target));render(e.target.dataset.filter)};
-$('#productForm').onsubmit=e=>{e.preventDefault();if(pendingGuestReceipt){$('#product').close();showCart();return;}basket.push({id:selected,data:Object.fromEntries(new FormData(e.target))});$('#count').textContent=basket.reduce((n,x)=>n+Number(x.data.qty),0);$('#product').close();showCart()};
+// El carrito pertenece a este navegador. Las tarifas se calculan siempre con el catálogo actual.
+const cartKey='bm-pinto.cart.v1',cartTTL=7*24*60*60*1000;
+let cartSnapshot=null,cartTimer,cartBusy=false,cartInMemory=false;
+function refreshCount(){
+  $('#count').textContent=String(basket.reduce((n,x)=>n+Number(x.data.qty),0));
+}
+function validCartLine(line){
+  if(!line||!Number.isInteger(line.id)||!products[line.id]||comingSoonProducts.has(line.id)||line.name!==products[line.id][0])return false;
+  const d=line.data;
+  if(!d||typeof d!=='object'||Array.isArray(d))return false;
+  const fields={qty:2,notes:300,printName:30,number:2,numberTop:2,numberBottom:2,size:4,sizeTop:4,sizeBottom:4,fit:5,color:8,cut:5};
+  if(!Object.entries(d).every(([k,v])=>Object.hasOwn(fields,k)&&typeof v==='string'&&v.length<=fields[k]))return false;
+  if(!/^(?:[1-9]|[12]\d|30)$/.test(d.qty))return false;
+  if(!['number','numberTop','numberBottom'].every(k=>!d[k]||/^[1-9]\d?$/.test(d[k])))return false;
+  if(line.id<2)return sizes.includes(d.sizeTop)&&sizes.includes(d.sizeBottom);
+  return sizes.includes(d.size)&&
+    (![2,3,4,5].includes(line.id)||['Chico','Chica'].includes(d.fit))&&
+    (line.id!==2||['Rojo','Azul'].includes(d.color))&&
+    (line.id!==4||['Morado','Amarillo'].includes(d.color))&&
+    (line.id!==13||['Recto','Slim'].includes(d.cut));
+}
+function scheduleCartExpiry(expires){
+  clearTimeout(cartTimer);
+  if(expires)cartTimer=setTimeout(syncCart,Math.max(1,expires-Date.now()));
+}
+function saveCart(){
+  refreshCount();
+  const expires=basket.length?Date.now()+cartTTL:0;
+  scheduleCartExpiry(expires);
+  cartSnapshot=expires?JSON.stringify({expires,items:basket.map(({id,data})=>({id,name:products[id][0],data}))}):null;
+  try{
+    cartInMemory=false;
+    if(cartSnapshot)localStorage.setItem(cartKey,cartSnapshot);
+    else localStorage.removeItem(cartKey);
+  }catch{
+    cartInMemory=true;
+    // Si el navegador bloquea el almacenamiento, sigue disponible en esta página.
+    try{localStorage.removeItem(cartKey)}catch{}
+  }
+}
+function syncCart(){
+  if(cartBusy||pendingGuestReceipt)return;
+  let raw;
+  if(cartInMemory)raw=cartSnapshot;
+  else try{raw=localStorage.getItem(cartKey)}catch{raw=cartSnapshot}
+  let saved;
+  try{saved=JSON.parse(raw)}catch{}
+  const now=Date.now();
+  if(raw!==null&&(!Number.isSafeInteger(saved?.expires)||saved.expires<=now||saved.expires>now+cartTTL||!Array.isArray(saved.items))){
+    try{localStorage.removeItem(cartKey)}catch{}
+    raw=null;saved=null;
+  }
+  if(raw===cartSnapshot)return;
+  cartSnapshot=raw;
+  basket.length=0;
+  for(const item of saved?.items||[])if(validCartLine(item))basket.push({id:item.id,data:item.data});
+  scheduleCartExpiry(saved?.expires);
+  refreshCount();
+  if($('#checkout').open)$('#checkout').close();
+  if($('#cart').open)showCart();
+}
+$('#productForm').onsubmit=e=>{e.preventDefault();if(pendingGuestReceipt){$('#product').close();showCart();return;}basket.push({id:selected,data:Object.fromEntries(new FormData(e.target))});saveCart();$('#product').close();showCart()};
 function showCart(){if(pendingGuestReceipt){if(!$('#checkout').open)$('#checkout').showModal();return;}if(typeof updateMembershipCart==='function')updateMembershipCart();const member=$('#member').checked || $('#simulateMember').checked;$('#cartItems').innerHTML=basket.length?basket.map((x,i)=>{const p=products[x.id],d=x.data;return `<div class="cartrow"><strong>${p[0]} × ${d.qty}</strong><div class="muted">${x.id<2?`Chaqueta ${esc(d.sizeTop)} · Número: ${esc(d.numberTop||'sin número')}<br>Pantalón ${esc(d.sizeBottom)} · Número: ${esc(d.numberBottom||'sin número')}`:`${d.size?'Talla '+esc(d.size):'Modelo provisional'}${d.fit?' · '+esc(d.fit):''}${d.color?' · '+esc(d.color):''}${d.cut?' · '+esc(d.cut):''}${d.printName?'<br>Nombre: '+esc(d.printName):''}${d.number?'<br>Número: '+esc(d.number):''}`}</div><strong>${money(p[member?2:3]*Number(d.qty))}</strong><div class="cart-quantity"><button type="button" data-quantity="${i}" data-step="-1" aria-label="Reducir cantidad de ${esc(p[0])}" ${Number(d.qty)<=1?'disabled':''}>&minus;</button><span aria-label="Cantidad">${esc(d.qty)}</span><button type="button" data-quantity="${i}" data-step="1" aria-label="Aumentar cantidad de ${esc(p[0])}" ${Number(d.qty)>=30?'disabled':''}>+</button><button type="button" data-remove="${i}">Eliminar</button></div></div>`}).join(''):'<p class="empty">Tu carrito está vacío. Elige tu primera prenda.</p>';$('#total').textContent='Total con tarifa '+(member?'de socio':'general')+': '+money(basket.reduce((n,x)=>n+products[x.id][member?2:3]*Number(x.data.qty),0));$('#checkoutButton').disabled=!basket.length;if(!$('#cart').open)$('#cart').showModal()}
 $('#cartButton').onclick=showCart;$('#simulateMember').onchange=showCart;$('#cartItems').onclick = event => {
   const button = event.target.closest('button[data-remove], button[data-quantity]');
@@ -168,7 +229,7 @@ $('#cartButton').onclick=showCart;$('#simulateMember').onchange=showCart;$('#car
     if (next < 1 || next > 30) return;
     item.data.qty = String(next);
   }
-  $('#count').textContent = basket.reduce((total, item) => total + Number(item.data.qty), 0);
+  saveCart();
   showCart();
   if (quantity !== undefined) {
     const controls = $('#cartItems').querySelectorAll('[data-quantity="' + quantity + '"]');
@@ -218,6 +279,10 @@ $('#cloudClose').onclick=async()=>{if(!cloudPaid().length)return;if(!cloudExport
 // Sustituye el envío local solo cuando el administrador ha iniciado sesión.
 
 let pendingGuestReceipt = null;
+syncCart();
+window.addEventListener('pageshow',syncCart);
+window.addEventListener('storage',e=>{if(e.key===cartKey||e.key===null)syncCart()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncCart()});
 let checkoutLive = false;
 let checkoutPrepared = false;
 let checkoutBuyer = null;
@@ -275,7 +340,7 @@ async function prepareCheckout() {
 }
 $('#checkoutForm').onsubmit = async event => {
   event.preventDefault();
-  if (!checkoutPrepared || (!basket.length && !pendingGuestReceipt)) return;
+  if (cartBusy || !checkoutPrepared || (!basket.length && !pendingGuestReceipt)) return;
   const form = event.currentTarget;
   const button = form.querySelector('button[type=submit],button.primary');
   const status = $('#status');
@@ -283,6 +348,7 @@ $('#checkoutForm').onsubmit = async event => {
   let file = form.querySelector('input[type=file]').files[0];
   button.disabled = true;
   status.hidden = false;
+  cartBusy=true;
   status.textContent = 'Guardando pedido…';
   try {
     if (guest && !file) throw Error('Selecciona el justificante para enviar el pedido.');
@@ -313,6 +379,8 @@ $('#checkoutForm').onsubmit = async event => {
         ? await submitGuestTestOrder(payload)
         : await cloudRpc('bm_pinto_create_test_order', {payload});
       if (guest) pendingGuestReceipt = result;
+      // El pedido ya existe aunque el justificante pueda necesitar otro intento.
+      try{if(localStorage.getItem(cartKey)===cartSnapshot)localStorage.removeItem(cartKey)}catch{}
     }
     let receiptMessage = '';
     if (file) {
@@ -342,7 +410,10 @@ $('#checkoutForm').onsubmit = async event => {
     }
     pendingGuestReceipt = null;
     basket.length = 0;
-    $('#count').textContent = '0';
+    cartSnapshot=null;
+    cartInMemory=false;
+    scheduleCartExpiry(0);
+    refreshCount();
     cloudPending = null;
     form.reset();
     clearMemberValidation();
@@ -352,6 +423,8 @@ $('#checkoutForm').onsubmit = async event => {
   } catch (error) {
     status.textContent = error.message;
   } finally {
+    cartBusy=false;
+    syncCart();
     button.disabled = false;
   }
 };
