@@ -29,6 +29,44 @@
     row.append(label,el('span',value,'health-chip '+tone));
     return row;
   }
+  function maintenance(data,page,alerts){
+    const m=data.maintenance, local=m?.local, now=Date.parse(data.checked);
+    const panel=card('Mantenimiento preventivo');
+    page.append(panel);
+    if(!m){alerts.push('No se pudieron consultar los controles de mantenimiento.');return;}
+    const hours=d=>d&&Number.isFinite(Date.parse(d))?(now-Date.parse(d))/3600000:Infinity;
+    const when=d=>hours(d)===Infinity?'Sin registro':clock.format(new Date(d));
+    function check(title,detail,problem,ok='Correcto'){
+      if(problem)alerts.push(title+' · '+problem);
+      panel.append(line(title,detail,problem?'Revisar':ok,problem?'yellow':'green'));
+    }
+    const age=hours(local?.checked_at);
+    check('Control automático',when(local?.checked_at),!local?'Falta recibir el primer control del ordenador.':age>36?'Más de 36 horas sin informe. Comprueba el ordenador y Codex.':'');
+    if(local){
+      check('Copia de D:',when(local.snapshot_at),!local.backup_ok?'La última copia falta o no supera la verificación.':
+        hours(local.snapshot_at)>36?'La última copia supera las 36 horas.':m.latest&&local.migration_version!==m.latest?'Hay cambios posteriores a la copia.':'','Verificada');
+      check('Doble restauración local',when(local.restored_at),hours(local.restored_at)>36?'Falta una restauración reciente.':'');
+      check('Modelo de datos','Se actualiza al cambiar la estructura.',!local.diagram_ok?'No se pudo actualizar el diagrama.':'');
+      check('Prueba de carga',when(local.load_at)+(local.p95_ms!=null?' · 95 % en '+decimal.format(local.p95_ms/1000)+' s o menos':''),
+        local.load_ok===false?'No se completó el ensayo. Revisa Docker.':!local.load_ok||hours(local.load_at)>35*24?'Sin ensayo válido en los últimos 35 días.':
+        local.p95_ms>2000?'El tiempo de respuesta superó los 2 segundos.':'');
+    }
+    const audit=card('Integridad y permisos');
+    page.append(audit);
+    for(const [key,title,detail] of [
+      ['security','Protección de tablas','Protección por filas y permisos directos'],
+      ['constraints','Restricciones pendientes','Claves externas y reglas de validación'],
+      ['duplicates','Jugadores duplicados','Mismo jugador en el mismo equipo'],
+      ['dorsals','Dorsales pendientes','Jugadores activos sin un dorsal único'],
+      ['teams','Equipos sin entrenador','Sin entrenador activo con acceso'],
+      ['undated','Archivos sin temporada','Revisa su asignación antes de archivar'],
+      ['archive','Temporadas por archivar','La retirada de archivos requiere confirmación manual']
+    ]){
+      if(!Number.isInteger(m[key])||m[key]>0)alerts.push(title+' · '+(m[key]??'Sin comprobar'));
+      audit.append(line(title,detail,m[key]===0?'Correcto':String(m[key]??'Sin datos'),m[key]===0?'green':key==='security'?'red':'yellow'));
+    }
+    if(m.unstaffed?.length)audit.append(el('small',m.unstaffed.join(' · ')));
+  }
   function draw(data) {
     const alerts=[], page=document.createDocumentFragment(), metrics=el('div',null,'health-grid');
     function capacity(title,used,limit,shared) {
@@ -85,6 +123,7 @@
     }
     files.append(el('small','Se revisan los vínculos de archivos subidos hace más de 24 horas. Un archivo sin vínculo puede seguir en uso. No se elimina nada.'));
     page.append(files);
+    maintenance(data,page,alerts);
     const banner=el('div',null,'health-banner '+(alerts.length?'yellow':'green'));
     banner.append(el('strong',alerts.length?'Requiere revisión':'Sin incidencias detectadas'));
     if(alerts.length){

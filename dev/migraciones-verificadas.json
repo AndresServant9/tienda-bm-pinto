@@ -38,7 +38,7 @@
     "20261219232603_amistosos_sin_federacion_230.sql": "1624e5adeef080e1ce295f71da96f3634da9bf7e152f9ea6220d7fed15fa2bc1",
     "20261223184038_pedidos_cuenta_232.sql": "ca3b131a740397dba4dd7eda611aabcf8dfd02e07fd6c45b5936a29565889218"
   },
-  "confirmedAt": "2026-12-28T20:00:55Z",
+  "confirmedAt": "2026-12-29T10:10:27Z",
   "confirmedAfterSnapshot": {
     "20261225194107_rendimiento_asistencia_233.sql": "52be3b9af1173742bd3a4e2f6b8fd26def0ec5db3075988193c1e2e9f561153e",
     "20261225194113_rendimiento_jugadores_234.sql": "13cfc74b0608abf8819a4f21d7a592c7c5c543614e2a95614ce99395c2380eaf",
@@ -63,6 +63,7 @@
     "20261228164330_retirar_enlace_invitado_y_asignacion_estadisticas_anteriores_254.sql": "10e0635ac7e57e5f5eaeecccae4797b731ab7d2d1bf1408004e52725b4f1c640",
     "20261228171354_retirar_importacion_canje_y_sincronizacion_socios_255.sql": "6f2ff6001e8b17e05beb1f028834c22c858159b2ac9d137f03ef00a411438939",
     "20261228193616_corregir_nacimientos_y_reservas_sin_vinculo_256.sql": "06e086c785f7d3dd28ef43bb2c2968246bbe388db7ebe06a5701cd7279d87787",
-    "20261228200043_relevo_deportivo_257.sql": "0634a8926edd417a84d006cf8bc9835d897f15dc2060caaa95ae2f0406193dba"
+    "20261228200043_relevo_deportivo_257.sql": "0634a8926edd417a84d006cf8bc9835d897f15dc2060caaa95ae2f0406193dba",
+    "20261229101020_mantenimiento_preventivo_258.sql": "94c83ab982011093fbd075750a57ad07f31b9a0bd5e560a60fb52c2282f89945"
   }
 }
