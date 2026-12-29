@@ -1,0 +1,8 @@
+#familyInvites[hidden],#familyInvites p:empty{display:none}
+#familyInvites{overflow-wrap:anywhere}
+#familyInvites article{border-top:1px solid #ded8d2;margin-top:14px;padding-top:12px}
+#familyInvites h3{margin:0 0 6px;font-size:1rem}
+#familyInvites button{margin:4px 8px 4px 0;min-height:44px;background:#9e062d;border:1px solid #9e062d;color:white;padding:10px 14px;border-radius:9px;font:inherit;font-weight:650}
+#familyInvites button.secondary{background:white;color:#9e062d}
+#familyInvites button:disabled{opacity:.55}
+@media print{#familyInvites{display:none}}
