@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),{createHash}=require('node:crypto'),{JSDOM}=require('jsdom');
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict'),{JSDOM}=require('jsdom');
 const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10));
 (async()=>{
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
  w.ClubAuth={current:()=>session,getSession:async()=>session,isAdmin:async()=>admin,subscribe:fn=>listeners.push(fn),authorized:async(route)=>route.endsWith('my_club_roles')?{coach}:[],emailVerification:()=>null};
  try{
-   for(const s of d.scripts)if(!s.src&&s.textContent.trim())vm.runInContext(s.textContent,dom.getInternalVMContext());
+   vm.runInContext(fs.readFileSync(path.join(root,'club-tienda.js'),'utf8'),dom.getInternalVMContext());
    for(const file of ['transferencias.js','club-shell.js','club-store.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),dom.getInternalVMContext());
    await tick();
    assert.equal(d.querySelector('.club-navigation').hidden,true,'invitado sin pestañas privadas');
@@ -20,6 +20,9 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    search.value='';search.dispatchEvent(new w.Event('input'));
    d.querySelector('[data-product="4"]').click();assert.equal(d.querySelector('#product').open,true);assert.ok(d.querySelector('#variant [name=printName]'));
    assert.ok(!d.querySelector('#productDesc').textContent.includes('muestra pendientes'));
+   assert.ok(!d.querySelector('#product a[href="/socios"]'));
+   assert.ok(d.querySelector('#product .price-member strong') && d.querySelector('#product .price-note strong'));
+   assert.ok(d.querySelector('#cart a[href="/socios"]') && d.querySelector('.hero a[href="/socios"]'));
    const product=d.querySelector('#productForm');
    for(const [id,names] of [[0,['sizeTop','sizeBottom']],[4,['size']]]){
      d.querySelector('[data-product="'+id+'"]').click();
@@ -50,9 +53,9 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    coach=false;for(const fn of listeners)await fn(session);await tick();assert.equal(d.querySelector('[data-coach-link]').hidden,true);
    d.getElementById('checkoutForm').elements.recipient.value='Persona de compra';d.getElementById('checkoutForm').elements.recipient.dispatchEvent(new w.Event('input'));d.getElementById('transferReference').textContent='BMP-FICTICIO';await tick();const bank=d.querySelector('#checkoutTransfer .transfer-details');assert.ok(bank);assert.match(bank.textContent,/TIENDA/);assert.match(bank.textContent,/Persona de compra/);assert.match(bank.textContent,/BMP-FICTICIO/);assert.equal(d.getElementById('transferReference').textContent,'BMP-FICTICIO','Se conserva la referencia usada por el servidor');
    const headers=fs.readFileSync(path.join(root,'_headers'),'utf8');
-   for(const script of d.scripts)if(!script.src&&script.textContent.trim())assert.ok(headers.includes(createHash('sha256').update(script.textContent).digest('base64')),'CSP coincide');
+   assert.ok(headers.includes("script-src 'self';") && !d.querySelector('script:not([src])'),'Tienda sin scripts incrustados');
    assert.equal(d.querySelector('.hero .club-motto')?.textContent,'#ContigoSomosMasGrandes');
-   const assets=new Set([...html.matchAll(/\/assets\/catalogo\/(?:normalizadas\/)?[\w-]+\.(?:png|jpg|webp|svg)/g)].map(m=>m[0]));
+   const assets=new Set([...fs.readFileSync(path.join(root,'club-tienda.js'),'utf8').matchAll(/\/assets\/catalogo\/(?:normalizadas\/)?[\w-]+\.(?:png|jpg|webp|svg)/g)].map(m=>m[0]));
    assert.ok(assets.size>=20,'imágenes distintas del catálogo');
    for(const name of ['pack-recto','pack-slim'])assert.ok(assets.has('/assets/catalogo/normalizadas/'+name+'.svg'),name);
    for(const asset of assets)assert.ok(fs.statSync(path.join(root,asset.slice(1))).size>0,'imagen incluida');

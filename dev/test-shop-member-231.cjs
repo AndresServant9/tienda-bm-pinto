@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+const html = fs.readFileSync(require.resolve('../club-tienda.js'), 'utf8');
 const source = html.slice(html.indexOf('async function guestTestRpc('), html.indexOf("clubRequest('/rest/v1/rpc/bm_pinto_checkout_live', {body:{}}).then", html.indexOf('async function submitGuestTestOrder(')));
 async function check(session, live, prepared, fail = false) {
   const calls = [];

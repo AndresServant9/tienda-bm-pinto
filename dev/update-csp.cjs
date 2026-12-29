@@ -7,5 +7,5 @@ for(const name of fs.readdirSync(root).filter(n=>n.endsWith('.html'))){
  dom.window.close();
 }
 const target=path.join(root,'_headers');
-fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace(/script-src [^;]+;/,"script-src 'self' "+[...hashes].join(' ')+';'));
+fs.writeFileSync(target,fs.readFileSync(target,'utf8').replace(/script-src [^;]+;/,["script-src","'self'",...hashes].join(' ')+';'));
 console.log('CSP: '+hashes.size+' scripts inline autorizados por hash.');
