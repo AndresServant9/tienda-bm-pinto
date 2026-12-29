@@ -20,8 +20,26 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    search.value='';search.dispatchEvent(new w.Event('input'));
    d.querySelector('[data-product="4"]').click();assert.equal(d.querySelector('#product').open,true);assert.ok(d.querySelector('#variant [name=printName]'));
    assert.ok(!d.querySelector('#productDesc').textContent.includes('muestra pendientes'));
-   const product=d.querySelector('#productForm');product.querySelector('[name=printName]').value='ENSAYO';
-   product.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+   const product=d.querySelector('#productForm');
+   for(const [id,names] of [[0,['sizeTop','sizeBottom']],[4,['size']]]){
+     d.querySelector('[data-product="'+id+'"]').click();
+     const fields=names.map(name=>product.elements.namedItem(name));
+     const notices=names.map(name=>d.getElementById(name+'-error'));
+     assert.ok(notices.every(note=>note.hidden));
+     product.requestSubmit();
+     assert.ok(notices.every(note=>!note.hidden));
+     assert.equal(d.activeElement,fields[0]);
+     for(const [i,field] of fields.entries()){
+       assert.equal(field.getAttribute('aria-invalid'),'true');
+       field.value='S';
+       field.dispatchEvent(new w.Event('change',{bubbles:true}));
+       assert.ok(notices[i].hidden);
+       assert.equal(field.hasAttribute('aria-invalid'),false);
+       if(i+1<fields.length)assert.equal(notices[i+1].hidden,false);
+     }
+   }
+   product.querySelector('[name=printName]').value='ENSAYO';
+   product.requestSubmit();
    assert.match(d.querySelector('#cartButton').textContent,/1/,'se añade al carrito local');
    session={access_token:'only-local',user:{id:'local-user',email:'persona@example.test',user_metadata:{full_name:'Persona ficticia'}}};
    for(const fn of listeners)await fn(session);await tick();
@@ -47,6 +65,20 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    assert.match(m.document.querySelector('#useMemberAccount').textContent,/Rellenar con mis datos/);
    console.log('PASS UX socios: relleno de cuenta opcional, sin botón ambiguo ni copia de DNI.');
  }finally{membership.window.close();}
+ for(const [html,script] of [['socios.html','socios.js'],['inscripciones.html','inscripcion.js']]){
+   const page=new JSDOM(fs.readFileSync(path.join(root,html),'utf8'),{url:'https://example.test/'+html,runScripts:'outside-only'});
+   try{
+     const w=page.window;
+     w.AbortSignal=AbortSignal;
+     w.fetch=async()=>{throw new TypeError('Sin red en esta prueba');};
+     for(const file of ['temporada-club.js',script])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),page.getInternalVMContext());
+     await tick();
+     const alert=w.document.querySelector('.club-load-error[role=alert]');
+     assert.ok(alert,html+' muestra el recuadro de error compartido');
+     assert.equal(alert.querySelector('button').textContent,'Reintentar');
+     assert.equal(alert.querySelector('button').type,'button');
+   }finally{page.window.close();}
+ }
  for(const name of fs.readdirSync(root).filter(n=>n.endsWith('.html'))){
    const page=new JSDOM(fs.readFileSync(path.join(root,name),'utf8'),{url:'https://example.test/'+name,runScripts:'outside-only'}),w=page.window;
    if(!w.document.querySelector('header.club-header')){page.window.close();continue;}

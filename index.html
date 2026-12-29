@@ -125,7 +125,25 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 function art(i){if(i>=14)return '<svg viewBox="0 0 240 180" aria-hidden="true"><path d="M95 40V28q25 -20 50 0v12" fill="none" stroke="#182d49" stroke-width="9"/><rect x="70" y="35" width="100" height="125" rx="28" fill="#182d49"/><rect x="82" y="100" width="76" height="46" rx="12" fill="#dc123d"/><path d="M88 108h64" stroke="#dcd637" stroke-width="3"/></svg>';const pack=i<2,pants=i===3||i===5||i===13;return `<svg viewBox="0 0 240 180" aria-hidden="true">${!pants?`<path d="M${pack?33:65} 35 l30 -13 q12 20 24 0 l30 13 25 43 -24 13 -14 -25 v91 h-59 v-91 l-14 25 -24 -13z" fill="${i===2?'#dc123d':'#182d49'}" stroke="#101d2d" stroke-width="3"/><path d="M${pack?75:107} 34 v${pack?120:35}" stroke="#dcd637" stroke-width="3"/><circle cx="${pack?92:124}" cy="56" r="6" fill="#dc123d"/>`:''}${pack||pants?`<path d="M${pack?157:80} 30 h62 l-3 128 h-24 l-5 -85 -6 85 h-24z" fill="#182d49" stroke="#101d2d" stroke-width="3"/>${i===1?'<path d="M160 135v19m51 -19v19" stroke="#dcd637" stroke-width="3"/>':''}`:''}</svg>`}
 function render(filter='Todos'){$('#grid').innerHTML=products.map((p,i)=>({p,i})).sort((a,b)=>Number(comingSoonProducts.has(a.i))-Number(comingSoonProducts.has(b.i))).map(({p,i})=>filter!=='Todos'&&p[1]!==filter?'':`<article class="card"><div class="art"><span class="tag">${i<2?'PACK COMPLETO':i>=14?'ACCESORIO':'PRENDA SUELTA'}</span>${catalogArt(i,p[0])}${comingSoonProducts.has(i)?'<span class="coming-soon">Próximamente</span>':''}</div><div class="info"><h3>${p[0]}</h3>${i === 14 ? '' : `<div class="muted">${p[4]}</div><div class="prices"><div><small>Precio socio</small><strong>${money(p[2])}</strong></div>${p[3]>p[2]?`<span class="saving">Ahorras ${money(p[3]-p[2])}</span>`:''}<div><small>Precio general</small><strong>${money(p[3])}</strong></div></div><button data-product="${i}"${comingSoonProducts.has(i)?' disabled':''}>${comingSoonProducts.has(i)?'No disponible':'Elegir '+(i<2?'pack':'prenda')+' →'}</button>` }</div></article>`).join('')}
 const sizes=['6XS','5XS','4XS','3XS','2XS','XS','S','M','L','XL','2XL','3XL','4XL'];
-function size(name,title){return `<label>${title}<select name="${name}" required><option value="" selected disabled>Elige talla</option>${sizes.map(s=>`<option>${s}</option>`).join('')}</select></label>`}
+function size(name,title){
+  const message=name==='size'?'Elige una talla.':'Elige la '+title.toLowerCase()+'.';
+  return `<label>${title}<select name="${name}" required aria-describedby="${name}-error" data-size-required><option value="" selected disabled>Elige talla</option>${sizes.map(s=>`<option>${s}</option>`).join('')}</select><span id="${name}-error" class="club-size-error" hidden>${message}</span></label>`;
+}
+const productForm=$('#productForm');
+productForm.addEventListener('invalid',event=>{
+  const field=event.target;
+  if(!field.matches('[data-size-required]'))return;
+  event.preventDefault();
+  field.setAttribute('aria-invalid','true');
+  document.getElementById(field.getAttribute('aria-describedby')).hidden=false;
+  if(Array.from(productForm.elements).find(control=>control.willValidate&&!control.validity.valid)===field)field.focus();
+},true);
+productForm.addEventListener('change',event=>{
+  const field=event.target;
+  if(!field.matches('[data-size-required]')||!field.validity.valid)return;
+  field.removeAttribute('aria-invalid');
+  document.getElementById(field.getAttribute('aria-describedby')).hidden=true;
+});
 function number(name,title){return `<label>${title}<input name="${name}" inputmode="numeric" pattern="[1-9][0-9]?" maxlength="2" placeholder="Sin número"></label>`}
 $('#grid').onclick=e=>{const b=e.target.closest('[data-product]');if(!b || comingSoonProducts.has(+b.dataset.product))return;selected=+b.dataset.product;let p=products[selected];$('#productTitle').textContent=p[0];$('#productDesc').textContent=p[4]+' Elige tu talla habitual. Si necesitas confirmar las medidas, consulta con el club antes de pedir.';$('#productForm').reset();$('#fitField').innerHTML=([2,3,4,5].includes(selected)?'<label>Modelo<select name="fit"><option>Chico</option><option>Chica</option></select></label>':'');$('#variant').innerHTML=(selected<2?`<div class="two">${size('sizeTop','Talla de chaqueta')}${size('sizeBottom','Talla de pantalón')}</div><div class="two">${number('numberTop','Número en chaqueta (opcional)')}${number('numberBottom','Número en pantalón (opcional)')}</div>`:(selected>=14?'':size('size','Talla'))+(selected===2?'<label>Color<select name="color"><option>Rojo</option><option>Azul</option></select></label><label>Nombre para imprimir (opcional)<input name="printName" maxlength="30" placeholder="Tal como quieres que aparezca"></label>':selected===4?'<label>Color<select name="color" required><option>Morado</option><option>Amarillo</option></select></label>':selected===13?'<label>Corte<select name="cut" required><option>Recto</option><option>Slim</option></select></label>':'')+(selected!==10&&selected<14?number('number','Número para imprimir (opcional)'):''));showProductPhotos(selected);$('#product').showModal()};
 $('#productForm').addEventListener('change',event=>{if(['color','cut'].includes(event.target.name))showProductPhotos(selected)});
@@ -841,4 +859,4 @@ for (const button of document.querySelectorAll('[data-store-legal]')) {
 }
 </script></html>
 
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=217"><link rel="stylesheet" href="/club-visual.css"><script src="/archivo-temporada.js?v=247" defer></script><script src="/club-auth.js?v=204" defer></script><script src="/club-shell.js?v=217" defer></script><script src="/club-store.js?v=219" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=217"><link rel="stylesheet" href="/club-visual.css?v=2"><script src="/archivo-temporada.js?v=247" defer></script><script src="/club-auth.js?v=204" defer></script><script src="/club-shell.js?v=217" defer></script><script src="/club-store.js?v=219" defer></script>
