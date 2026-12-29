@@ -1,0 +1,135 @@
+:root {
+  --club-red: #c00835;
+  --club-yellow: #ffe25a;
+  --club-line: #dedad6;
+  --club-shadow: 0 5px 18px #2416180a;
+}
+
+body header.club-masthead {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  padding: 10px 16px;
+  margin: 12px auto;
+  gap: 8px;
+  border-radius: 14px;
+  background: #1c1c1e;
+}
+body header.club-store-header {
+  grid-template-columns: minmax(0,1fr) auto auto;
+  width: calc(100% - 32px);
+}
+header.club-masthead .club-identity {grid-area: 1 / 1; gap: 10px}
+header.club-masthead .club-account-bar {grid-area: 1 / 2; gap: 8px; flex-wrap: wrap}
+header.club-masthead .club-account-bar > button,
+header.club-masthead #cartButton {
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: transparent;
+  color: white;
+  border: 1px solid #ffffff60;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 0 12px;
+  font: 650 15px system-ui;
+}
+header.club-masthead #cartButton, body .club-hero-actions a {display: inline-flex}
+header.club-masthead #cartButton {grid-area: 1 / 3; gap: 7px}
+#count {background: var(--club-yellow);color: #191919;border-radius: 20px;min-width: 21px;padding: 2px 5px;font-size: 13px}
+header.club-masthead :is(.club-nav,.club-navigation) {grid-column: 1 / -1}
+header.club-masthead .club-account-bar > button:hover,
+header.club-masthead #cartButton:hover {background: #ffffff20}
+
+body .hero {
+  background: linear-gradient(112deg,#1c1c1e 58%,#360f1a 58% 62%,#9e062d 62% 75%,#c00835 75%);
+  padding: 24px 32px;
+  margin: 12px 0;
+}
+body .hero h1 {margin: 0;line-height: 1.02}
+.hero h1 span {display: block;color: var(--club-yellow)}
+body .hero p {margin: 8px 0;line-height: 1.4}
+.hero .club-motto {display: none}
+.club-hero-actions {margin: 14px 0 0}
+body .club-hero-actions a, #grid .info button:enabled,
+#hubLogin, #registration button[type=submit], .registration-step-actions button:not(.secondary),
+main:has(#membershipFeeNote) button[type=submit] {
+  justify-content: center;
+  align-items: center;
+  background: var(--club-red);
+  color: white;
+  font: 700 1rem/1.25 system-ui;
+  padding: 11px 16px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+body .club-hero-actions .club-hero-secondary {background: transparent;border: 1px solid #ffffff80}
+#registration button.secondary, #editRequest, #useMemberAccount, #hubRefresh {
+  background: white;
+  border: 1px solid #c5b7ba;
+  color: #910528;
+  border-radius: 10px;
+  min-height: 44px;
+}
+main > section:has(.options), #registration fieldset, #hubStatus {
+  border: 1px solid var(--club-line);
+  border-radius: 14px;
+  background: white;
+  box-shadow: var(--club-shadow);
+  padding: 16px;
+}
+main > .authorization + p, #membershipFeeNote {
+  background: #fff8d9;
+  border-left: 4px solid #ebbe14;
+  padding: 12px 14px;
+  border-radius: 4px 12px 12px 4px;
+  margin: 8px 0;
+}
+main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3px}
+#clubCatalog h2 {margin: 0; letter-spacing: -.04em}
+#filters button {min-height: 44px;border-radius: 10px}
+#grid {gap: 18px}
+#grid .card {border-radius: 16px;box-shadow: var(--club-shadow)}
+#grid .art {aspect-ratio: 3/2;height: auto;width: 100%;overflow: hidden}
+#grid .catalog-photo {object-fit: contain}
+#grid .info {padding: 18px}
+#grid h3 {font-size: 1.23rem;line-height: 1.2;letter-spacing: -.025em}
+#grid .prices {align-items: center;flex-wrap: wrap;gap: 6px;margin: 16px 0}
+.prices > div:last-child {text-align: right;margin-left: auto}
+#grid .prices small {font-size: 12px}
+#grid .prices strong {font-size: 17px;color: #605959}
+#grid .prices > div:first-child strong {font-size: 24px;color: var(--club-red)}
+.saving {font-size: 12px;font-weight: 750;background: #fff2a8;padding: 4px 7px;border-radius: 6px}
+@media(max-width: 760px) {
+  body header.club-masthead {padding: 7px 8px;gap: 4px;margin: 8px auto}
+  header.club-masthead .club-identity {gap: 6px}
+  header.club-masthead .club-identity > img {width: 30px;height: 36px;flex-basis: 30px}
+  header.club-masthead .club-identity strong {font-size: 12px;line-height: 1.2;display: block}
+  header.club-masthead .club-identity h1 {font-size: 17px}
+  header.club-masthead .club-identity small, #cartName,
+  header.club-masthead:not(.hub-page header) .club-identity p {display: none}
+  header.club-masthead .club-account-bar {gap: 4px}
+  header.club-masthead .club-account-bar > button,
+  header.club-masthead #cartButton {padding: 0 7px;gap: 4px;font-size: 13px}
+  header.club-masthead [data-guest-share] {width: 44px}
+  .club-share-label {display: none}
+  header.club-store-header .club-account-panel {right: -60px}
+  body .hero {padding: 18px;grid-template-columns: 1fr;background: linear-gradient(112deg,#1c1c1e 77%,#490d1c 77% 81%,#ac082f 81% 92%,#da123e 92%)}
+  body .hero img,body .hero p:not(.club-delivery-estimate),body .benefits {display: none}
+  body .hero h1 {font-size: 34px}
+  body .hero .club-delivery-estimate {max-width: 78%;margin-bottom: 0}
+  body .club-hero-actions a {padding: 10px 13px;font-size: 15px}
+  #clubCatalog {margin: 18px 0 8px;gap: 10px}
+  #clubCatalog h2 {font-size: 22px}
+  #filters {gap: 5px}
+  #filters button {font-size: 13px;padding: 6px 8px}
+  .club-catalog-search {margin: 8px 0;font-size: 14px}
+  .club-catalog-status {margin: 6px 0 10px}
+}
+.brand abbr {display: none;text-decoration: none}
+@media(max-width: 480px) {
+  .brand strong span {display: none}
+  .brand abbr {display: inline}
+  #filters {display: grid;grid-template-columns: 1fr 1fr 1fr 2fr;width: 100%}
+  #filters button {padding: 5px;font-size: 13px}
+  #grid .info {padding: 14px}
+}
