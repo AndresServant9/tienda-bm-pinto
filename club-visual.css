@@ -165,9 +165,9 @@ main > p a, main > nav.authorization a {color: #910528;text-underline-offset: 3p
 .price-general, .price-member {display: flex;justify-content: space-between;align-items: center;gap: 8px}
 .price-general {color: #191919;font-weight: 650;padding: 0 4px}
 .price-general strong {font-size: 28px;line-height: 1.2}
-.price-member {background: var(--club-red);border-radius: 999px;padding: 6px 16px 6px 6px;margin-top: 8px}
-.price-member span {background: #191919;color: white;border-radius: 999px;padding: 5px 12px;font-size: 13px;font-weight: 700}
-.price-member strong {color: var(--club-yellow);font-size: 21px}
+.price-member {background: #f9edef;color: #702034;border-radius: 6px;padding: 7px 12px;margin-top: 8px}
+.price-member span {font-size: 15px;font-weight: 600}
+.price-member strong {color: #702034;font-size: 21px;white-space: nowrap}
 .price-note {display: flex;justify-content: flex-end;align-items: center;flex-wrap: wrap;gap: 10px;margin: 8px 0 0;font-size: 13px}
-.price-note strong {background: var(--club-yellow);color: #191919;border-radius: 8px;padding: 5px 12px;font-size: 16px}
+.price-note strong {background: #960C25;color: #fff;border-radius: 8px;padding: 5px 12px;font-size: 16px}
 .price-note a {color: #910528;margin-right: auto;order: -1}
