@@ -24,6 +24,13 @@ assert.equal((await send('','https://other.example.test')).status,403);
 assert.equal((await send('',origin,'1')).status,204);
 const first=await send();
 assert.equal(first.status,200);
+if (sql("select exists(select from information_schema.columns where table_schema='bm_pinto' and table_name='guest_test_links' and column_name='bank_reference')")==='t') {
+ const code=await first.clone().json();
+ assert.match(code,/^[a-f0-9]{64}$/);
+ const ref=first.headers.get('X-Pinto-Payment');
+ assert.match(ref,/^T-\d{6,19}$/);
+ assert.equal(ref,sql("select bank_reference from bm_pinto.guest_test_links where token_hash=sha256(convert_to('"+code+"','UTF8'))"));
+}
 const signed=first.headers.get('Set-Cookie');
 assert.match(signed,/Secure; HttpOnly; SameSite=Lax/);
 const cookie=signed.split(';')[0];

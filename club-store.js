@@ -3,11 +3,37 @@
   'use strict';
   const auth = window.ClubAuth;
   // El código de pedido original se conserva para el servidor; se copia un concepto legible.
+  function storeConcept(ref,name,date) {
+    if (!/^T-\d{6,19}$/.test(ref)) return window.ClubTransfers.concept({kind:'TIENDA',name,date,reference:ref});
+    return window.StoreBank.concept(ref,name);
+  }
   const checkoutBank=document.getElementById('checkoutTransfer'),reference=document.getElementById('transferReference'),recipient=document.querySelector('#checkoutForm [name=recipient]');
-  if(checkoutBank&&reference&&window.ClubTransfers){const bank=document.createElement('div');checkoutBank.append(bank);checkoutBank.classList.add('has-transfer-card');const update=()=>window.ClubTransfers.render(bank,window.ClubTransfers.concept({kind:'TIENDA',name:recipient.value.trim(),date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date()),reference:reference.textContent.trim()}));new MutationObserver(update).observe(reference,{childList:true,subtree:true,characterData:true});recipient.addEventListener('input',update);recipient.addEventListener('change',update);if(typeof fillCheckoutContact==='function'){const originalFill=fillCheckoutContact;fillCheckoutContact=(...args)=>{const result=originalFill(...args);update();return result;};}update();}
+  if(checkoutBank && reference && window.ClubTransfers) {
+    const bank=document.createElement('div');
+    checkoutBank.append(bank);
+    checkoutBank.classList.add('has-transfer-card');
+    const update=()=>{
+      const ref=reference.textContent.trim(), name=recipient.value.trim();
+      if(ref.startsWith('T-') && !name) {
+        bank.className='transfer-details';
+        bank.textContent='Introduce el nombre del comprador para ver el IBAN y copiar el concepto.';
+        return;
+      }
+      const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+      window.ClubTransfers.render(bank,storeConcept(ref,name,date));
+    };
+    new MutationObserver(update).observe(reference,{childList:true,subtree:true,characterData:true});
+    recipient.addEventListener('input',update);
+    recipient.addEventListener('change',update);
+    if(typeof fillCheckoutContact==='function'){
+      const originalFill=fillCheckoutContact;
+      fillCheckoutContact=(...args)=>{const result=originalFill(...args);update();return result;};
+    }
+    update();
+  }
 
 
-  const ordersBankHost=document.getElementById('cloudOrdersList');if(ordersBankHost&&window.ClubTransfers)new MutationObserver(()=>{for(const input of ordersBankHost.querySelectorAll('[data-cloud-upload]')){const row=input.closest('article');if(row.querySelector('[data-order-transfer]'))continue;const order=cloudPanel?.orders?.find(o=>o.id===input.dataset.cloudUpload);if(!order)continue;const bank=document.createElement('div');bank.dataset.orderTransfer='';row.insertBefore(bank,input.closest('label'));window.ClubTransfers.render(bank,window.ClubTransfers.concept({kind:'TIENDA',name:order.recipient,date:order.created_at,reference:order.transfer_reference||order.reference}));}}).observe(ordersBankHost,{childList:true,subtree:true});
+  const ordersBankHost=document.getElementById('cloudOrdersList');if(ordersBankHost&&window.ClubTransfers)new MutationObserver(()=>{for(const input of ordersBankHost.querySelectorAll('[data-cloud-upload]')){const row=input.closest('article');if(row.querySelector('[data-order-transfer]'))continue;const order=cloudPanel?.orders?.find(o=>o.id===input.dataset.cloudUpload);if(!order)continue;const bank=document.createElement('div');bank.dataset.orderTransfer='';row.insertBefore(bank,input.closest('label'));window.ClubTransfers.render(bank,storeConcept(order.transfer_reference||order.reference,order.recipient,order.created_at));}}).observe(ordersBankHost,{childList:true,subtree:true});
   const canManageStore=()=>auth.canManageStore?auth.canManageStore():auth.isAdmin();
   document.querySelector('header').classList.add('club-store-header');
   const ordersIntro=document.createElement('p');ordersIntro.className='club-orders-intro';

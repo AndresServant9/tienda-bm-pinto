@@ -51,6 +51,7 @@ export async function onRequestPost({request,env}) {
       return new Response(null,{status:429,headers:responseHeaders});
     }
     if(!/^[a-f0-9]{64}$/.test(result.code))throw Error();
+    if(/^T-\d{6,19}$/.test(result.payment_reference)) responseHeaders.set('X-Pinto-Payment',result.payment_reference);
     return new Response(JSON.stringify(result.code),{headers:responseHeaders});
   }catch{return unavailable(stage);}
   finally{clearTimeout(timer);}

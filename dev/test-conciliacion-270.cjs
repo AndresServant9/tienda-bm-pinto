@@ -1,0 +1,60 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom');
+const tick=()=>new Promise(r=>setTimeout(r,10));
+(async()=>{
+ const dom=new JSDOM(fs.readFileSync('index.html','utf8'),{url:'https://example.test/',runScripts:'outside-only',pretendToBeVisual:true});
+ const w=dom.window,d=w.document,$=id=>d.getElementById(id);
+ const run=source=>vm.runInContext(source,dom.getInternalVMContext());
+ w.fetch=async()=>{throw Error('Sin red')};
+ w.TextEncoder=TextEncoder;
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+ w.HTMLElement.prototype.scrollIntoView=()=>{};
+ w.ClubAuth={current:()=>null,getSession:async()=>null,subscribe:()=>{},isAdmin:async()=>false,authorized:async()=>[],emailVerification:()=>null};
+ let copied,download;
+ w.navigator.clipboard={writeText:async text=>copied=text};
+ w.URL.createObjectURL=blob=>{download=blob;return 'blob:test';};
+ w.URL.revokeObjectURL=()=>{};
+ w.HTMLAnchorElement.prototype.click=()=>{};
+ try{
+  for(const file of ['club-tienda.js','transferencias.js','club-shell.js','conciliacion.js','club-store.js'])run(fs.readFileSync(file,'utf8'));
+  const name=$('checkoutForm').elements.recipient;
+  name.value='Ángel Díaz';
+  $('transferReference').textContent='T-005428';
+  name.dispatchEvent(new w.Event('input'));
+  await tick();
+  $('checkoutTransfer').querySelectorAll('button')[1].click();
+  await tick();
+  assert.equal(copied,'TIENDA T-005428 ANGEL DIAZ');
+  const current={id:'a',recipient:name.value,reference:'PINTO-20261120-0054-028',transfer_reference:'T-005428',total_cents:5200,lines:[],receipts:[{object_path:'demo/file'}],payment_status:'receipt_received'};
+  const old={...current,id:'b',recipient:'=2+2',reference:'PINTO-20261120-0054-029',transfer_reference:'BMP-1234567890ABCDEF',total_cents:1250,payment_status:'confirmed',receipts:undefined};
+  w.panel={orders:[current],archives:[{id:1,snapshot:[old]}]};
+  run('cloudPanel=window.panel;paintCloudPanel();requireClubToken=()=>"demo";viewPrivate=async (_,path)=>window.file=path;cloudRpc=async (fn,data)=>{window.call=[fn,data];return ["archived/file"]};refreshCloudPanel=async()=>{}');
+  $('bankTab').click();
+  const count=()=>d.querySelectorAll('#bankRows tbody tr').length;
+  const search=(s,id='bankQuery')=>{$(id).value=s;$(id).dispatchEvent(new w.Event('input'));};
+  assert.equal(count(),2);
+  for(const term of [copied,'angel diaz','T005428','PINTO-20261120-0054-028','TIENDA · Cliente · 20/11/2026 · BMP-1234567890ABCDEF']){
+    search(term);assert.equal(count(),1,term);
+  }
+  $('bankRows').querySelector('[data-files]').click();await tick();
+  assert.equal(w.call[0],'bm_pinto_store_receipts_270');
+  $('bankRows').querySelector('[data-file]').click();await tick();
+  assert.equal(w.file,'archived/file');
+  $('bankClear').click();
+  search('52,00 €','bankAmount');assert.equal(count(),1);
+  search('52,01','bankAmount');assert.equal(count(),0);
+  $('bankClear').click();
+  $('bankExcel').click();
+  const bytes=await new Promise(resolve=>{const r=new w.FileReader();r.onload=()=>resolve(Buffer.from(r.result));r.readAsArrayBuffer(download)});
+  assert.equal(bytes.readUInt32LE(0),0x04034b50);
+  assert.ok(bytes.includes('<v>52.00</v>')&&bytes.includes('<t>=2+2</t>')&&bytes.includes('BMP-1234567890ABCDEF'));
+  if(process.env.CHECK_BANK_XLSX) fs.writeFileSync(process.env.CHECK_BANK_XLSX,bytes,{flag:'wx'});
+  $('bankState').value='open';$('bankState').dispatchEvent(new w.Event('change'));assert.equal(count(),1);
+  $('bankRows').querySelector('[data-file]').click();await tick();assert.equal(w.file,'demo/file');
+  w.confirm=()=>false;w.call=null;$('bankRows').querySelector('[data-confirm]').click();assert.equal(w.call,null);
+  w.confirm=()=>true;$('bankRows').querySelector('[data-confirm]').click();await tick();
+  assert.equal(w.call[0],'bm_pinto_confirm_test_payment');assert.equal(w.call[1].order_id,'a');
+  run('clearCloudUI()');assert.equal(count(),0);assert.ok($('bankView').hidden);
+  console.log('PASS 270 concepto, filtros, histórico, justificantes, confirmación, XLSX y cierre de sesión');
+ }finally{w.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

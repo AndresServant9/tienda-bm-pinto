@@ -212,10 +212,10 @@ async function attachCloudReceipt(orderId,file){const extension={'application/pd
 function toExcelRow(order,l){return {'TIPO DE PRENDA':l.garment,Color:l.color,'CHICO/A':l.model,NOMBRE:l.printed_name,'Número':l.printed_number,Talla:l.size,Categoria:l.category,Cantidad:l.quantity,OBSERVACIONES:[order.recipient,l.notes].filter(Boolean).join(' · ')};}
 function cloudRows(orders){return sortedRows(orders.map(o=>({rows:o.lines.map(l=>toExcelRow(o,l))})));}
 function cloudDownload(orders,id){const blob=new Blob([buildWorkbook(cloudRows(orders))],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='BMPINTO_LOTE_'+id+'.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function clearCloudUI(){cloudPanelGeneration++;cloudPanel=null;cloudExported=null;$('#cloudOrdersList').replaceChildren();$('#cloudArchives').replaceChildren();$('#cloudSummary').textContent='';$('#cloudMessage').textContent='';$('#cloudPanel').close();}
+function clearCloudUI(){cloudPanelGeneration++;cloudPanel=null;cloudExported=null;window.StoreBank?.reset();$('#cloudOrdersList').replaceChildren();$('#cloudArchives').replaceChildren();$('#cloudSummary').textContent='';$('#cloudMessage').textContent='';$('#cloudPanel').close();}
 async function refreshCloudPanel(){const generation=++cloudPanelGeneration;$('#cloudMessage').textContent='Cargando…';try{const data=await cloudRpc('bm_pinto_test_panel');if(generation!==cloudPanelGeneration)return;cloudPanel=data;paintCloudPanel();$('#cloudMessage').textContent='';}catch(e){if(generation===cloudPanelGeneration)$('#cloudMessage').textContent=e.message;}}
 function cloudPaid(){return (cloudPanel?.orders||[]).filter(o=>o.payment_status==='confirmed'&&o.batch_id===cloudPanel.batch?.id);}
-function paintCloudPanel(){const p=cloudPanel,paid=cloudPaid();$('#cloudSummary').textContent=(p.batch?.is_test?'Lote de prueba ':'Lote ')+(p.batch?.id||'—')+' · '+paid.length+' pedidos pagados · '+money(paid.reduce((n,o)=>n+o.total_cents,0)/100);$('#cloudExport').disabled=!paid.length;$('#cloudClose').disabled=!paid.length;$('#cloudOrdersList').innerHTML=p.orders.length?p.orders.map(o=>`<article class="cartrow"><strong>${esc(o.reference)}</strong>${o.transfer_reference?'<p>Concepto de transferencia '+esc(o.transfer_reference)+'</p>':''}<p>${esc(o.recipient)} · ${money(o.total_cents/100)}</p><p class="muted">${esc(o.email)} · ${esc(o.phone)}<br>${o.payment_status==='confirmed'?'Pago confirmado':o.payment_status==='receipt_received'?'Justificante recibido · ingreso pendiente de comprobar':'Pendiente de transferencia'} · ${o.tariff==='member'?'Tarifa de socio':'Tarifa general'}</p><details><summary>Ver prendas</summary>${o.lines.map(l=>`<p class="muted">${esc(l.garment)} · ${esc(l.size)} · ${l.quantity} ud.<br>Nombre impreso: ${esc(l.printed_name||'sin nombre')} · Número: ${esc(l.printed_number||'sin número')}<br>Observaciones: ${esc([o.recipient,l.notes].filter(Boolean).join(' · '))}</p>`).join('')}</details>${o.receipts.map((r,i)=>`<button data-cloud-receipt="${esc(r.object_path)}">Descargar justificante ${i+1}</button>`).join('')}${o.payment_status!=='confirmed'?`<label>Adjuntar justificante<input type="file" accept="application/pdf,image/jpeg,image/png" data-cloud-upload="${o.id}"></label><button data-cloud-paid="${o.id}">Confirmar ingreso</button>`:''}</article>`).join(''):'<p class="empty">No hay pedidos en Supabase. Guarda un pedido desde el enlace de invitado o desde el catálogo con la sesión del club iniciada.</p>';$('#cloudArchives').innerHTML=p.archives.length?p.archives.map(a=>`<p>Lote${a.is_test?' de prueba':''} ${a.id} · ${new Date(a.sent_at).toLocaleDateString('es-ES')} · ${(a.snapshot||[]).length} pedidos <button data-cloud-archive="${esc(a.excel_object_path)}">Descargar Excel archivado</button></p>`).join(''):'<p class="muted">Todavía no hay lotes archivados.</p>';}
+function paintCloudPanel(){window.StoreBank?.refresh();const p=cloudPanel,paid=cloudPaid();$('#cloudSummary').textContent=(p.batch?.is_test?'Lote de prueba ':'Lote ')+(p.batch?.id||'—')+' · '+paid.length+' pedidos pagados · '+money(paid.reduce((n,o)=>n+o.total_cents,0)/100);$('#cloudExport').disabled=!paid.length;$('#cloudClose').disabled=!paid.length;$('#cloudOrdersList').innerHTML=p.orders.length?p.orders.map(o=>`<article class="cartrow"><strong>${esc(o.reference)}</strong>${o.transfer_reference?'<p>Concepto de transferencia '+esc(o.transfer_reference)+'</p>':''}<p>${esc(o.recipient)} · ${money(o.total_cents/100)}</p><p class="muted">${esc(o.email)} · ${esc(o.phone)}<br>${o.payment_status==='confirmed'?'Pago confirmado':o.payment_status==='receipt_received'?'Justificante recibido · ingreso pendiente de comprobar':'Pendiente de transferencia'} · ${o.tariff==='member'?'Tarifa de socio':'Tarifa general'}</p><details><summary>Ver prendas</summary>${o.lines.map(l=>`<p class="muted">${esc(l.garment)} · ${esc(l.size)} · ${l.quantity} ud.<br>Nombre impreso: ${esc(l.printed_name||'sin nombre')} · Número: ${esc(l.printed_number||'sin número')}<br>Observaciones: ${esc([o.recipient,l.notes].filter(Boolean).join(' · '))}</p>`).join('')}</details>${o.receipts.map((r,i)=>`<button data-cloud-receipt="${esc(r.object_path)}">Descargar justificante ${i+1}</button>`).join('')}${o.payment_status!=='confirmed'?`<label>Adjuntar justificante<input type="file" accept="application/pdf,image/jpeg,image/png" data-cloud-upload="${o.id}"></label><button data-cloud-paid="${o.id}">Confirmar ingreso</button>`:''}</article>`).join(''):'<p class="empty">No hay pedidos en Supabase. Guarda un pedido desde el enlace de invitado o desde el catálogo con la sesión del club iniciada.</p>';$('#cloudArchives').innerHTML=p.archives.length?p.archives.map(a=>`<p>Lote${a.is_test?' de prueba':''} ${a.id} · ${new Date(a.sent_at).toLocaleDateString('es-ES')} · ${(a.snapshot||[]).length} pedidos <button data-cloud-archive="${esc(a.excel_object_path)}">Descargar Excel archivado</button></p>`).join(''):'<p class="muted">Todavía no hay lotes archivados.</p>';}
 $('#cloudOpen').onclick=()=>{$('#clubAuth').close();$('#cloudPanel').showModal();refreshCloudPanel();};
 $('#cloudHeader').onclick=$('#cloudOpen').onclick;
 $('#cloudRefresh').onclick=refreshCloudPanel;
@@ -288,7 +288,7 @@ async function prepareCheckout() {
       const code = pendingGuestReceipt?.receiptCode || await getGuestCheckoutCode();
       const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
       if (version !== checkoutPreparation) return;
-      $('#transferReference').textContent = 'BMP-' + [...new Uint8Array(digest).slice(0, 8)]
+      $('#transferReference').textContent = pendingGuestReceipt?.bankRef || paymentReference || 'BMP-' + [...new Uint8Array(digest).slice(0, 8)]
         .map(byte => byte.toString(16).padStart(2, '0')).join('').toUpperCase();
       $('#checkoutTransfer').hidden = false;
     }
@@ -454,6 +454,7 @@ $('#checkMember').onclick=async()=>{const identifier=normalizeMemberId($('#membe
 ;
 const guestTestCode = new URLSearchParams(location.hash.slice(1)).get('prueba') || '';
 let guestCheckoutCode = '';
+let paymentReference = '';
 let guestCheckoutRequest;
 async function getGuestCheckoutCode() {
   if (hasGuestTestLink()) return guestTestCode;
@@ -471,6 +472,8 @@ async function getGuestCheckoutCode() {
     const code = response.ok ? await response.json().catch(()=>null) : null;
     if(typeof code!=='string' || !/^[a-f0-9]{64}$/.test(code))
       throw Error('No se pudo iniciar el pedido. Tu carrito se conserva. Vuelve a abrirlo para reintentar.');
+    const ref = response.headers.get('X-Pinto-Payment');
+    paymentReference = /^T-\d{6,19}$/.test(ref) ? ref : '';
     return guestCheckoutCode = code;
   })().finally(() => { guestCheckoutRequest = undefined; });
   return guestCheckoutRequest;
@@ -507,7 +510,7 @@ async function submitGuestTestOrder(payload) {
   const result = await guestTestRpc(session ? 'bm_pinto_create_account_order_232' : 'bm_pinto_create_guest_test_order',
     { payload }, session?.access_token);
   guestCheckoutCode = '';
-  return {...result, receiptCode: code};
+  return {...result, receiptCode: code, bankRef: payload.transfer_reference};
 }
 
 clubRequest('/rest/v1/rpc/bm_pinto_checkout_live', {body:{}}).then(result => {

@@ -3,7 +3,7 @@
  "version": "0.1.0",
  "private": true,
  "scripts": {
-  "test:tienda": "node dev/test-production.cjs && node dev/test-shop-account-232.cjs && node dev/test-shop-member-231.cjs && node dev/test-role-navigation-204.cjs",
+  "test:tienda": "node dev/test-production.cjs && node dev/test-shop-account-232.cjs && node dev/test-shop-member-231.cjs && node dev/test-role-navigation-204.cjs && node dev/test-conciliacion-270.cjs",
   "dev": "node dev/server.cjs",
   "test:migrations": "node dev/test-migrations.cjs",
   "test:integracion-235": "node dev/test-migrations.cjs && node dev/test-asistencia-233.cjs && node dev/test-integracion-235.cjs",
