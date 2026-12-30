@@ -67,6 +67,33 @@ if (typeof module !== 'undefined') module.exports = {categoryFor, calculate, sin
 if (typeof document !== 'undefined') {
  const pendingForm=document.querySelector('#registration');if(pendingForm){pendingForm.inert=true;pendingForm.setAttribute('aria-busy','true');pendingForm.addEventListener('submit',event=>{if(pendingForm.dataset.ready!=='true')event.preventDefault();});}
  (async()=>{
+  const content=document.querySelector('#registrationContent');
+  if(content){
+    const access=document.querySelector('#registrationAccess');
+    const auth=window.ClubAuth;
+    const owner=await new Promise(resolve=>{
+      let opened=false, ownerId;
+      const update=session=>{
+        const id=session?.access_token && session?.user?.id;
+        if(opened){
+          if(id!==ownerId){
+            document.querySelector('.registration-page').hidden=true;
+            location.replace('/');
+          }
+          return;
+        }
+        access.hidden=Boolean(id);
+        if(!id)return;
+        opened=true;
+        ownerId=id;
+        resolve(id);
+      };
+      auth.subscribe(update);
+      auth.getSession().then(update).catch(()=>update(null));
+    });
+    if(auth.current()?.user?.id!==owner)return;
+    content.replaceWith(...content.childNodes);
+  }
   const config=await campaign.load();Object.assign(season,config.registration);
   campaign.linkPrivacy?.(document,season.privacyVersion);
   const protocolSeason=document.querySelector('#protocolSeason');if(protocolSeason)protocolSeason.textContent=season.season;

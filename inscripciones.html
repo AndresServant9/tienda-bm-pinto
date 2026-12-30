@@ -46,11 +46,17 @@ button[data-privacy] { min-height: 44px; padding: .5rem 0; background: transpare
   <a href="/socios">Socios</a>
 </nav>
 </header>
+<section id="registrationAccess" class="club-signin" hidden>
+  <h2>Inscripciones del club</h2>
+  <p>Inicia sesión con tu cuenta del club para inscribir a un jugador o consultar tus inscripciones.</p>
+  <a href="/?crear-cuenta=1#mis-pedidos">Crear cuenta del club</a>
+</section>
+<div id="registrationContent" hidden>
 <nav class="authorization registration-links" aria-label="Inscripciones del club">
 <a href="mis-inscripciones.html">Mis inscripciones</a>
 <button type="button" data-privacy>Leer el aviso de privacidad</button>
 </nav>
-<p>Puedes empezar sin cuenta. Al revisar la inscripción tendrás que iniciar sesión o crear una cuenta y verificar tu correo.</p>
+<p>Completa los datos del jugador, revisa las cuotas y confirma la inscripción.</p>
 <form id="registration">
 <div id="players"></div>
 <button type="button" class="secondary" id="add">Añadir otro jugador</button>
@@ -125,6 +131,7 @@ button[data-privacy] { min-height: 44px; padding: .5rem 0; background: transpare
 <small>El club recibirá la ficha, las autorizaciones y los justificantes que adjuntes.</small>
 <p class="authorization"><a href="https://chat.whatsapp.com/HCeexWXYCFO7ayt5HTg3wP?s=sw&amp;p=a&amp;iam=2" target="_blank" rel="noopener noreferrer">Entrar al canal de información general del club en WhatsApp</a></p>
 </section>
+</div>
 </main>
 <template id="player">
 <fieldset class="player">
@@ -211,7 +218,7 @@ button[data-privacy] { min-height: 44px; padding: .5rem 0; background: transpare
 <script src="justificantes.js?v=243" defer></script>
 <script src="dorsales.js?v=140" defer></script>
 <script src="dorsal-picker.js?v=141" defer></script>
-<script src="temporada-club.js?v=192" defer></script><script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=266" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
+<script src="temporada-club.js?v=192" defer></script><script src="renovacion-jugador.js?v=167" defer></script><script src="inscripcion.js?v=269" defer></script><script src="inscripcion-pasos.js?v=177" defer></script>
 </html>
 
 
