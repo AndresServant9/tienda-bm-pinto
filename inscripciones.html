@@ -38,7 +38,7 @@ button[data-privacy] { min-height: 44px; padding: .5rem 0; background: transpare
 @media print { .form-message { display: none; } }
 </style>
 <link rel="stylesheet" href="/club-visual.css?v=2">
-<link rel="stylesheet" href="/club-design.css?v=263"><main>
+<link rel="stylesheet" href="/club-design.css?v=263"><link rel="stylesheet" href="/inscripcion-layout.css?v=264"><main class="registration-page">
 <header class="club-header"><img src="escudo.png" alt="Escudo del club"><div><p>Club Balonmano Pinto</p><h1>Inscripción</h1></div>
 <nav class="club-nav" aria-label="Navegación del club" hidden>
   <a href="/">Tienda</a>
@@ -46,9 +46,11 @@ button[data-privacy] { min-height: 44px; padding: .5rem 0; background: transpare
   <a href="/socios">Socios</a>
 </nav>
 </header>
-<nav class="authorization" aria-label="Inscripciones del club"><a href="mis-inscripciones.html">Mis inscripciones</a></nav>
-<p>Puedes rellenar el formulario sin cuenta. En el paso de revisión, inicia sesión o crea tu cuenta del club. Si la creas, tendrás que verificar tu correo.</p>
+<nav class="authorization registration-links" aria-label="Inscripciones del club">
+<a href="mis-inscripciones.html">Mis inscripciones</a>
 <button type="button" data-privacy>Leer el aviso de privacidad</button>
+</nav>
+<p>Puedes empezar sin cuenta. Al revisar la inscripción tendrás que iniciar sesión o crear una cuenta y verificar tu correo.</p>
 <form id="registration">
 <div id="players"></div>
 <button type="button" class="secondary" id="add">Añadir otro jugador</button>
@@ -135,12 +137,12 @@ button[data-privacy] { min-height: 44px; padding: .5rem 0; background: transpare
 <label class="senior" hidden>Equipo sénior masculino<select name="team" disabled><option value="">Pendiente de confirmar por el club</option><option value="national">Primera Nacional</option><option value="territorial">Territorial</option></select></label>
 </div>
 <output class="category" aria-live="polite"></output>
-<div class="dorsal-fields">
+<div class="dorsal-fields player-documents">
 <div>Dorsal de juego<select name="dorsal" required disabled hidden aria-hidden="true" aria-label="Dorsal de juego" aria-describedby="dorsalHelp"><option value="">Indica nacimiento y rama</option></select></div>
+<label>Documento del jugador (DNI/NIE)<input name="playerId" maxlength="12" required></label>
 <small id="dorsalHelp">Se comprueban tu categoría y la superior, esta temporada y la siguiente. Benjamín y Prebenjamín comparten numeración entre chicos y chicas. Si ya tienes dorsal y no aparece, contacta con el club.</small>
 <p class="dorsal-status form-message" role="status" aria-live="polite"></p>
 </div>
-<label>Documento del jugador (DNI/NIE)<input name="playerId" maxlength="12" required></label>
 <label class="no-player-id" hidden><input type="checkbox" name="noPlayerId" disabled> El menor no tiene DNI/NIE</label>
 <label class="own-membership" hidden><input type="checkbox" name="ownMember" disabled> Este jugador ya es socio del club</label>
 <p class="player-id-warning" role="status" hidden>Desde los 14 años, la Federación exige al jugador un documento propio para tramitar la ficha. Puedes continuar con la inscripción.</p>

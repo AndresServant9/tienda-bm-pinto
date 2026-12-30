@@ -1,0 +1,78 @@
+/* El área de trabajo se centra sin estrechar la navegación del club. */
+@media screen {
+  .registration-page {
+    --form-width: 920px;
+  }
+  main.registration-page > :is(.registration-links,.registration-links + p,.registration-progress,#registration,#registrationErrors,#summary) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--form-width);
+    margin-inline: auto;
+  }
+  main.registration-page > .registration-links {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:0 12px;
+    margin-block:0;
+  }
+  .registration-links a, .registration-page .registration-links [data-privacy] {
+    display:inline-flex;
+    align-items:center;
+    min-height:44px;
+    padding:0;
+    color:var(--pinto-wine);
+    background:transparent;
+    text-decoration:underline;
+    text-underline-offset:3px;
+    font:650 .94rem/1.35 system-ui,sans-serif;
+  }
+  main.registration-page > .registration-links + p {margin-block:4px 16px}
+  .registration-page .registration-progress {margin-block:16px}
+  .registration-page #registration :is(.grid,.player-documents) > * {min-width:0}
+  .registration-page #registration .player-documents {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:8px 18px;
+    margin-block:10px 14px;
+  }
+  #registration .player-documents > label {margin:0}
+  #registration .player-documents .dorsal-picker-button {
+    margin:0;
+    width:100%;
+    min-height:46px;
+    padding:9px 10px;
+    gap:6px;
+    font-size:.94rem;
+    font-weight:550;
+    line-height:1.35;
+  }
+  #registration .player-documents > :is(small,.dorsal-status) {grid-column:1/-1;margin:0}
+  #registration .player-documents small {color:var(--pinto-muted);line-height:1.5}
+  #registration .player-documents .dorsal-status:empty {display:none}
+  #registration .category:not(:empty) {margin:4px 0;color:var(--pinto-wine)}
+  #registration .grid :is(input,select) {min-width:0;max-width:100%}
+}
+@media screen and (min-width:700px) {
+  main.registration-page > .registration-progress {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .registration-page #registration .player-documents {
+    grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);
+  }
+  #registration #contactFields .grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #registration .player [data-player-step="0"] > .grid {
+    grid-template-columns:minmax(0,1.55fr) minmax(165px,1fr) minmax(0,1fr);
+  }
+  #registration .player [data-player-step="0"] > .grid:has(:is(.senior,.other-town):not([hidden])) {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media screen and (max-width:699px) {
+  #registration .player [data-player-step="0"] > .grid,
+  #registration #contactFields .grid {grid-template-columns:minmax(0,1fr)}
+  .registration-page .registration-links a,
+  .registration-page .registration-links [data-privacy] {font-size:.875rem}
+}
