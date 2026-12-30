@@ -120,7 +120,7 @@
     }).catch(()=>{});
   }
   const pageHeader=document.querySelector('main > header.club-header');
-  if(pageHeader&&!pageHeader.querySelector('img,.player-avatar')){const crest=document.createElement('img');crest.src='/icons/icon-192.png';crest.alt='Escudo del club';pageHeader.prepend(crest);}
+  if(pageHeader&&!pageHeader.querySelector('img,.player-avatar')){const crest=document.createElement('img');crest.src='/escudo.png';crest.alt='Escudo del club';pageHeader.prepend(crest);}
   const links = [['Tienda','/'],['Inscripciones','/inscripciones'],['Socios','/socios']];
   let nav = document.querySelector('.club-nav');
   if (!nav) { nav = document.createElement('nav'); (document.querySelector('header') || bar).append(nav); }

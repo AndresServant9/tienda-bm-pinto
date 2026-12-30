@@ -16,6 +16,10 @@ La cabecera, el acceso a la cuenta y la navegación se construyen en club-shell.
 
 Usa la tipografía del sistema. Los títulos de página van en la cabecera. Los títulos de sección van dentro de la tarjeta y los importes conservan la jerarquía del resumen de pago. Mantén el estado escrito además del color.
 
+## Dimensiones
+
+El ancho útil máximo de la cabecera y el contenido es de 1172 px. El margen lateral varía de 12 a 24 px según la ventana. Las secciones no deben volver a definir la anchura del contenedor principal. Limita solo los elementos internos que lo necesiten, por ejemplo, el formulario de acceso.
+
 ## Navegación
 
 - Emplea un único header.club-header dentro de main y conserva el h1 y el escudo o avatar.

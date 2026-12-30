@@ -1,5 +1,7 @@
 /* Capa común de la web del club. Los componentes deportivos conservan sus estados. */
 :root {
+  --pinto-width: 1172px;
+  --pinto-gutter: clamp(12px, 2vw, 24px);
   --pinto-ink: #1c1c1e;
   --pinto-wine: #9e062d;
   --pinto-paper: #f7f6f3;
@@ -13,6 +15,25 @@ body:has(.club-masthead), body.club-error {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--pinto-ink);
   background-color: var(--pinto-paper);
+}
+/* Un único ancho útil para las páginas y para la cabecera externa de la tienda. */
+@media screen {
+  body:has(.club-masthead) {margin:0;padding:0}
+  body:has(.club-masthead) > main,
+  body > header.club-masthead.club-store-header,
+  body > .club-back-nav {
+    box-sizing:border-box;
+    width:calc(100% - 2 * var(--pinto-gutter));
+    max-width:var(--pinto-width);
+    margin-inline:auto;
+  }
+  body:has(.club-masthead) > main {padding:0 0 64px;margin-block:0;display:flow-root}
+  body:has(.club-masthead) > main[hidden] {display:none}
+  body > main > header.club-masthead,
+  body > main > .club-back-nav {width:100%;max-width:none}
+  body > main > .club-back-nav {margin:0 0 16px}
+  body #hubStatus:empty {display:none}
+  body :is(#signin,#login) {max-width:42rem;margin-inline:auto}
 }
 body header.club-masthead {
   box-sizing: border-box;
@@ -29,7 +50,8 @@ body header.club-masthead {
   overflow: visible;
 }
 body header.club-store-header {grid-template-columns: minmax(0,1fr) auto auto}
-body header.club-masthead .club-identity {grid-area:1/1;gap:10px;overflow-wrap:anywhere}
+body header.club-masthead .club-identity {grid-area:1/1;gap:10px;overflow-wrap:anywhere;min-width:0}
+body header.club-masthead .club-identity > div {min-width:0}
 body header.club-masthead .club-identity > img,
 body header.club-masthead .player-avatar {
   flex:0 0 44px;width:44px;height:48px;object-fit:contain;margin:0;
@@ -40,7 +62,7 @@ body header.club-masthead .club-identity h1 {
   color:white;margin:0;letter-spacing:-.025em;
 }
 body header.club-masthead .club-identity p {
-  margin:2px 0;color:#e4dfe0;font-size:.81rem;line-height:1.35;
+  margin:0;color:#e4dfe0;font-size:.81rem;line-height:1.35;
 }
 body header.club-masthead .club-account-bar {
   grid-area:1/2;display:flex;align-items:center;gap:6px;max-width:100%;
@@ -163,6 +185,8 @@ body header.club-masthead .club-account-bar {justify-content:flex-end}
     width:30px;height:34px;flex-basis:30px;font-size:12px;
   }
   body header.club-masthead .club-identity h1 {font-size:1.04rem}
+  body header.club-masthead .club-identity {min-height:44px}
+  body header.club-masthead .club-identity h1 {text-wrap:balance}
   body header.club-masthead .club-identity p:not(#playerSubtitle),body .club-share-label {display:none}
   body header.club-masthead .club-identity #playerSubtitle {display:block;font-size:.74rem}
   body header.club-masthead .club-account-bar {gap:4px}
