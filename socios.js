@@ -47,6 +47,55 @@ function clearStatus() {
   statusMessage.dataset.kind = 'info';
 }
 
+const signupCheck=document.querySelector('#signupCheck');
+const signupCode=document.querySelector('#signupCode');
+let challenge;
+function resetChallenge(){
+  challenge=null;
+  signupCheck.hidden=true;
+  signupCode.value='';
+  profile.querySelector('button[type=submit]').textContent='Revisar alta';
+}
+for(const input of [profile.elements.identifier,profile.elements.email])input.addEventListener('input',resetChallenge);
+document.querySelector('#signupRetry').onclick=()=>{resetChallenge();profile.requestSubmit();};
+async function verifySignup(doc,email,session){
+  if(session?.user?.email?.trim().toLowerCase()===email && session.access_token)return null;
+  if(challenge?.proof && challenge.doc===doc && challenge.email===email && challenge.until>Date.now())return challenge.proof;
+  if(!challenge || challenge.doc!==doc || challenge.email!==email || challenge.proof){
+    resetChallenge();
+    statusMessage.textContent='Enviando el código…';
+    const response=await fetch(new URL('/functions/v1/codigo-alta',api),{
+      method:'POST',headers:memberHeaders(null),body:JSON.stringify({doc,email}),signal:AbortSignal.timeout(25000)
+    });
+    if(response.status===429)throw Error('Espera al menos un minuto antes de solicitar otro código.');
+    if(!response.ok)throw Error('No se pudo enviar el código. Inténtalo más tarde.');
+    const {id}=await response.json();
+    if(!id)throw Error('No se pudo enviar el código.');
+    challenge={id,doc,email};
+    signupCheck.hidden=false;
+    profile.querySelector('button[type=submit]').textContent='Confirmar código y revisar alta';
+    statusMessage.textContent='Introduce el código enviado a tu correo. Caduca en 10 minutos.';
+    return false;
+  }
+  if(!/^\d{8}$/.test(signupCode.value.trim()))throw Error('Escribe los 8 dígitos del código.');
+  const response=await fetch(new URL('/rest/v1/rpc/bm_pinto_verify_signup_266',api),{
+    method:'POST',headers:memberHeaders(null),body:JSON.stringify({p_id:challenge.id,p_code:signupCode.value.trim()}),
+    signal:AbortSignal.timeout(12000)
+  });
+  const proof=response.ok && await response.json();
+  if(!proof)throw Error('Código incorrecto o caducado. Revísalo o solicita otro.');
+  challenge.proof=proof;
+  challenge.until=Date.now()+55*60*1000;
+  signupCheck.hidden=true;
+  signupCode.value='';
+  profile.querySelector('button[type=submit]').textContent='Revisar alta';
+  return proof;
+}
+function memberHeaders(session) {
+  const headers = {apikey:key, 'Content-Type':'application/json'};
+  if(session?.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+  return headers;
+}
 function selectMode() {
   draft = null;
   receiptStep.reset();
@@ -56,6 +105,12 @@ function selectMode() {
   renewal.hidden = !renew;
   clearStatus();
 }
+window.ClubAuth?.subscribe(session=>{
+  if(draft && draft.account !== session?.user?.id) {
+    reviewRequestId = crypto.randomUUID();
+    selectMode();
+  }
+});
 for (const choice of choices) choice.addEventListener('change', selectMode);
 for (const form of [profile, renewal]) {
   form.oninput = clearStatus;
@@ -74,10 +129,16 @@ for (const form of [profile, renewal]) {
       return;
     }
     const kind = form === profile ? 'new' : 'renew';
+    const session = await window.ClubAuth?.getSession().catch(()=>null);
+    if (kind === 'renew' && !session?.access_token) {
+      statusMessage.textContent='Para renovar, inicia sesión con el correo vinculado al socio.';
+      window.ClubAccount?.open();
+      return;
+    }
     const data = Object.fromEntries(new FormData(form));
     delete data.identifier;
     if(!data.birth)delete data.birth;
-    let reservation;
+    let reservation,proof;
     const requestId = kind === 'new' ? reviewRequestId : crypto.randomUUID();
     if (kind === 'new') {
       const controls = [...form.elements, ...choices];
@@ -85,23 +146,17 @@ for (const form of [profile, renewal]) {
       statusMessage.textContent = 'Comprobando las inscripciones y calculando la cuota…';
       statusMessage.dataset.kind = 'info';
       try {
+        proof=await verifySignup(normalized,data.email.trim().toLowerCase(),session);
+        if(proof===false)return;
+        statusMessage.textContent='Calculando la cuota…';
         const response = await fetch(new URL('/rest/v1/rpc/bm_pinto_prepare_membership_quote', api), {
           method: 'POST',
-          headers: {apikey: key, 'Content-Type': 'application/json'},
-          body: JSON.stringify({p_id: requestId, p_identifier: normalized, p_email: data.email.trim()}),
+          headers: memberHeaders(session),
+          body: JSON.stringify({p_id: requestId, p_identifier: normalized, p_email: data.email.trim(),p_proof:proof}),
           signal: AbortSignal.timeout(15000),
         });
         if (!response.ok) {
-          const error = await response.json().catch(() => ({}));
-          if (error.message?.startsWith('Ya consta como socio en')) throw Error(error.message);
-          if (error.message === 'Ya hay una solicitud para este documento') {
-            throw Error('Ya hay una solicitud para este documento. Contacta con el club.');
-          }
-          if (error.message?.startsWith('El DNI y el correo corresponden') ||
-            error.message === 'Revisa el DNI o NIE y el correo del alta') {
-            throw Error(error.message);
-          }
-          throw Error('No se pudo comprobar el descuento. Vuelve a revisar el alta antes de transferir.');
+          throw Error('No hemos podido validar los datos. Contacta con el club antes de pagar.');
         }
         reservation = await response.json();
         if (!reservation?.id) throw Error('No se pudo confirmar la reserva. Vuelve a intentarlo.');
@@ -112,6 +167,7 @@ for (const form of [profile, renewal]) {
         return;
       } finally {
         controls.forEach(control => { control.disabled = false; });
+        if(!signupCheck.hidden)signupCode.focus();
       }
     }
     if (kind === 'renew') {
@@ -122,7 +178,7 @@ for (const form of [profile, renewal]) {
       try {
         const result = await fetch(new URL('/rest/v1/rpc/bm_pinto_check_membership_renewal_192', api), {
           method: 'POST',
-          headers: {apikey: key, 'Content-Type': 'application/json'},
+          headers: memberHeaders(session),
           body: JSON.stringify({p_identifier: normalized}),
           signal: AbortSignal.timeout(12000),
         });
@@ -132,7 +188,7 @@ for (const form of [profile, renewal]) {
         if(typeof check?.eligible!=='boolean'||typeof check.needs_birth!=='boolean')throw Error('No se pudo comprobar el padrón. Inténtalo de nuevo.');
         if (!check.eligible) {
           statusMessage.dataset.kind = 'error';
-          statusMessage.textContent = 'Ese documento no consta en las temporadas admitidas para renovar. Revisa el DNI o NIE o contacta con el club.';
+          statusMessage.textContent = 'No se ha podido validar la renovación con esta cuenta. Revisa los datos o contacta con el club.';
           return;
         }
         if(check.needs_birth){document.querySelector('#renewalBirthField').hidden=false;renewal.elements.birth.required=true;if(!data.birth){statusMessage.dataset.kind='error';statusMessage.textContent='Completa tu fecha de nacimiento para renovar.';renewal.elements.birth.disabled=false;renewal.elements.birth.focus();return;}}
@@ -145,7 +201,8 @@ for (const form of [profile, renewal]) {
       }
     }
     const noPayment=kind==='new' && reservation && Number(reservation.membership_discount)===Number(reservation.base_fee);
-    draft = {noPayment,submission: {p_id: reservation?.id ?? requestId, p_identifier: normalized, p_kind: kind, p_profile: data}};
+    if(session?.user?.id !== window.ClubAuth?.current()?.user?.id) { selectMode(); return; }
+    draft = {account:session?.user?.id,noPayment,submission: {p_proof:proof,p_id: reservation?.id ?? requestId, p_identifier: normalized, p_kind: kind, p_profile: data}};
     requestSummary.textContent = kind === 'new'
       ? data.fullName + ' · ' + data.email + ' · ' +
         (reservation ? 'Importe a transferir: ' + currency.format(reservation.base_fee - reservation.membership_discount) + '.' +
@@ -187,24 +244,22 @@ receiptStep.onsubmit = async event => {
   statusMessage.dataset.kind = 'info';
   try {
     const encoded = draft.noPayment ? null : await window.ClubReceipts.read(file);
+    const session = await window.ClubAuth?.getSession();
+    if (!draft || session?.user?.id !== draft.account) throw Error('Ha cambiado la cuenta. Revisa la solicitud de nuevo.');
     const response = await fetch(api, {
       method: 'POST',
-      headers: {apikey: key, 'Content-Type': 'application/json'},
+      headers: memberHeaders(session),
       body: JSON.stringify({...draft.submission, p_receipt: encoded, p_privacy: {version:membershipCampaign.privacyVersion, acknowledged:receiptStep.elements.privacyRead.checked}}),
       signal: AbortSignal.timeout(20000),
     });
     if (!response.ok) {
       const failure = await response.json().catch(() => ({}));
-      if (failure.message === 'No se pudo tramitar la solicitud' || failure.code === '23505') {
-        throw Error('Ya hay una solicitud de alta o renovación para este documento en '+membershipCampaign.season+'. Contacta con el club si necesitas corregirla.');
-      }
+      if(failure.code==='42501') throw Error('Vuelve a revisar la solicitud para confirmar tu correo.');
       if (failure.message === 'Formato de justificante no admitido' ||
           failure.message === 'Adjunta un justificante de hasta 5 MB') {
         throw Error('El archivo adjunto debe ser un PDF, JPG o PNG de hasta 5 MB.');
       }
-      if (failure.message === 'El documento no consta en el padrón de 2025/2026' || failure.message === 'El documento no consta en el padrón histórico de socios') {
-        throw Error('El documento no consta en el padrón anterior. Revisa el DNI o NIE o contacta con el club.');
-      }
+      if(failure.code==='P0001'||failure.code==='23505') throw Error('No hemos podido validar los datos. Contacta con el club.');
       if (failure.code === 'PGRST202') throw Error('El envío de solicitudes aún no está habilitado en Supabase.');
       throw Error('No se pudo guardar la solicitud. Puedes volver a intentar el mismo envío.');
     }
@@ -213,6 +268,7 @@ receiptStep.onsubmit = async event => {
       throw Error('No se pudo confirmar la recepción. Puedes volver a intentar el mismo envío.');
     }
     reviewRequestId = crypto.randomUUID();
+    resetChallenge();
     profile.reset();
     renewal.reset();
     selectMode();

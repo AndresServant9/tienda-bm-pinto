@@ -207,7 +207,7 @@ body header.club-masthead .club-account-bar {justify-content:flex-end}
   body header.club-masthead .club-account-menu > summary span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   body header.club-masthead .club-account-menu > summary {min-width:44px}
   body header.club-masthead .club-navigation a {font-size:.78rem}
-  body header.club-store-header .club-identity img {display:none}
+  body header.club-store-header .club-identity img {display:block;object-fit:contain}
   body header.club-store-header .club-account-bar > button,body header.club-store-header #cartButton {padding:5px;font-size:.78rem}
   body .hero h1 span {width:fit-content;background:var(--pinto-ink);padding-right:4px}
 }
@@ -267,4 +267,61 @@ body header.club-masthead .club-account-bar {justify-content:flex-end}
   #accountProfileForm .actions > button,
   .membership-page form > button {width:100%;margin-inline:0}
   #receiptStep #editRequest {margin-top:10px}
+}
+
+/* Un mismo acceso para familias y gestión. */
+body form.club-signin:not([hidden]) {
+  box-sizing:border-box;display:grid;gap:16px;width:100%;max-width:28rem;
+  margin:20px auto;padding:clamp(20px,4vw,32px);border:1px solid var(--pinto-rule);
+  border-radius:16px;box-shadow:var(--pinto-shadow);background:#fff;color:var(--pinto-ink);
+  font:400 1rem/1.45 system-ui,sans-serif;
+}
+body form.club-signin h2 {margin:0;font:750 1.4rem/1.2 system-ui;letter-spacing:-.03em}
+body form.club-signin p {margin:-8px 0 2px;color:var(--pinto-muted);font-size:.94rem}
+body form.club-signin label {display:grid;gap:6px;min-width:0;margin:0;font:650 .94rem/1.4 system-ui}
+body form.club-signin input,body form.club-signin button {
+  width:100%;min-width:0;box-sizing:border-box;padding:10px 12px;min-height:46px;
+  margin:0;border:1px solid #bcb4b1;border-radius:9px;font:inherit;font-size:1rem;
+}
+body form.club-signin input {font-weight:400}
+body form.club-signin button {font-weight:700;color:white;background:var(--pinto-wine);border-color:var(--pinto-wine)}
+body form.club-signin a {color:var(--pinto-wine);text-align:center;font-size:.94rem;font-weight:600;text-underline-offset:3px}
+body form.club-signin:not([hidden]) + [role=status] {max-width:28rem;margin-inline:auto}
+
+/* Catálogo móvil: foto, precios y selección en una misma fila. */
+@media screen and (max-width:600px) {
+  body header.club-store-header .club-identity {gap:4px}
+  body header.club-store-header .club-identity strong {line-height:1.12}
+  body:has(.club-store-header) main {padding-inline:0}
+  body .hero {padding:13px 15px;margin-top:10px;gap:0}
+  body .hero h1 {font-size:clamp(19px,5.9vw,30px);letter-spacing:-.04em;line-height:1.2;margin:0}
+  body .hero h1 span {display:inline;background:transparent;padding:0}
+  body .hero p.club-motto {font-size:clamp(12px,3.55vw,15px);max-width:100%;margin-bottom:0}
+  body .hero .club-hero-actions {gap:8px;margin:9px 0}
+  body .hero .club-hero-actions a {padding:8px 12px;font-size:14px;min-height:40px}
+  body .hero .club-delivery-estimate,body .hero .club-motto {line-height:1.35;font-size:13px;margin:4px 0 0;max-width:84%}
+  #clubCatalog {margin:14px 0 6px;gap:8px}
+  #clubCatalog h2 {font-size:20px}
+  #filters {display:flex;flex-wrap:wrap;width:100%;gap:4px}
+  #filters button {flex:auto;font-size:13px;min-height:40px;padding:5px 6px}
+  body .club-catalog-search {margin:6px 0;font-size:0;gap:0}
+  body .club-catalog-search input {min-height:42px;padding:8px 12px;margin:0;font-size:16px}
+  body .club-catalog-status {font-size:13px;margin:4px 0 8px}
+  #grid {grid-template-columns:1fr;gap:12px}
+  #grid .card {display:grid;grid-template-columns:37% minmax(0,1fr);align-items:stretch}
+  #grid .art {aspect-ratio:auto;height:100%;min-height:140px;padding:0}
+  #grid .art .tag {top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:9px;padding:4px}
+  #grid .art .catalog-photo {max-width:100%;object-fit:contain}
+  #grid .info {padding:12px;min-width:0}
+  #grid .info h3 {font-size:1rem;margin:0;line-height:1.2}
+  #grid .info .muted {font-size:13px;line-height:1.35;margin:5px 0}
+  #grid .info .price-block {margin:8px 0}
+  #grid .info .price-general,#grid .info .price-member {gap:4px;font-size:12px;padding:0;flex-wrap:wrap}
+  #grid .info .price-general strong {font-size:clamp(16px,4.7vw,18px)}
+  #grid .info .price-member {width:100%;margin:4px 0 0;padding:4px 6px}
+  #grid .info .price-member span {font-size:12px}
+  #grid .info .price-member strong {font-size:16px}
+  #grid .info .price-note {margin:5px 0 0}
+  #grid .info .price-note strong {font-size:12px;padding:3px 7px}
+  #grid .info button {min-height:44px;width:100%;font-size:14px;padding:8px;margin:0}
 }

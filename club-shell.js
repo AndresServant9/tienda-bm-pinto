@@ -143,7 +143,7 @@
     }
     identity.classList.add('club-identity');
     masthead.append(bar);
-    masthead.after(verificationNotice);
+    (masthead.parentElement.querySelector('.club-back-nav') || masthead).after(verificationNotice);
   }
   const install=bar.querySelector('[data-install]');
   // La instalación no debe ensanchar la cabecera en teléfonos.

@@ -7,3 +7,6 @@ verify_jwt = false
 [functions.invitacion-familiar]
 # Únicamente el cron autenticado por firma específica de invitaciones.
 verify_jwt = false
+
+[functions.codigo-alta]
+verify_jwt = false

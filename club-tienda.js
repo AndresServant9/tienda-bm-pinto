@@ -398,13 +398,35 @@ function updateMembershipCart() {
   $('#memberCartHint').hidden = false;
   $('#member').checked = Boolean(currentMemberIdentifier());
 }
+document.addEventListener('DOMContentLoaded',()=>{
+  window.ClubAuth?.subscribe(session=>{
+    if (!$('#checkout').open || checkoutBuyer === (session?.user?.id || null)) return;
+    clearMemberValidation();
+    $('#requestMemberDiscount').checked=false;
+    updateCheckoutTariff();
+    if (checkoutBuyer) {
+      ++checkoutPreparation;
+      $('#checkout').close();
+      return;
+    }
+    // El invitado ha iniciado sesión desde el carrito. Reutiliza la referencia.
+    void prepareCheckout();
+  });
+});
 $('#requestMemberDiscount').onchange=()=>{
+  if ($('#requestMemberDiscount').checked && !window.ClubAuth?.current()?.access_token) {
+    $('#requestMemberDiscount').checked=false;
+    clearMemberValidation();
+    updateCheckoutTariff();
+    window.ClubAccount?.open();
+    return;
+  }
   clearMemberValidation();
   updateCheckoutTariff();
   if (!$('#memberLookupFields').hidden) $('#memberIdentifier').focus();
 };
 $('#memberIdentifier').oninput=()=>{memberCheckVersion++;validatedMemberId='';$('#member').checked=false;$('#memberLookupStatus').textContent='Comprueba el identificador para aplicar la tarifa de socio.';updateCheckoutTariff();};
-$('#checkMember').onclick=async()=>{const identifier=normalizeMemberId($('#memberIdentifier').value),version=++memberCheckVersion;validatedMemberId='';$('#member').checked=false;updateCheckoutTariff();if(!/^(?:[0-9]{8}|[XYZ][0-9]{7})[A-Z]$/.test(identifier)){$('#memberLookupStatus').textContent='Introduce un DNI o NIE completo, incluida la letra.';return;}const button=$('#checkMember');button.disabled=true;$('#memberLookupStatus').textContent='Comprobando temporada 2026/2027…';try{const match=await checkOrderMembership(identifier);if(version!==memberCheckVersion)return;validatedMemberId=match===true?identifier:'';$('#member').checked=match===true;$('#memberLookupStatus').textContent=match===true?'Socio 2026/2027 validado. Se aplica la tarifa de socio.':'No hay coincidencia para 2026/2027. Se mantiene la tarifa general.';updateCheckoutTariff();}catch(e){if(version===memberCheckVersion)$('#memberLookupStatus').textContent=e.message;}finally{button.disabled=false;}};
+$('#checkMember').onclick=async()=>{const identifier=normalizeMemberId($('#memberIdentifier').value),version=++memberCheckVersion;validatedMemberId='';$('#member').checked=false;updateCheckoutTariff();if(!/^(?:[0-9]{8}|[XYZ][0-9]{7})[A-Z]$/.test(identifier)){$('#memberLookupStatus').textContent='Introduce un DNI o NIE completo, incluida la letra.';return;}const button=$('#checkMember');button.disabled=true;$('#memberLookupStatus').textContent='Comprobando temporada 2026/2027…';try{const match=await checkOrderMembership(identifier);if(version!==memberCheckVersion)return;validatedMemberId=match===true?identifier:'';$('#member').checked=match===true;$('#memberLookupStatus').textContent=match===true?'Socio 2026/2027 validado. Se aplica la tarifa de socio.':'No se ha podido validar el descuento con esta cuenta. Se mantiene la tarifa general.';updateCheckoutTariff();}catch(e){if(version===memberCheckVersion)$('#memberLookupStatus').textContent=e.message;}finally{button.disabled=false;}};
 ;
 const guestTestCode = new URLSearchParams(location.hash.slice(1)).get('prueba') || '';
 let guestCheckoutCode = '';
@@ -436,13 +458,14 @@ async function guestTestRpc(name, body, token) {
 }
 
 async function checkOrderMembership(identifier) {
-  // La compra abierta valida el descuento con el mismo código temporal que el pedido.
+  const session = await checkoutSession();
+  if (!session?.access_token) throw Error('Inicia sesión con el correo vinculado al socio.');
   if (clubSession && !checkoutLive) {
     const mode = await clubRequest('/rest/v1/rpc/bm_pinto_checkout_live', {body:{}});
     if (!mode.ok || typeof mode.data !== 'boolean') throw Error('No se pudo comprobar el modo de compra.');
     if (!mode.data) return cloudRpc('bm_pinto_check_test_member', {identifier});
   }
-  return guestTestRpc('bm_pinto_guest_test_member', { identifier });
+  return guestTestRpc('bm_pinto_guest_test_member', { identifier }, session.access_token);
 }
 
 async function submitGuestTestOrder(payload) {

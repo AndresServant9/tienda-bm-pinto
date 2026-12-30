@@ -386,7 +386,7 @@ if (typeof document !== 'undefined') {
           throw Error(reason + ' Vuelve a intentarlo ' + wait + ' sin cerrar esta pantalla.');
         }
         if (failure.code === 'PGRST202') throw Error('El envío de inscripciones no está disponible. Contacta con el club.');
-        if(failure.code==='PT409')throw Error(/socio/i.test(failure.message || '') ? 'No se ha encontrado socio en la temporada actual.' : failure.message || 'Los datos de la inscripción han cambiado. Vuelve a revisarlos.');
+        if(failure.code==='PT409')throw Error(/socio/i.test(failure.message || '') ? 'No se ha podido validar el descuento con esta cuenta.' : failure.message || 'Los datos de la inscripción han cambiado. Vuelve a revisarlos.');
         if(failure.code==='PT410') {
           await Promise.all([...container.children].map(player => refreshDorsal(player, true)));
           throw Error('El dorsal elegido ya no está disponible. Selecciona otro y vuelve a revisar la inscripción.');
@@ -681,7 +681,8 @@ if (typeof document !== 'undefined') {
       if(!normalized)return false;
       if(!lookupResults.has(normalized)){
         setStatus(memberStatus,'Comprobando los DNI de socio…','info');
-        const check=()=>accountRequest('/rest/v1/rpc/bm_pinto_check_public_member',{identifier:normalized});
+        if(!clubSession?.token){window.ClubAccount?.open();throw Error('Inicia sesión con el correo vinculado al socio.');}
+        const check=()=>accountRequest('/rest/v1/rpc/bm_pinto_check_public_member',{identifier:normalized},clubSession.token);
         let response=await check();
         if(response.data?.code==='PT429'){
           setStatus(memberStatus,'Hay muchas consultas de socios. Volveremos a comprobar el descuento en unos segundos…','info');
@@ -710,7 +711,7 @@ if (typeof document !== 'undefined') {
       if(!result.ok||![-1,0,1,12].includes(result.data))throw Error('No se pudo comprobar el descuento. Vuelve a revisar la inscripción.');
       remaining=result.data;
       membershipMessages.push(remaining<0?'El descuento de este socio ya se ha aplicado esta temporada.':
-        remaining===0?'No se ha encontrado socio en la temporada actual.':
+        remaining===0?'No se ha podido validar el descuento con esta cuenta.':
         remaining===1?'Un responsable socio. El descuento se aplica al primer menor con cuota.':
         'Dos responsables socios. Cada menor con cuota recibe el descuento.');
     }
@@ -722,7 +723,7 @@ if (typeof document !== 'undefined') {
       const childDiscount=minor&&remaining>0&&(field(player,'team').disabled||field(player,'team').value!=='national');
       if(childDiscount)remaining--;
       checkedPlayers.set(player,ownMatches||childDiscount);
-      if(ownClaim)membershipMessages.push((container.children.length>1?field(player,'playerName').value.trim()+': ':'')+(ownMatches?'Socio comprobado.':'No se ha encontrado socio en la temporada actual.'));
+      if(ownClaim)membershipMessages.push((container.children.length>1?field(player,'playerName').value.trim()+': ':'')+(ownMatches?'Socio comprobado.':'No se ha podido validar el descuento con esta cuenta.'));
     }
     if(revision!==reviewRevision)throw Error('Has cambiado datos durante la comprobación. Pulsa de nuevo Revisar inscripción.');
     setStatus(memberStatus,'','info');
@@ -886,7 +887,7 @@ if (typeof document !== 'undefined') {
   form.dataset.ready = 'true';
   form.inert=false;form.removeAttribute('aria-busy');
   document.dispatchEvent(new Event('club-registration-ready'));
- })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';window.ClubCampaign.showLoadError?.(note,error,note.textContent);document.querySelector('header').after(note);});
+ })().catch(error=>{const form=document.querySelector('#registration');if(form)form.hidden=true;const note=document.createElement('p');note.className='form-message';note.setAttribute('role','alert');note.textContent=error.message||'No se pudo preparar la renovación.';window.ClubCampaign.showLoadError?.(note,error,note.textContent);(document.querySelector('.club-back-nav') || document.querySelector('header')).after(note);});
 }
 
 
