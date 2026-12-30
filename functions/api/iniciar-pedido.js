@@ -36,7 +36,7 @@ export async function onRequestPost({request,env}) {
     const controller=new AbortController();
     timer=setTimeout(()=>controller.abort(),10000);
     const rpc=await fetch(new URL('/rest/v1/rpc/bm_pinto_start_checkout_267',base).href,{
-      method:'POST',redirect:'error',signal:controller.signal,
+      method:'POST',redirect:'manual',signal:controller.signal,
       headers:{apikey,'Content-Type':'application/json',...(auth?{Authorization:auth}:{})},
       body:JSON.stringify({p_session:id,p_network:network,p_time:time,
         p_signature:await sign('start:'+time+':'+id+':'+network)})

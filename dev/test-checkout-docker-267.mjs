@@ -9,6 +9,7 @@ const origin='https://club.example.test';
 const ip='192.0.2.47';
 globalThis.fetch=async (url,options)=>{
  url=new URL(url);
+ assert.equal(options.redirect,'manual');
  assert.equal(url.origin,'http://127.0.0.1');
  assert.equal(url.pathname,'/rest/v1/rpc/bm_pinto_start_checkout_267');
  const {p_session:s,p_network:net,p_time:t,p_signature:sig}=JSON.parse(options.body);
