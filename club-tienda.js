@@ -250,12 +250,32 @@ function isPublishedStore() {
   return ['https://andresservant9.github.io', 'https://tienda-bm-pinto.pages.dev'].includes(location.origin);
 }
 
+let checkoutCooldown = 0;
+let checkoutTimer;
+function waitForCheckout(version) {
+  const status = $('#status');
+  const remaining = Math.ceil((checkoutCooldown - Date.now()) / 1000);
+  if(version !== checkoutPreparation || !$('#checkout').open) return;
+  status.hidden = false;
+  if(remaining > 0) {
+    status.textContent = 'Puedes volver a intentarlo en ' + remaining + ' s. Tu carrito se conserva.';
+    checkoutTimer = setTimeout(()=>waitForCheckout(version),1000);
+    return;
+  }
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = 'Reintentar pedido';
+  retry.onclick = ()=>{ status.hidden=true; retry.remove(); void prepareCheckout(); };
+  status.replaceChildren(retry);
+}
 async function prepareCheckout() {
+  clearTimeout(checkoutTimer);
   const version = ++checkoutPreparation;
   const button = $('#checkoutSubmit');
   checkoutPrepared = false;
   button.disabled = true;
   $('#checkoutTransfer').hidden = true;
+  if (checkoutCooldown > Date.now()) return waitForCheckout(version);
   try {
     const result = await clubRequest('/rest/v1/rpc/bm_pinto_checkout_live', {body:{}});
     if (version !== checkoutPreparation) return;
@@ -280,6 +300,10 @@ async function prepareCheckout() {
     checkoutPrepared = true;
   } catch (error) {
     if (version !== checkoutPreparation) return;
+    if (error.retryAfter) {
+      checkoutCooldown = Date.now()+error.retryAfter*1000;
+      return waitForCheckout(version);
+    }
     $('#status').hidden = false;
     $('#status').textContent = error.message;
   } finally {
@@ -435,11 +459,19 @@ async function getGuestCheckoutCode() {
   if (hasGuestTestLink()) return guestTestCode;
   if (guestCheckoutCode) return guestCheckoutCode;
   guestCheckoutRequest ??= (async () => {
-    const result = await clubRequest('/rest/v1/rpc/bm_pinto_start_guest_checkout', { body: {} });
-    if (!result.ok || typeof result.data !== 'string' || !/^[a-f0-9]{64}$/.test(result.data)) {
-      throw Error('No se pudo iniciar el pedido. Inténtalo de nuevo en un minuto.');
-    }
-    return guestCheckoutCode = result.data;
+    const session = await checkoutSession();
+    const response = await fetch('/api/iniciar-pedido', {
+      method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(15000),
+      headers:{'X-Pinto-Checkout':'1',...(session ? {Authorization:'Bearer '+session.access_token} : {})}
+    });
+    if(response.status===429) throw Object.assign(Error('Espera antes de reintentar el pedido.'),{
+      retryAfter:Math.max(1,Math.min(60,Number(response.headers.get('Retry-After'))||60))
+    });
+    if(response.status===401) throw Error('Vuelve a iniciar sesión para continuar con el pedido.');
+    const code = response.ok ? await response.json().catch(()=>null) : null;
+    if(typeof code!=='string' || !/^[a-f0-9]{64}$/.test(code))
+      throw Error('No se pudo iniciar el pedido. Tu carrito se conserva. Vuelve a abrirlo para reintentar.');
+    return guestCheckoutCode = code;
   })().finally(() => { guestCheckoutRequest = undefined; });
   return guestCheckoutRequest;
 }
