@@ -1,6 +1,6 @@
 /* Solo se guarda una pantalla pública sin datos. Nunca se cachean cuentas, API, pedidos o justificantes. */
 'use strict';
-const CACHE = 'bm-pinto-offline-v115';
+const CACHE = 'bm-pinto-offline-v116';
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache=>cache.add('/sin-conexion.html')));
 });

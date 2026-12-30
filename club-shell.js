@@ -91,7 +91,8 @@
     showVerification();
     const name = bar.querySelector('.club-account-name'); name.hidden = !session;
     name.textContent = session?.user?.email || '';
-    bar.querySelector('[data-login]').hidden = Boolean(session);
+    // El acceso propio de cada pantalla utiliza el mismo diálogo o formulario.
+    bar.querySelector('[data-login]').hidden = Boolean(session || document.querySelector('.club-access, form#signin, form#login'));
     bar.querySelector('[data-guest-share]').hidden = Boolean(session);
     bar.querySelector('.club-account-menu').hidden = !session;
     bar.querySelector('[data-public-orders]').hidden = !restrictedStorefront || Boolean(session);
@@ -104,7 +105,7 @@
     const [admin,roles] = session ? await Promise.all([auth.isAdmin(),auth.authorized('/rest/v1/rpc/bm_pinto_my_club_roles',{}).catch(()=>({coach:false}))]) : [false,{coach:false}];
     if (version !== revision) return;
     bar.querySelector('[href="/mis-inscripciones"]').hidden = !session || (restrictedStorefront && !admin);
-    if(restrictedStorefront)bar.querySelector('[data-install]').hidden=true;
+    if(restrictedStorefront)install.hidden=true;
     document.querySelectorAll('[data-admin-link]').forEach(link => { link.hidden = !admin; });
     const management=admin||roles?.manage_club===true,store=admin||roles?.manage_store===true;
     document.querySelectorAll('[data-management-link]').forEach(link=>{link.hidden=!management;});
@@ -118,8 +119,8 @@
       if(count)activityBadge.textContent=' ('+count+' pendientes)';
     }).catch(()=>{});
   }
-  const pageHeader=document.querySelector('header.club-header');
-  if(pageHeader&&!pageHeader.querySelector('img,.player-avatar')){const crest=document.createElement('img');crest.src='/escudo.png';crest.alt='Escudo del club';pageHeader.prepend(crest);}
+  const pageHeader=document.querySelector('main > header.club-header');
+  if(pageHeader&&!pageHeader.querySelector('img,.player-avatar')){const crest=document.createElement('img');crest.src='/icons/icon-192.png';crest.alt='Escudo del club';pageHeader.prepend(crest);}
   const links = [['Tienda','/'],['Inscripciones','/inscripciones'],['Socios','/socios']];
   let nav = document.querySelector('.club-nav');
   if (!nav) { nav = document.createElement('nav'); (document.querySelector('header') || bar).append(nav); }
@@ -144,6 +145,10 @@
     masthead.append(bar);
     masthead.after(verificationNotice);
   }
+  const install=bar.querySelector('[data-install]');
+  // La instalación no debe ensanchar la cabecera en teléfonos.
+  install.className='club-install';
+  if(masthead)verificationNotice.after(install);
   const accountMenu=bar.querySelector('.club-account-menu');
   document.addEventListener('click',event=>{if(!accountMenu.contains(event.target))accountMenu.open=false;});
   accountMenu.addEventListener('keydown',event=>{if(event.key==='Escape'){accountMenu.open=false;accountMenu.querySelector('summary').focus();}});
@@ -163,7 +168,7 @@
   window.ClubAccount = {open};
   auth.subscribe(render); render();
   auth.getSession().then(render).catch(() => {});
-  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt=event;bar.querySelector('[data-install]').hidden=restrictedStorefront; });
-  bar.querySelector('[data-install]').onclick = async () => { if(!installPrompt)return;await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;bar.querySelector('[data-install]').hidden=true; };
+  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); installPrompt=event;install.hidden=restrictedStorefront; });
+  install.onclick = async () => { if(!installPrompt)return;await installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;install.hidden=true; };
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();

@@ -47,9 +47,9 @@ body .hero {
   margin: 12px 0;
 }
 body .hero h1 {margin: 0;line-height: 1.02}
-.hero h1 span {display: block;color: var(--store-accent)}
+.hero h1 span {display: block;color: var(--club-on-dark, #ff7385)}
 body .hero p {margin: 8px 0;line-height: 1.4}
-body .hero .club-motto {color: var(--store-accent) !important;font-weight: 700;margin-bottom: 0;overflow-wrap: anywhere}
+body .hero .club-motto {color: var(--club-on-dark, #ff7385) !important;font-weight: 700;margin-bottom: 0;overflow-wrap: anywhere}
 .club-hero-actions {margin: 14px 0 0}
 body .club-hero-actions a, #grid .info button:enabled,
 #hubLogin, #registration button[type=submit], .registration-step-actions button:not(.secondary),

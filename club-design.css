@@ -1,0 +1,194 @@
+/* Capa común de la web del club. Los componentes deportivos conservan sus estados. */
+:root {
+  --pinto-ink: #1c1c1e;
+  --pinto-wine: #9e062d;
+  --pinto-paper: #f7f6f3;
+  --pinto-rule: #e2deda;
+  --pinto-muted: #585358;
+  --club-on-dark: #ff7385;
+  --pinto-radius: 14px;
+  --pinto-shadow: 0 3px 14px #31121e08;
+}
+body:has(.club-masthead), body.club-error {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--pinto-ink);
+  background-color: var(--pinto-paper);
+}
+body header.club-masthead {
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 8px 14px;
+  padding: 10px 16px;
+  margin: 12px auto;
+  border-radius: var(--pinto-radius);
+  background: var(--pinto-ink);
+  color: #fff;
+  text-align: left;
+  overflow: visible;
+}
+body header.club-store-header {grid-template-columns: minmax(0,1fr) auto auto}
+body header.club-masthead .club-identity {grid-area:1/1;gap:10px;overflow-wrap:anywhere}
+body header.club-masthead .club-identity > img,
+body header.club-masthead .player-avatar {
+  flex:0 0 44px;width:44px;height:48px;object-fit:contain;margin:0;
+}
+body header.club-masthead .player-avatar {height:44px;font-size:16px;overflow:hidden}
+body header.club-masthead .club-identity h1 {
+  font:750 clamp(1.14rem,2.4vw,1.42rem)/1.18 system-ui,sans-serif;
+  color:white;margin:0;letter-spacing:-.025em;
+}
+body header.club-masthead .club-identity p {
+  margin:2px 0;color:#e4dfe0;font-size:.81rem;line-height:1.35;
+}
+body header.club-masthead .club-account-bar {
+  grid-area:1/2;display:flex;align-items:center;gap:6px;max-width:100%;
+}
+body header.club-masthead .club-account-bar > button,
+body header.club-masthead .club-account-menu > summary,
+body header.club-masthead #cartButton {
+  box-sizing:border-box;min-height:44px;padding:8px 12px;
+  font:650 .925rem/1.2 system-ui,sans-serif;border-radius:10px;
+}
+body header.club-masthead .club-account-bar > button {
+  color:white;border:1px solid #ffffff65;background:transparent;
+}
+body header.club-masthead .club-account-bar > button:hover {background:#ffffff18}
+body header.club-masthead .club-account-menu > summary {color:var(--pinto-wine);background:white}
+body header.club-masthead .club-account-panel {
+  background:white;color:var(--pinto-ink);max-height:min(70vh,32rem);overflow-y:auto;
+  overscroll-behavior:contain;width:min(306px,calc(100vw - 64px));box-sizing:border-box;
+}
+body header.club-masthead .club-account-panel .club-account-name {
+  font-size:.92rem;color:var(--pinto-ink);line-height:1.4;overflow-wrap:anywhere;
+}
+body header.club-masthead .club-account-panel .club-account-caption {color:#766a67;font-size:.7rem}
+body header.club-masthead .club-navigation {
+  grid-column:1/-1;grid-row:2;margin:0;padding:0;border:0;gap:6px;
+}
+body header.club-masthead .club-navigation a {
+  display:flex;align-items:center;justify-content:center;min-height:44px;
+  margin:0;padding:7px 12px;border:1px solid #ffffff60;border-radius:9px;
+  color:#fff;font:650 .9rem/1.25 system-ui,sans-serif;text-decoration:none;
+}
+body header.club-masthead .club-navigation a[aria-current=page] {
+  background:var(--pinto-wine);border-color:#ca254b;
+}
+body header.club-masthead .club-navigation a:not([aria-current]):hover {background:#ffffff18}
+body.club-orders-page .club-account-bar [data-login] {display:none}
+body .club-back-nav {margin-block:8px 16px}
+main > .club-back-nav {width:100%}
+body :is(.hub-card,.surface,.coach-surface,.activity-card,.player-card,#myOrders) {
+  border:1px solid var(--pinto-rule);border-radius:var(--pinto-radius);
+  background:#fff;box-shadow:var(--pinto-shadow);
+}
+body :is(.hub-card,.surface,.coach-surface,.activity-card,.player-card) > h2 {
+  font-size:clamp(1.12rem,2vw,1.28rem);line-height:1.28;letter-spacing:-.018em;
+}
+body :is(.hub-empty,.player-empty,#activityList > p:only-child,#familyFilterEmpty) {
+  padding:14px 16px;border:1px dashed #d9d2cf;border-radius:10px;
+  background:#faf9f7;color:var(--pinto-muted);font:400 .95rem/1.5 system-ui,sans-serif;
+  overflow-wrap:anywhere;grid-column:1/-1;
+}
+body :is(.activity-toolbar,.hub-toolbar,.player-actions,.coach-surface,.surface,.account-profile-grid) :is(button,input:not([type=checkbox],[type=radio]),select) {
+  min-height:44px;border-radius:9px;max-width:100%;
+}
+body :is(.activity-toolbar,.hub-toolbar,.player-actions,.surface) button {font-weight:650}
+body :is(.activity-toolbar,.hub-toolbar,.player-actions,.surface) button.secondary {
+  color:var(--pinto-wine);background:white;border:1px solid #cbbebb;
+}
+body :is(a,button,input,textarea,select,summary):focus-visible {
+  outline:3px solid #2362af;outline-offset:3px;
+}
+body .club-masthead :focus-visible {outline-color:#ffb6bf}
+body .club-masthead .club-account-panel :focus-visible {outline-color:#2362af}
+body .club-access {display:contents}
+.club-access-intro,.club-access > a {display:none}
+body .club-access:has(> button:not([hidden])),.club-error main {
+  box-sizing:border-box;display:block;width:min(100%,520px);
+  margin:clamp(22px,6vh,64px) auto;padding:clamp(20px,5vw,36px);
+  border:1px solid var(--pinto-rule);border-radius:18px;
+  background:white;box-shadow:var(--pinto-shadow);text-align:left;
+}
+.club-access:has(> button:not([hidden])) > .club-access-intro {display:block}
+.club-access-intro svg,.club-error img {
+  box-sizing:content-box;width:28px;height:28px;padding:13px;
+  border-radius:16px;color:var(--pinto-wine);background:#fff0f3;
+}
+body .club-access-intro h2,.club-error h1 {
+  font:750 clamp(1.4rem,4vw,1.8rem)/1.15 system-ui,sans-serif;
+  margin:18px 0 10px;letter-spacing:-.035em;color:var(--pinto-ink);
+}
+body .club-access-intro p,.club-error p {color:var(--pinto-muted);font-size:1rem;line-height:1.55;margin:0}
+body .club-access:has(> button:not([hidden])) > p[role=status] {
+  margin:22px 0 12px;border:0;border-top:1px solid var(--pinto-rule);
+  padding:16px 0 0;border-radius:0;background:transparent;box-shadow:none;
+  color:var(--pinto-muted);font-size:.92rem;line-height:1.45;
+}
+body .club-access > button:not([hidden]),body .club-access:has(> button:not([hidden])) > a,.club-error a {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;
+  min-height:46px;padding:10px 14px;background:var(--pinto-wine);color:#fff;
+  border:1px solid var(--pinto-wine);border-radius:10px;
+  font:700 1rem/1.35 system-ui,sans-serif;text-decoration:none;margin:0;cursor:pointer;
+}
+body .club-access:has(> button:not([hidden])) > a {background:white;color:var(--pinto-wine);border-color:#d6c6ca;margin-top:10px}
+body.club-error {margin:0;padding:16px}
+.club-error img {background:none;width:64px;height:64px;object-fit:contain;padding:0}
+.club-error a {margin-top:24px}
+body .club-install:not([hidden]) {
+  display:block;margin:8px auto;padding:10px 16px;min-height:44px;
+  color:var(--pinto-wine);background:white;border:1px solid #d6c6ca;
+  border-radius:10px;font:650 .94rem system-ui;cursor:pointer;
+}
+body .club-install[hidden] {display:none!important}
+body header.club-masthead .club-account-bar > [hidden] {display:none!important}
+body header.club-masthead .club-account-bar > button {flex:none}
+body header.club-masthead .club-account-bar {justify-content:flex-end}
+@media(min-width:1000px){
+  body header.club-masthead:has(.club-navigation:not([hidden])) {
+    grid-template-columns:minmax(0,1fr) auto auto;
+  }
+  body header.club-store-header:has(.club-navigation:not([hidden])) {
+    grid-template-columns:minmax(0,1fr) auto auto auto;
+  }
+  body header.club-masthead .club-navigation:not([hidden]) {grid-area:1/2}
+  body header.club-masthead:has(.club-navigation:not([hidden])) .club-account-bar {grid-area:1/3}
+  body header.club-store-header:has(.club-navigation:not([hidden])) #cartButton {grid-area:1/4}
+}
+@media(max-width:760px){
+  body header.club-masthead {padding:8px;gap:6px;margin:8px auto}
+  body header.club-masthead .club-identity {gap:6px}
+  body header.club-masthead .club-identity > img,body header.club-masthead .player-avatar {
+    width:30px;height:34px;flex-basis:30px;font-size:12px;
+  }
+  body header.club-masthead .club-identity h1 {font-size:1.04rem}
+  body header.club-masthead .club-identity p:not(#playerSubtitle),body .club-share-label {display:none}
+  body header.club-masthead .club-identity #playerSubtitle {display:block;font-size:.74rem}
+  body header.club-masthead .club-account-bar {gap:4px}
+  body header.club-masthead .club-account-bar > button,body header.club-masthead .club-account-menu > summary,
+  body header.club-masthead #cartButton {padding:6px 8px;font-size:.84rem;gap:4px}
+  body header.club-masthead [data-guest-share] {width:44px;min-width:44px}
+  body header.club-masthead .club-navigation:not([hidden]) {
+    display:grid;grid-template-columns:1fr 1.5fr 1fr;width:100%;gap:4px;
+  }
+  body header.club-masthead .club-navigation a {min-width:0;padding:7px 2px;font-size:.83rem}
+  body header.club-store-header .club-account-panel {right:-62px}
+  body :is(.hub-card,.surface,.coach-surface,.activity-card,.player-card) {padding:16px}
+  body :is(input:not([type=checkbox],[type=radio]),textarea,select) {font-size:1rem}
+  body .hero .club-motto {width:fit-content;background:var(--pinto-ink);padding-right:5px}
+}
+@media(max-width:420px) {
+  body header.club-masthead .club-account-menu > summary span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  body header.club-masthead .club-account-menu > summary {min-width:44px}
+  body header.club-masthead .club-navigation a {font-size:.78rem}
+  body header.club-store-header .club-identity img {display:none}
+  body header.club-store-header .club-account-bar > button,body header.club-store-header #cartButton {padding:5px;font-size:.78rem}
+  body .hero h1 span {width:fit-content;background:var(--pinto-ink);padding-right:4px}
+}
+@media print {
+  body .club-access:has(> button:not([hidden])),body header.club-masthead .club-account-bar,
+  body header.club-masthead .club-navigation {display:none!important}
+  body header.club-masthead {background:white;color:black}
+  body header.club-masthead .club-identity h1 {color:black}
+}
