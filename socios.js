@@ -214,7 +214,7 @@ for (const form of [profile, renewal]) {
       : 'Renovación comprobada en el histórico de socios · Cuota anual general: '+currency.format(membershipCampaign.membershipFee)+'.';
     let conceptField=receiptStep.querySelector('[data-member-concept-name]');if(!conceptField){const label=document.createElement('label');label.dataset.memberConceptName='';label.textContent='Nombre y apellidos del socio para el concepto';const input=document.createElement('input');input.name='conceptName';input.type='text';input.maxLength=120;label.append(input);receiptStep.querySelector('#transferDetails').before(label);conceptField=label;}
     conceptField.hidden=kind!=='renew';const conceptName=conceptField.querySelector('input');conceptName.required=kind==='renew';conceptName.value='';
-    const updateConcept=()=>{const bank=document.querySelector('#transferDetails');window.ClubTransfers.render(bank,window.ClubTransfers.concept({kind:'SOCIO',name:kind==='new'?data.fullName.trim():conceptName.value.trim(),season:membershipCampaign.season}));bank.querySelectorAll('button')[1].disabled=kind==='renew'&&!conceptName.value.trim();};conceptName.oninput=updateConcept;updateConcept();
+    const updateConcept=()=>{const bank=document.querySelector('#transferDetails');window.ClubTransfers.render(bank,window.ClubTransfers.concept({kind:'SOCIO',name:kind==='new'?data.fullName.trim():conceptName.value.trim()}));bank.querySelectorAll('button')[1].disabled=kind==='renew'&&!conceptName.value.trim();};conceptName.oninput=updateConcept;updateConcept();
     clearStatus();
     form.hidden = true;
     receiptStep.hidden = false;

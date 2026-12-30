@@ -834,7 +834,7 @@ if (typeof document !== 'undefined') {
       document.querySelector('#total').textContent = undecided ? 'Total pendiente de confirmar el equipo' : 'TOTAL A PAGAR · ' + euro.format(total);
       const transferDetails = document.querySelector('#transferDetails');
       transferDetails.hidden = undecided || total <= 0;
-      if (!transferDetails.hidden) window.ClubTransfers.render(transferDetails,window.ClubTransfers.concept({kind:'CUOTA',detail:payment==='single'?'Pago único':familyPayments.find(p=>p.amount>0)?.label||'Pago 1',name:players.map(p=>p.name).join(' + '),season:season.season}));
+      if (!transferDetails.hidden) window.ClubTransfers.render(transferDetails,window.ClubTransfers.concept({kind:'CUOTA',installment:payment==='single'?'single':1,name:players.map(p=>p.name).join(' + ')}));
       document.querySelector('#schedule').textContent = undecided ? '' : payment === 'single'
         ? 'Pago único de ' + euro.format(total) + ' ' + singleDeadline + '.'
         : familyPayments.map(({deadline, label, amount}) => label + ' · ' + euro.format(amount) + ' ' + deadline).join(' | ');

@@ -108,7 +108,7 @@ function enrollment(row, rejections) {
       const rejection = rejections.find(entry => entry.registration_id === row.id &&
         entry.schedule === payment.schedule && entry.installment === payment.installment);
       if (rejection) line.append(node('p', 'Justificante rechazado. Motivo: ' + rejection.reason));
-      line.append(receiptForm(row.id, payment, {name:namedPlayers.map(p=>p.name).join(' + '),detail:account.mode==='single'?'Pago único':'Pago '+paymentNumber,date:payment.due_on||''}));
+      line.append(receiptForm(row.id, payment, {name:namedPlayers.map(p=>p.name).join(' + '),installment:account.mode==='single'?'single':paymentNumber}));
     }
     if (payment.receipt_received_at) line.append(' ', downloadReceipt(row.id, payment));
     const event=window.ClubCalendar?.eventFor(row.id,payment,paymentNumber);
