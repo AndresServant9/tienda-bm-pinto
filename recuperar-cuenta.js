@@ -1,5 +1,12 @@
 (() => {
   'use strict';
+  document.getElementById('recoveryBack').addEventListener('click', event => {
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (window.navigation?.canGoBack ?? (history.length > 1)) {
+      event.preventDefault();
+      history.back();
+    }
+  });
   const base = 'https://dfwnzfznhnkcqrdcydnx.supabase.co';
   const key = 'sb_publishable_U3568BhgdgCt7ysDU5l1CA_1CenKkjU';
   const callback = 'https://tienda-bm-pinto.pages.dev/recuperar-cuenta';

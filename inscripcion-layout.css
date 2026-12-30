@@ -71,5 +71,11 @@
   #registration .player [data-player-step="0"] > .grid,
   #registration #contactFields .grid {grid-template-columns:minmax(0,1fr)}
   .registration-page .registration-links a,
-  .registration-page .registration-links [data-privacy] {font-size:.875rem}
+  .registration-page .registration-links [data-privacy] {
+    font-size:.875rem;font-weight:500;color:var(--pinto-muted);text-decoration:none;
+  }
+  .registration-page header.club-masthead .club-identity h1 {
+    font-size:clamp(.875rem,4vw,1.04rem);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
 }

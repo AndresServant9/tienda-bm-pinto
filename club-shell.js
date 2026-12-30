@@ -93,7 +93,9 @@
     name.textContent = session?.user?.email || '';
     // El acceso propio de cada pantalla utiliza el mismo diálogo o formulario.
     bar.querySelector('[data-login]').hidden = Boolean(session || document.querySelector('.club-access, form#signin, form#login'));
-    bar.querySelector('[data-guest-share]').hidden = Boolean(session);
+    bar.querySelector('[data-guest-share]').hidden = Boolean(session) || document.documentElement.hasAttribute('data-hide-share');
+    const accessLogin = document.querySelector('[data-access-login]');
+    if (accessLogin) accessLogin.hidden = Boolean(session);
     bar.querySelector('.club-account-menu').hidden = !session;
     bar.querySelector('[data-public-orders]').hidden = !restrictedStorefront || Boolean(session);
     if(!session)bar.querySelector('.club-account-menu').open=false;
@@ -155,6 +157,7 @@
   accountMenu.querySelectorAll('a,button').forEach(control=>control.addEventListener('click',()=>{accountMenu.open=false;}));
   dialog.addEventListener('close',()=>{form.elements.password.value='';});
   bar.querySelector('[data-login]').onclick = open;
+  document.querySelector('[data-access-login]')?.addEventListener('click', open);
   bar.querySelector('[data-logout]').onclick = async () => { await auth.signOut({returnToStore:true}); };
   dialog.querySelector('[data-close]').onclick = () => dialog.close();
   dialog.querySelector('[data-create-account]').onclick = () => { dialog.close(); window.dispatchEvent(new Event('club-create-account')); };

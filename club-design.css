@@ -268,3 +268,11 @@ body header.club-masthead .club-account-bar {justify-content:flex-end}
   .membership-page form > button {width:100%;margin-inline:0}
   #receiptStep #editRequest {margin-top:10px}
 }
+
+:is(#login,#signin,#requestRecovery,#changePassword) > button,
+#recoveryStatus + .actions > .action {
+  box-sizing:border-box;width:100%;flex-basis:100%;
+}
+#login > a, #login > p a {color:var(--pinto-wine)}
+#login > p {margin:0}
+#signin > h2 {margin-top:0}
