@@ -1,8 +1,5 @@
 /* El área de trabajo se centra sin estrechar la navegación del club. */
 @media screen {
-  .registration-page {
-    --form-width: 920px;
-  }
   main.registration-page > :is(.registration-links,.registration-links + p,.registration-progress,#registration,#registrationErrors,#summary) {
     box-sizing: border-box;
     width: 100%;

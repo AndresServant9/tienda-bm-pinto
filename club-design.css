@@ -1,6 +1,7 @@
 /* Capa común de la web del club. Los componentes deportivos conservan sus estados. */
 :root {
   --pinto-width: 1172px;
+  --form-width: 920px;
   --pinto-gutter: clamp(12px, 2vw, 24px);
   --pinto-ink: #1c1c1e;
   --pinto-wine: #9e062d;
@@ -215,4 +216,55 @@ body header.club-masthead .club-account-bar {justify-content:flex-end}
   body header.club-masthead .club-navigation {display:none!important}
   body header.club-masthead {background:white;color:black}
   body header.club-masthead .club-identity h1 {color:black}
+}
+
+/* Socios y perfil comparten el ancho de Inscripciones. */
+@media screen {
+  main.membership-page > :is(#membershipFeeNote, #membershipFeeNote + p, section),
+  main #accountPageContent,
+  main #accountPageStatus {
+    width:100%;
+    max-width:var(--form-width);
+    margin-inline:auto;
+  }
+  .membership-page .member-fields,
+  #accountProfileForm .account-profile-grid {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:14px 18px;
+    margin-block:18px;
+  }
+  .membership-page .member-fields > label,
+  #accountProfileForm .account-profile-grid > label {
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    min-width:0;
+    margin:0;
+  }
+  .membership-page .member-fields > label[hidden] {display:none!important}
+  .membership-page .member-fields input,
+  #accountProfileForm .account-profile-grid input {
+    width:100%;
+    min-width:0;
+    max-width:100%;
+    min-height:46px;
+    margin-top:auto;
+  }
+  #renewal .member-fields input {margin-top:0}
+  #accountProfileForm input[name=identifier] {max-width:22rem}
+  #accountProfileForm .actions {display:flex;flex-wrap:wrap;gap:10px}
+  #receiptStep input[type=file] {min-width:0;max-width:100%}
+}
+@media screen and (min-width:700px) {
+  #profile .member-fields,
+  #accountProfileForm .account-profile-grid {
+    grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  }
+  #renewal .member-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:699px) {
+  #accountProfileForm .actions > button,
+  .membership-page form > button {width:100%;margin-inline:0}
+  #receiptStep #editRequest {margin-top:10px}
 }
