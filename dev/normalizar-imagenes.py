@@ -1,6 +1,4 @@
 """Ejecutar con python3 dev/normalizar-imagenes.py (Pillow, NumPy y SciPy)."""
-import base64
-import io
 from pathlib import Path
 
 import numpy as np
@@ -43,15 +41,7 @@ def save(name, pieces):
     for piece in pieces:
         canvas.paste(piece, (x, (1000 - piece.height) // 2), piece)
         x += piece.width + gap
-    # WebP envuelto en SVG (texto) para poder versionarlo con las herramientas del club.
-    buffer = io.BytesIO()
-    canvas.save(buffer, "WEBP", quality=82, method=6)
-    encoded = base64.b64encode(buffer.getvalue()).decode()
-    (OUT / (name + ".svg")).write_text(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" '
-        'viewBox="0 0 1000 1000"><image width="1000" height="1000" '
-        f'href="data:image/webp;base64,{encoded}"/></svg>'
-    )
+    canvas.save(OUT / (name + ".webp"), "WEBP", quality=82, method=6)
 
 
 def scaled(piece, factor):

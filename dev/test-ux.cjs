@@ -57,7 +57,8 @@ const root=path.resolve(__dirname,'..'),tick=()=>new Promise(r=>setTimeout(r,10)
    assert.equal(d.querySelector('.hero .club-motto')?.textContent,'#ContigoSomosMasGrandes');
    const assets=new Set([...fs.readFileSync(path.join(root,'club-tienda.js'),'utf8').matchAll(/\/assets\/catalogo\/(?:normalizadas\/)?[\w-]+\.(?:png|jpg|webp|svg)/g)].map(m=>m[0]));
    assert.ok(assets.size>=20,'imágenes distintas del catálogo');
-   for(const name of ['pack-recto','pack-slim'])assert.ok(assets.has('/assets/catalogo/normalizadas/'+name+'.svg'),name);
+   for(const asset of assets)assert.equal(fs.readFileSync(path.join(root,asset.slice(1))).toString('ascii',8,12),'WEBP',asset);
+   for(const name of ['pack-recto','pack-slim'])assert.ok(assets.has('/assets/catalogo/normalizadas/'+name+'.webp'),name);
    for(const asset of assets)assert.ok(fs.statSync(path.join(root,asset.slice(1))).size>0,'imagen incluida');
    console.log('PASS UX tienda: sesión invitado/usuario, una cabecera, disponibles primero, búsqueda, portero, carrito local, imágenes y CSP.');
  }finally{dom.window.close();}
