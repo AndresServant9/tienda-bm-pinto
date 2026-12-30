@@ -38,7 +38,7 @@
     "20261219232603_amistosos_sin_federacion_230.sql": "1624e5adeef080e1ce295f71da96f3634da9bf7e152f9ea6220d7fed15fa2bc1",
     "20261223184038_pedidos_cuenta_232.sql": "ca3b131a740397dba4dd7eda611aabcf8dfd02e07fd6c45b5936a29565889218"
   },
-  "confirmedAt": "2026-12-30T15:51:39.362Z",
+  "confirmedAt": "2026-12-30T16:10:56.860Z",
   "confirmedAfterSnapshot": {
     "20261225194107_rendimiento_asistencia_233.sql": "52be3b9af1173742bd3a4e2f6b8fd26def0ec5db3075988193c1e2e9f561153e",
     "20261225194113_rendimiento_jugadores_234.sql": "13cfc74b0608abf8819a4f21d7a592c7c5c543614e2a95614ce99395c2380eaf",
@@ -69,6 +69,7 @@
     "20261229210306_invitaciones_familiares_260.sql": "beadc3bf3b8e96b67dcdbd4157489a63224ee7f76550d1c9df184786e9787195",
     "20261229211745_envio_al_invitar_261.sql": "a4d471698cc6a5e0a686a3030fc7385bde523b9278294fdcada524897a4e71f1",
     "20261230152752_identidad_socios_266.sql": "ff10deacfb0117d1dc8374605e28735a9563b0fe5097a33d1894061105331b0b",
-    "20261230155106_limites_pedidos_267.sql": "db86bf2219aa0650e63a57ab83782b70ef46bf1aacb3455afba9511a65221529"
+    "20261230155106_limites_pedidos_267.sql": "db86bf2219aa0650e63a57ab83782b70ef46bf1aacb3455afba9511a65221529",
+    "20261230161045_cerrar_inicio_anterior_268.sql": "aa8a18edbf4f06f25fffbea63faef1ee382369218341f311ddb2c0c7b468d833"
   }
 }
