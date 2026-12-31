@@ -1,0 +1,41 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {JSDOM}=require('jsdom');
+const tick=()=>new Promise(resolve=>setImmediate(resolve));
+(async()=>{
+ const dom=new JSDOM(fs.readFileSync('inscripciones.html','utf8'),{url:'https://example.test/inscripciones',runScripts:'outside-only'});
+ const w=dom.window;
+ const rules=require('../temporada-base.json');
+ let year=2026,loads=0,resolveSession;
+ w.AbortSignal=AbortSignal;
+ w.fetch=async()=>{
+  loads++;
+  return {ok:true,json:async()=>({version:190,registrationYear:year,membershipYear:year,
+   registrationRules:rules,membershipRules:rules,registrationOpen:false})};
+ };
+ const session={access_token:'demo',user:{id:'demo'}};
+ w.ClubAuth={current:()=>session,subscribe:()=>{},getSession:()=>new Promise(r=>{resolveSession=r;})};
+ w.eval(fs.readFileSync('temporada-club.js','utf8'));
+ w.eval(fs.readFileSync('inscripcion.js','utf8'));
+ await tick();
+ assert.equal(loads,1);
+ assert(w.document.querySelector('#registration').closest('[hidden]'));
+ resolveSession(session);
+ await tick();
+ assert(!w.document.querySelector('#registrationContent'));
+ assert(w.document.querySelector('#registration').hidden);
+ const cached=()=>w.ClubCampaign.load({reuse:true});
+ year++;
+ assert.equal((await cached()).registration.year,2026);
+ assert.equal(loads,1);
+ w.dispatchEvent(new w.Event('club-campaigns-changed'));
+ assert.equal((await cached()).registration.year,2027);
+ year++;
+ w.Date.now=()=>Date.now()+31000;
+ assert.equal((await cached()).registration.year,2028);
+ Object.defineProperty(w,'localStorage',{get(){throw Error('Storage bloqueado');}});
+ assert.equal((await cached()).registration.year,2028);
+ assert.equal(loads,4);
+ dom.window.close();
+ console.log('PASS inicio paralelo, sesión, campaña cerrada, cambio, caducidad y almacenamiento bloqueado');
+})();
