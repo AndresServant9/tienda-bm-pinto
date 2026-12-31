@@ -206,7 +206,7 @@ $('#clubLogout').onclick=async()=>{const token=clubSession?.accessToken;clearClu
 let cloudPanel=null,cloudPending=null,cloudPanelGeneration=0,cloudExported=null;
 function requireClubToken(){if(!clubSession?.accessToken)throw Error('Inicia sesión con la cuenta del club.');return clubSession.accessToken;}
 async function cloudRpc(name,body={}){const token=requireClubToken();const r=await clubRequest('/rest/v1/rpc/'+name,{token,body});if(clubSession?.accessToken!==token)throw Error('La sesión ha terminado.');if(!r.ok){if(r.status===401){clearClubSession();throw Error('La sesión ha caducado.');}throw Error(r.data?.message||'No se ha completado la operación en Supabase.');}return r.data;}
-async function uploadPrivate(bucket,path,file){const token=requireClubToken();const r=await fetch(clubAuthConfig.url+'/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{apikey:clubAuthConfig.key,Authorization:'Bearer '+token,'Content-Type':file.type,'x-upsert':'false'},body:file,signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error('No se pudo subir el archivo privado. El pedido se conserva; puedes volver a adjuntarlo desde el panel.');}
+async function uploadPrivate(bucket,path,file,token=requireClubToken()){const r=await fetch(clubAuthConfig.url+'/storage/v1/object/'+bucket+'/'+path,{method:'POST',headers:{apikey:clubAuthConfig.key,Authorization:'Bearer '+token,'Content-Type':file.type,'x-upsert':'false'},body:file,signal:AbortSignal.timeout(60000)});if(!r.ok)throw Error('No se pudo subir el archivo privado. El pedido se conserva.');}
 async function viewPrivate(bucket,path){const token=requireClubToken();const r=await clubRequest('/storage/v1/object/sign/'+bucket+'/'+path,{token,body:{expiresIn:60}});if(!r.ok||!r.data?.signedURL)throw Error('No se pudo generar el enlace privado.');const u=new URL(r.data.signedURL.startsWith('/storage/v1/')?clubAuthConfig.url+r.data.signedURL:clubAuthConfig.url+'/storage/v1/'+r.data.signedURL.replace(/^\/+/,''));if(u.origin!==clubAuthConfig.url)throw Error('Enlace inesperado.');const res=await fetch(u.href);if(!res.ok)throw Error('No se pudo descargar el archivo.');const blob=await res.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=path.split('/').pop();a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function attachCloudReceipt(orderId,file){const extension={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'}[file.type],path=orderId+'/'+crypto.randomUUID()+'.'+extension;await uploadPrivate('bm-pinto-justificantes',path,file);await cloudRpc('bm_pinto_register_test_receipt',{order_id:orderId,object_path:path});}
 function toExcelRow(order,l){return {'TIPO DE PRENDA':l.garment,Color:l.color,'CHICO/A':l.model,NOMBRE:l.printed_name,'Número':l.printed_number,Talla:l.size,Categoria:l.category,Cantidad:l.quantity,OBSERVACIONES:[order.recipient,l.notes].filter(Boolean).join(' · ')};}
@@ -215,7 +215,7 @@ function cloudDownload(orders,id){const blob=new Blob([buildWorkbook(cloudRows(o
 function clearCloudUI(){cloudPanelGeneration++;cloudPanel=null;cloudExported=null;window.StoreBank?.reset();$('#cloudOrdersList').replaceChildren();$('#cloudArchives').replaceChildren();$('#cloudSummary').textContent='';$('#cloudMessage').textContent='';$('#cloudPanel').close();}
 async function refreshCloudPanel(){const generation=++cloudPanelGeneration;$('#cloudMessage').textContent='Cargando…';try{const data=await cloudRpc('bm_pinto_test_panel');if(generation!==cloudPanelGeneration)return;cloudPanel=data;paintCloudPanel();$('#cloudMessage').textContent='';}catch(e){if(generation===cloudPanelGeneration)$('#cloudMessage').textContent=e.message;}}
 function cloudPaid(){return (cloudPanel?.orders||[]).filter(o=>o.payment_status==='confirmed'&&o.batch_id===cloudPanel.batch?.id);}
-function paintCloudPanel(){window.StoreBank?.refresh();const p=cloudPanel,paid=cloudPaid();$('#cloudSummary').textContent=(p.batch?.is_test?'Lote de prueba ':'Lote ')+(p.batch?.id||'—')+' · '+paid.length+' pedidos pagados · '+money(paid.reduce((n,o)=>n+o.total_cents,0)/100);$('#cloudExport').disabled=!paid.length;$('#cloudClose').disabled=!paid.length;$('#cloudOrdersList').innerHTML=p.orders.length?p.orders.map(o=>`<article class="cartrow"><strong>${esc(o.reference)}</strong>${o.transfer_reference?'<p>Concepto de transferencia '+esc(o.transfer_reference)+'</p>':''}<p>${esc(o.recipient)} · ${money(o.total_cents/100)}</p><p class="muted">${esc(o.email)} · ${esc(o.phone)}<br>${o.payment_status==='confirmed'?'Pago confirmado':o.payment_status==='receipt_received'?'Justificante recibido · ingreso pendiente de comprobar':'Pendiente de transferencia'} · ${o.tariff==='member'?'Tarifa de socio':'Tarifa general'}</p><details><summary>Ver prendas</summary>${o.lines.map(l=>`<p class="muted">${esc(l.garment)} · ${esc(l.size)} · ${l.quantity} ud.<br>Nombre impreso: ${esc(l.printed_name||'sin nombre')} · Número: ${esc(l.printed_number||'sin número')}<br>Observaciones: ${esc([o.recipient,l.notes].filter(Boolean).join(' · '))}</p>`).join('')}</details>${o.receipts.map((r,i)=>`<button data-cloud-receipt="${esc(r.object_path)}">Descargar justificante ${i+1}</button>`).join('')}${o.payment_status!=='confirmed'?`<label>Adjuntar justificante<input type="file" accept="application/pdf,image/jpeg,image/png" data-cloud-upload="${o.id}"></label><button data-cloud-paid="${o.id}">Confirmar ingreso</button>`:''}</article>`).join(''):'<p class="empty">No hay pedidos en Supabase. Guarda un pedido desde el enlace de invitado o desde el catálogo con la sesión del club iniciada.</p>';$('#cloudArchives').innerHTML=p.archives.length?p.archives.map(a=>`<p>Lote${a.is_test?' de prueba':''} ${a.id} · ${new Date(a.sent_at).toLocaleDateString('es-ES')} · ${(a.snapshot||[]).length} pedidos <button data-cloud-archive="${esc(a.excel_object_path)}">Descargar Excel archivado</button></p>`).join(''):'<p class="muted">Todavía no hay lotes archivados.</p>';}
+function paintCloudPanel(){window.StoreBank?.refresh();const p=cloudPanel,paid=cloudPaid();$('#cloudSummary').textContent=(p.batch?.is_test?'Lote de prueba ':'Lote ')+(p.batch?.id||'—')+' · '+paid.length+' pedidos pagados · '+money(paid.reduce((n,o)=>n+o.total_cents,0)/100);$('#cloudExport').disabled=!paid.length;$('#cloudClose').disabled=!paid.length;$('#cloudOrdersList').innerHTML=p.orders.length?p.orders.map(o=>`<article class="cartrow"><strong>${esc(o.reference)}</strong>${o.transfer_reference?'<p>Concepto de transferencia '+esc(o.transfer_reference)+'</p>':''}<p>${esc(o.recipient)} · ${money(o.total_cents/100)}</p><p class="muted">${esc(o.email)} · ${esc(o.phone)}<br>${o.payment_status==='confirmed'?'Pago confirmado':o.payment_status==='receipt_received'?'En revisión por el club':'Pendiente de justificante'} · ${o.tariff==='member'?'Tarifa de socio':'Tarifa general'}</p><details><summary>Ver prendas</summary>${o.lines.map(l=>`<p class="muted">${esc(l.garment)} · ${esc(l.size)} · ${l.quantity} ud.<br>Nombre impreso: ${esc(l.printed_name||'sin nombre')} · Número: ${esc(l.printed_number||'sin número')}<br>Observaciones: ${esc([o.recipient,l.notes].filter(Boolean).join(' · '))}</p>`).join('')}</details>${o.receipts.map((r,i)=>`<button data-cloud-receipt="${esc(r.object_path)}">Descargar justificante ${i+1}</button>`).join('')}${o.payment_status!=='confirmed'?`<label>Adjuntar justificante<input type="file" accept="application/pdf,image/jpeg,image/png" data-cloud-upload="${o.id}"></label><button data-cloud-paid="${o.id}">Confirmar ingreso</button>`:''}</article>`).join(''):'<p class="empty">No hay pedidos en Supabase. Guarda un pedido desde el enlace de invitado o desde el catálogo con la sesión del club iniciada.</p>';$('#cloudArchives').innerHTML=p.archives.length?p.archives.map(a=>`<p>Lote${a.is_test?' de prueba':''} ${a.id} · ${new Date(a.sent_at).toLocaleDateString('es-ES')} · ${(a.snapshot||[]).length} pedidos <button data-cloud-archive="${esc(a.excel_object_path)}">Descargar Excel archivado</button></p>`).join(''):'<p class="muted">Todavía no hay lotes archivados.</p>';}
 $('#cloudOpen').onclick=()=>{$('#clubAuth').close();$('#cloudPanel').showModal();refreshCloudPanel();};
 $('#cloudHeader').onclick=$('#cloudOpen').onclick;
 $('#cloudRefresh').onclick=refreshCloudPanel;
@@ -372,11 +372,11 @@ $('#checkoutForm').onsubmit = async event => {
           } catch {}
           if (!receiptMessage) {
             button.textContent = 'Reintentar subida del justificante';
-            status.textContent = 'Pedido ' + result.reference + ' guardado. No se pudo subir el justificante. Reintenta la subida en este formulario.';
+            status.textContent = 'Pedido ' + result.reference + ' guardado. No se pudo subir el justificante. Reintenta aquí o desde Mis pedidos con el correo de la compra. No repitas la transferencia.';
             return;
           }
         } else {
-          receiptMessage = ' Puedes volver a adjuntar el justificante desde el panel del club. ' + error.message;
+          receiptMessage = ' Puedes volver a adjuntar el justificante desde Mis pedidos. ' + error.message;
         }
       }
     }
@@ -637,6 +637,60 @@ function clearOrderHistory() {
   historyCodeForm.hidden = historyMore.hidden = historyLogout.hidden = true;
 }
 
+function orderReceiptForm(order, summary, caption) {
+  const box = document.createElement('details');
+  const action = document.createElement('summary');
+  action.textContent = 'Adjuntar justificante';
+  const notice = document.createElement('p');
+  notice.textContent = 'Si ya hiciste la transferencia, no la repitas. Adjunta el justificante al pedido original.';
+  const label = document.createElement('label');
+  label.textContent = 'Justificante en PDF, JPG o PNG (máximo 10 MB)';
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/pdf,image/jpeg,image/png';
+  label.append(input);
+  const send = document.createElement('button');
+  send.type = 'button';
+  send.textContent = 'Enviar justificante';
+  send.disabled = true;
+  const message = document.createElement('p');
+  message.setAttribute('role','status');
+  input.onchange = () => {send.disabled = !input.files.length; message.textContent = '';};
+  let uploaded = null;
+  send.onclick = async () => {
+    const file = input.files[0], token = historyToken;
+    if (!token || !file || send.disabled) return;
+    send.disabled = input.disabled = true;
+    message.textContent = 'Enviando justificante…';
+    try {
+      if (uploaded?.file !== file) {
+        const ready = await window.ClubReceipts.prepare(file,10);
+        if (!box.isConnected || token !== historyToken) return;
+        const ext = {'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png'}[ready.type];
+        if (!ext) throw Error();
+        const path = order.order_id + '/' + crypto.randomUUID() + '.' + ext;
+        await uploadPrivate('bm-pinto-justificantes',path,ready,token);
+        uploaded = {file,path};
+      }
+      if (!box.isConnected || token !== historyToken) return;
+      const result = await clubRequest('/rest/v1/rpc/bm_pinto_attach_order_272',
+        {token,body:{p_order:order.order_id,p_path:uploaded.path}});
+      if (!box.isConnected || token !== historyToken) return;
+      if (!result.ok) throw Error();
+      order.payment_status = 'receipt_received';
+      summary.textContent = caption + ' · En revisión por el club';
+      message.textContent = 'Justificante recibido. El club comprobará el ingreso.';
+      box.replaceWith(message);
+    } catch {
+      message.textContent = 'No se ha podido confirmar la entrega. Revisa el formato y el tamaño, actualiza Mis pedidos y vuelve a intentarlo si sigue pendiente.';
+    } finally {
+      input.disabled = send.disabled = false;
+    }
+  };
+  box.append(action,notice,label,send,message);
+  return box;
+}
+
 let historyRequestVersion = 0;
 async function loadOrderHistory(refresh = false) {
   const requestVersion = ++historyRequestVersion;
@@ -656,14 +710,15 @@ async function loadOrderHistory(refresh = false) {
       historyCursor = null;
     }
     const page = result.data.slice(0, 20);
-    const states = {awaiting_transfer:'Pendiente de pago',receipt_received:'Justificante recibido',confirmed:'Pago confirmado'};
+    const states = {awaiting_transfer:'Pendiente de justificante',receipt_received:'En revisión por el club',confirmed:'Pago confirmado'};
     for (const order of page) {
       const row = document.createElement('article');
       row.className = 'cartrow';
       const title = document.createElement('strong');
       title.textContent = order.reference;
       const summary = document.createElement('p');
-      summary.textContent = [historyDate.format(new Date(order.created_at)), money(order.total_cents / 100), states[order.payment_status]].join(' · ');
+      const caption = [historyDate.format(new Date(order.created_at)), money(order.total_cents / 100)].join(' · ');
+      summary.textContent = caption + ' · ' + (states[order.payment_status] || 'Consultar con el club');
       const lines = document.createElement('ul');
       for (const line of order.lines) {
         const item = document.createElement('li');
@@ -671,6 +726,7 @@ async function loadOrderHistory(refresh = false) {
         lines.append(item);
       }
       row.append(title, summary, lines);
+      if (order.payment_status === 'awaiting_transfer') row.append(orderReceiptForm(order,summary,caption));
       row.dataset.reference = order.reference;
       if (navigator.clipboard?.writeText) {
         const copy = document.createElement('button');

@@ -318,6 +318,7 @@ function render() {
   get('registrations').replaceChildren(...pagination.entries.map(row => {
     const entry = document.createElement('li');entry.dataset.registrationId=row.id;
     const details = document.createElement('details');
+    details.className = 'registration-payments';
     details.append(item('summary', 'Ver cuotas y estado'));
     details.addEventListener('toggle', async () => {
       if (!details.open || details.querySelector('p')) return;
@@ -532,6 +533,22 @@ function render() {
       }
     };
     entry.append(deletion);
+    const fold = document.createElement('details');
+    const heading = document.createElement('summary');
+    heading.className = 'reg-line';
+    const line = document.createElement('span');
+    const names = row.summary.players.map(p => p.name).filter(Boolean).join(' / ');
+    const flags = row.paymentFlags;
+    const note = flags?.in_review > 0 ? 'Justificante por revisar' :
+      flags?.agreement_pending ? 'Acuerdo pendiente' :
+      flags?.pending > 0 ? 'Pendiente · ' + formatAmount(flags.pending) :
+      flags?.total > 0 && flags.confirmed >= flags.total ? 'Liquidado' : 'Ver detalle';
+    const status = item('small',date.format(new Date(row.received_at)) + ' · ' + note);
+    if (flags?.in_review > 0) status.className = 'review';
+    line.append(item('strong', names || reference(row)),status);
+    heading.append(line);
+    fold.append(heading,...entry.childNodes);
+    entry.append(fold);
     return entry;
   }));
 }
@@ -549,7 +566,7 @@ async function load(){
  }catch(error){if(current!==revision||token!==session)return;registrationError=true;get('status').textContent=error.serverMessage||'No se pudo consultar el listado. Pulsa Actualizar para reintentar.';throw error;}
  finally{if(current===revision&&token===session){registrationLoading=false;render();}}
 }
-async function reloadRegistration(id){const session=token;try{await load();if(token!==session)return false;const entry=[...get('registrations').children].find(el=>el.dataset.registrationId===id);const details=entry?.querySelector('details');if(details)details.open=true;return true;}catch{if(token===session)get('status').textContent='El cambio ya está guardado. Pulsa Actualizar para consultar el nuevo estado.';return false;}}
+async function reloadRegistration(id){const session=token;try{await load();if(token!==session)return false;const entry=[...get('registrations').children].find(el=>el.dataset.registrationId===id);const details=entry?.querySelector('details');if(details){details.open=true;details.querySelector('.registration-payments').open=true;}return true;}catch{if(token===session)get('status').textContent='El cambio ya está guardado. Pulsa Actualizar para consultar el nuevo estado.';return false;}}
 
 function renderTaskOverview(){
  const target=get('clubTasks');if(!target)return;target.replaceChildren();
@@ -1261,6 +1278,7 @@ function clearPanelSession() {
   rows = [];
   registrationPage = 1;
   selectPanel('registrationsPane');
+  get('registrationList').open = false;
   get('registrations').replaceChildren();
   get('reminderResults').replaceChildren();
   get('reminderStatus').textContent = '';

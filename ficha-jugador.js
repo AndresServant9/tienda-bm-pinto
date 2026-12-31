@@ -7,7 +7,7 @@
  const dates=value=>value&&/^\d{4}-\d{2}-\d{2}/.test(value)?value.slice(0,10).split('-').reverse().join('/'):'Sin fecha';
  const division=value=>({male:'Masculino',female:'Femenino',mixed:'Mixto'})[value]||value;
  const node=(tag,value,cls)=>{const el=document.createElement(tag);if(value!==undefined)el.textContent=value;if(cls)el.className=cls;return el;};
- const state={pending:'Pendiente',in_review:'En revisión',confirmed:'Confirmado',not_applicable:'No aplica',awaiting_transfer:'Pendiente de pago',receipt_received:'Justificante recibido'};
+ const state={pending:'Pendiente',in_review:'En revisión',confirmed:'Confirmado',not_applicable:'No aplica',awaiting_transfer:'Pendiente de justificante',receipt_received:'En revisión por el club'};
  let generation=0,lastAccount,activePlayer,archive,isClubAdmin=false;
  const listToken=params.get('list'),listContext=params.get('return')==='datos-jugadores.html'&&typeof listToken==='string'&&/^[a-zA-Z0-9-]{10,80}$/.test(listToken);
  function familyPlayerLink(id,fallback){const query=new URLSearchParams({player:id,return:listContext&&isClubAdmin?'datos-jugadores.html':fallback});if(listContext&&isClubAdmin)query.set('list',listToken);return '/ficha-jugador?'+query;}

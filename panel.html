@@ -70,7 +70,12 @@
   .pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin: 1rem 0; }
   .pagination p { margin: 0; }
   .results-note { font-size: .85rem; color: #534d47; }
-  #registrationList > summary { padding: .65rem 0; }
+  #registrationList > summary { padding: .85rem 0; color:#930727; }
+  #registrations > li:has(>details:not([open])) { padding:0 .8rem; margin:.25rem 0; background:white }
+  .reg-line { padding:.75rem 0; overflow-wrap:anywhere; }
+  .reg-line span { display:inline-flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem 1rem; vertical-align:middle; width:calc(100% - 1.6rem) }
+  .reg-line small { font-weight:500; color:#56504d }
+  .reg-line .review { color:#930727; font-weight:700 }
   #membershipRequests { list-style: none; padding: 0; }
   #membershipRequests > li { padding: 1rem; margin: .8rem 0; background: #faf9f7; border: 1px solid #e4e0da; border-radius: .75rem; }
   #membershipRequests button { margin: .25rem .25rem .25rem 0; }
@@ -139,7 +144,7 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <a href="/recuperar-cuenta">He olvidado mi contraseña</a>
   </form>
   <p id="status" role="status"></p>
-  <section id="panel" hidden><div id="pagos271" class="p271" data-mode="admin"></div><section class="surface club-task-section" aria-labelledby="clubTasksTitle"><h2 id="clubTasksTitle">Tareas del club</h2><div class="actions"><a class="action" href="datos-jugadores.html">Consultar y copiar datos de jugadores</a><a href="revisar-datos.html">Revisar duplicados y relaciones familiares</a></div><p>Resumen de nuevas inscripciones y solicitudes. Pulsa una tarea para abrir su lista. Los registros del formulario antiguo se consultan en el archivo.</p><div id="clubTasks" class="club-tasks"></div></section>
+  <section id="panel" hidden><div id="pagos271" class="p271" data-mode="admin"></div><section class="surface club-task-section" aria-labelledby="clubTasksTitle"><h2 id="clubTasksTitle">Tareas del club</h2><div class="actions"><a href="revisar-datos.html">Revisar duplicados y relaciones familiares</a></div><p>Resumen de nuevas inscripciones y solicitudes. Pulsa una tarea para abrir su lista. Los registros del formulario antiguo se consultan en el archivo.</p><div id="clubTasks" class="club-tasks"></div></section>
     <div class="surface panel-navigation">
       <div class="section-heading">
         <div class="panel-tabs" role="tablist" aria-label="Gestión del club">
@@ -156,9 +161,11 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <section id="registrationsPane" role="tabpanel" aria-labelledby="tabRegistrations">
     <section id="familyInvites" class="surface" data-scope="club" hidden></section>
 <section class="surface" aria-labelledby="filterHeading">
-    <div class="section-heading"><h2 id="filterHeading">Buscar inscripciones</h2>
+    <div class="section-heading"><h2 id="filterHeading">Gestión de inscripciones</h2>
+      <a class="action" href="datos-jugadores.html">Datos de jugadores</a>
       <button id="reviewReceipts" class="secondary" type="button">Justificantes por revisar</button>
     </div>
+    <details id="registrationList"><summary>Buscar inscripciones, gestionar cuotas y exportar</summary>
     <div class="filter-grid">
     <label>Temporada <select id="registrationSeason" disabled><option value="">Campaña actual</option></select></label>
     <label>Equipo <select id="team"><option value="">Todos los equipos</option></select></label>
@@ -222,16 +229,15 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
       <p data-page-information role="status"></p>
       <button type="button" class="secondary" data-page-next>Siguiente</button>
     </nav>
-    <details id="registrationList" open><summary>Listado de inscripciones</summary>
     <p id="emptyRegistrations" hidden>No hay inscripciones que coincidan con estos filtros.</p>
     <ul id="registrations"></ul>
-    </details>
     <nav class="pagination" aria-label="Páginas de inscripciones al final del listado">
       <button type="button" class="secondary" data-page-previous>Anterior</button>
       <p data-page-information></p>
       <button type="button" class="secondary" data-page-next>Siguiente</button>
     </nav>
     </div>
+    </details>
     </section>
     </section>
     <section id="membersPane" role="tabpanel" aria-labelledby="tabMembers" hidden>
