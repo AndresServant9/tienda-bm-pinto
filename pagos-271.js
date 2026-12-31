@@ -1,0 +1,213 @@
+(()=>{
+'use strict';
+const id=s=>document.getElementById(s), root=id('pagos271');
+if(!root)return;
+const mode=root.dataset.mode, auth=window.ClubAuth, rpc=(op,data={})=>auth.authorized('/rest/v1/rpc/bm_pinto_pagos_271',{op,data});
+const el=(tag,text='',cls='')=>{const x=document.createElement(tag);x.textContent=text;x.className=cls;return x};
+const group=(cls,...kids)=>{const x=el('div','',cls);x.append(...kids);return x};
+const row=(...kids)=>group('row271',...kids),box=(...kids)=>group('box',...kids);
+const money=n=>(n/100).toLocaleString('es-ES',{style:'currency',currency:'EUR'}),date=d=>d?new Date(d).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}):'Sin vencimiento';
+const sum=lines=>lines.reduce((n,x)=>n+x.cents,0),ref=n=>'P-'+String(n).padStart(5,'0');
+const link=(text,url)=>{const x=el('a',text,'go');x.href=url;return x};
+const field=(name,input)=>{const l=el('label',name);l.append(input);return l};
+const number=(n,max)=>{const x=el('input');x.type='number';x.min='0';x.step='0.01';if(max!=null)x.max=String(max/100);x.value=(n/100).toFixed(2);return x};
+const cents=x=>x.validity.valid&&Number.isFinite(x.valueAsNumber)?Math.round(x.valueAsNumber*100):NaN;
+let legacy=[],version=0,user=null,state,tab=location.hash==='#historial'?2:location.hash==='#inscripciones'?1:0;
+const preselect=new URLSearchParams(location.search).get('pago');
+const names=['Pagos pendientes','Inscripciones','Historial de pagos'];
+function action(text,fn,primary=false){
+ const b=el('button',text,primary?'main271':'');b.type='button';
+ b.onclick=async()=>{if(b.disabled)return;const v=version;b.disabled=true;
+ try{await fn(v)}catch(e){if(v===version){
+ let msg=b.parentNode?.querySelector('.error271');
+ if(!msg){msg=el('div','','error271 hint');msg.setAttribute('role','alert');b.after(msg)}
+ msg.textContent=e.code==='23505'?'Ya has enviado ese justificante. Consulta el historial.':e.code==='P0001'?e.serverMessage:e.code==='P0002'?'Cuenta o pago no encontrado.':e.message||'Actualiza el estado y vuelve a intentarlo.';
+ }}finally{b.disabled=false}};
+ return b
+}
+function details(label,...kids){const x=el('details');x.append(el('summary',label),...kids);return x}
+function breakdown(lines){return group('',...lines.map(x=>row(el('span',x.label),el('b',money(x.cents)))))}
+function distribute(dues,value){
+ const out=[];
+ for(const d of dues){
+ const c=Math.min(value,d.cents);
+ if(!c)break;
+ if(!d.partial&&c!==d.cents)break;
+ out.push({key:d.k,cents:c});value-=c;
+ }
+ return {out,left:value}
+}
+function selectDebts(dues,who){
+ const cash=!!who,total=sum(dues);
+ if(!dues.length)return box(el('h3','No hay pagos pendientes.'));
+ const balance=group('metric',el('span','Total pendiente'),el('strong',money(total)),el('span','Próximo vencimiento · '+date(dues[0].due)));
+ const area=box(el('h2','¿Qué quieres pagar?'));
+ const auto=number(0,total);auto.className='mini';auto.value='';auto.placeholder='0,00';
+ const msg=el('div');msg.setAttribute('role','status');
+ const controls=[],selected=el('strong'),remaining=el('small');
+ function pick(){return controls.filter(c=>c.on.checked).map(c=>({key:c.d.k,cents:cents(c.x)}))}
+ function update(){
+ const list=pick(),n=sum(list),ok=list.length&&list.every(t=>t.cents>0);
+ selected.textContent='Seleccionado · '+money(ok?n:0);
+ remaining.textContent=ok?'Tras la validación quedarán '+money(total-n)+' pendientes.':'Selecciona pagos e indica importes válidos.';
+ next.disabled=!ok;msg.textContent='';
+ }
+ function assign(list){
+ for(const {on,x,d} of controls){const line=list.find(t=>t.key===d.k);on.checked=!!line;x.disabled=!line||!d.partial;x.value=((line?.cents??d.cents)/100).toFixed(2)}
+ update()
+ }
+ auto.oninput=()=>{next.disabled=true;msg.textContent='Pulsa Repartir por vencimiento para aplicar el importe.'};
+ const distributeButton=action('Repartir por vencimiento',()=>{
+ const n=cents(auto);if(!(n>0))throw Error('Indica un importe entre 0,01 € y '+money(total));
+ const {out,left}=distribute(dues,n);assign(out);
+ if(left){msg.textContent='Quedan '+money(left)+' sin asignar. El siguiente pago exige el importe completo. Ajusta la selección.';next.disabled=true}
+ });
+ area.append(row(field('Importe a repartir (€)',auto),distributeButton),msg);
+ for(const d of dues){
+ const on=el('input');on.type='checkbox';
+ const x=number(d.cents,d.cents);x.min='0.01';x.disabled=true;x.setAttribute('aria-label','Importe de '+d.label);
+ const l=group('pick',on,group('',el('span',d.label),el('small',date(d.due)+' · '+money(d.cents)+(d.partial?'':' · Pago completo'))));
+ const label=el('label');label.append(l);
+ const right=field('Abonar (€)',x);right.className='mini';
+ area.append(group('debt',label,right));controls.push({on,x,d});
+ on.onchange=()=>{auto.value='';x.disabled=!on.checked||!d.partial;if(!on.checked)x.value=(d.cents/100).toFixed(2);update()};
+ x.oninput=()=>{auto.value='';update()};
+ }
+ const next=action(cash?'Registrar efectivo':'Continuar con el pago',async v=>{
+ const lines=pick();if(lines.some(x=>!(x.cents>0))||!lines.length)return;
+ if(cash&&!confirm('¿Confirmas que el club ha recibido '+money(sum(lines))+' en efectivo?'))return;
+ const result=await rpc(cash?'cash':'draft',{lines,who});
+ if(version!==v)return;
+ if(cash){await reload('Cobro en efectivo registrado.');return}
+ const items=lines.map(t=>({...t,label:dues.find(d=>d.k===t.key).label}));
+ const receipt=el('input');receipt.type='file';receipt.accept='.pdf,.jpg,.jpeg,.png';
+ const bank=el('div');
+ const people=[...new Set(items.map(l=>l.label.split(' · ').at(-1)).filter(n=>!n.includes('@')))];
+ const concept=('PAGO '+ref(result.id)+' '+people.join(' + ')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().slice(0,140);
+ window.ClubTransfers.render(bank,concept);
+ const send=action('Enviar justificante',async current=>{
+ if(!receipt.files[0])throw Error('Selecciona el justificante de la transferencia.');
+ const file=await window.ClubReceipts.read(receipt.files[0]);
+ if(current!==version)return;
+ await rpc('submit',{id:result.id,file});
+ if(current===version){tab=2;await reload('Pago '+ref(result.id)+' en revisión. No vuelvas a transferir este importe.')}
+ },true);
+ const review=box(el('h2','Una transferencia · '+money(sum(items))),breakdown(items),bank,field('Justificante único · PDF, JPG o PNG',receipt),row(action('Volver a editar',()=>{review.replaceWith(area);balance.hidden=false}),send));
+ area.replaceWith(review);balance.hidden=true;review.scrollIntoView?.({block:'start'})
+ },true);
+ area.append(group('foot271',row(selected,action('Seleccionar todo',()=>{auto.value='';assign(dues.map(d=>({key:d.k,cents:d.cents})))})),remaining,next));
+ assign(dues.filter(d=>d.k===preselect).map(d=>({key:d.k,cents:d.cents})));
+ return group('',balance,area)
+}
+function payment(p,staff){
+ const status={review:'En revisión',confirmed:'Confirmado',rejected:'Rechazado'}[p.status];
+ const card=box(row(el('b',ref(p.id)+' · '+money(sum(p.lines))),el('span',status,'badge271')),
+ el('small',[p.email,date(p.submitted),p.method==='cash'?'Efectivo':'Transferencia'].filter(Boolean).join(' · ')),breakdown(p.lines));
+ if(JSON.stringify(p.lines)!==JSON.stringify(p.original))card.append(details('Reparto inicial · '+money(sum(p.original)),breakdown(p.original)));
+ if(p.reason)card.append(el('p',p.reason,'hint'));
+ if(p.reviewed)card.append(el('small',[p.reviewer,new Date(p.reviewed).toLocaleString('es-ES')].filter(Boolean).join(' · ')));
+ if(p.method!=='cash')card.append(action('Descargar justificante',async v=>{
+ const f=await rpc('download',{id:p.id});if(v!==version)return;
+ const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.file),c=>c.charCodeAt(0))],{type:f.mime}));
+ const a=el('a');a.href=url;a.download=ref(p.id)+'.'+({'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg'}[f.mime]);a.click();setTimeout(()=>URL.revokeObjectURL(url),20000)
+ }));
+ if(!staff||p.status!=='review')return card;
+ const received=number(sum(p.lines)),reason=el('textarea'),controls=[],difference=el('b');
+ received.min='0.01';reason.maxLength=500;
+ const form=group('foot271',field('Importe recibido en el banco (€)',received));
+ for(const l of p.lines){
+ const x=number(l.cents);controls.push({l,x});form.append(field(l.label+' (€)',x));
+ }
+ const read=()=>controls.map(({l,x})=>({key:l.key,cents:cents(x)})).filter(t=>t.cents!==0);
+ function refresh(){
+ const n=sum(read());ok.disabled=!(n>0&&n===cents(received));
+ difference.textContent='Repartido · '+money(n||0)+(ok.disabled?' · Revisa el reparto':' · Cuadra')
+ }
+ const reject=action('Rechazar',async v=>{
+ if(!reason.value.trim())throw Error('Indica el motivo del rechazo.');
+ await rpc('reject',{id:p.id,reason:reason.value});if(v===version)await reload('Rechazado. El saldo vuelve a estar disponible.')
+ });
+ const ok=action('Confirmar ingreso',async v=>{
+ const lines=read();if(controls.some(({l,x})=>cents(x)!==l.cents)&&!reason.value.trim())throw Error('Indica el motivo de la corrección.');
+ if(!confirm('¿Confirmar '+money(sum(lines))+' recibidos para '+ref(p.id)+'?'))return;
+ await rpc('approve',{id:p.id,lines,received:cents(received),reason:reason.value});
+ if(v===version)await reload('Ingreso confirmado · '+ref(p.id))
+ },true);
+ form.append(difference,field('Motivo de corrección o rechazo',reason),row(reject,ok));form.oninput=refresh;refresh();
+ card.append(details('Revisar y validar',form));return card
+}
+function render(message){
+ root.replaceChildren();
+ const {debts,payments,cash}=state;
+ if(mode==='hub'){
+ const pending=payments.filter(p=>p.status==='review');
+ root.append(box(row(group('',el('h3','Pagos pendientes · '+money(sum(debts))),el('small',debts.length?'Próximo vencimiento · '+date(debts[0].due):'Al día'),el('small','En revisión · '+money(pending.reduce((n,p)=>n+sum(p.lines),0)))),link('Ver y pagar','/mis-inscripciones'))));return
+ }
+ if(mode==='admin'){
+ const lookup=el('input');lookup.type='email';const result=el('div');
+ const search=action('Consultar saldos',async v=>{
+ result.replaceChildren();const info=await rpc('lookup',{email:lookup.value});if(version===v)result.append(selectDebts(info.debts,info.who))
+ });
+ lookup.oninput=()=>result.replaceChildren();
+ const pane=details('Pagos agrupados · '+payments.filter(p=>p.status==='review').length+' en revisión',
+ action('Actualizar pagos',()=>reload()),details('Registrar efectivo',field('Correo de la cuenta familiar',lookup),search,result),
+ ...payments.map(p=>payment(p,true)));
+ pane.open=!!message||location.hash==='#pagos';root.append(pane)
+ }else{
+ const nav=el('nav');nav.setAttribute('aria-label','Inscripciones y pagos');
+ names.forEach((name,i)=>{const b=action(name,()=>{tab=i;render()});b.setAttribute('aria-pressed',String(i===tab));nav.append(b)});
+ root.append(nav);
+ id('enrollment271').hidden=tab!==1;
+ for(const x of id('family').children)if(![root,id('enrollment271')].includes(x)&&x.tagName==='DETAILS')x.hidden=tab!==1;
+ if(tab===0){
+ const review=payments.filter(p=>p.status==='review').reduce((n,p)=>n+sum(p.lines),0);
+ if(review)root.append(el('p',money(review)+' en revisión. Ya se han descontado del saldo disponible.','hint'));
+ root.append(selectDebts(debts));
+ }else if(tab===2){
+ if(!payments.length&&!cash.length&&!legacy.length)root.append(el('p','Todavía no hay pagos agrupados.'));
+ root.append(...payments.map(p=>payment(p,false)),...cash.map(c=>box(el('b',c.label+' · '+money(c.cents)),el('small',(c.method==='cash'?'Efectivo':'Transferencia')+' · '+({confirmed:'Confirmado',review:'En revisión',rejected:'Rechazado',awaiting_receipt:'Falta justificante'}[c.status])+' · '+date(c.date)))),...legacy);
+ root.append(row(link('Ver inscripciones','/mis-inscripciones#inscripciones'),link('Justificantes de actividades','/actividades')));
+ }
+ }
+ if(message)root.prepend(el('p',message,'green'))
+}
+async function reload(message=''){
+ const v=++version;
+ try{
+ const result=await rpc(mode==='admin'?'admin':'home');if(v!==version)return;
+ state=result;render(message);
+ if(message&&mode==='family')id('refreshEnrollments').click();
+ if(message&&mode==='admin'){
+   root.scrollIntoView?.({block:'start'});
+   if(typeof window.load==='function')window.load().catch(()=>{});
+ }
+ }catch(e){if(v===version)root.replaceChildren(el('p','No se han podido consultar los pagos.','hint'),action('Reintentar',()=>reload()))}
+}
+function change(session){
+ const u=session?.user?.id||null;if(u===user)return;
+ user=u;version++;state=null;legacy=[];root.replaceChildren();if(u)reload()
+}
+auth.subscribe(change);auth.getSession().then(change);
+if(mode==='family'){
+ root.addEventListener('payment-history',e=>{
+   legacy=[];
+   for(const r of e.detail.rows){
+    let n=0;
+    for(const x of r.payments.installments){
+     if(x.status==='not_applicable')continue;
+     n++;
+     if(x.original_amount!=null||x.status==='pending')continue;
+     const card=box(el('b','Cuota '+n+' · '+(r.payments.player_names||[]).join(' + ')+' · '+money(Math.round(x.amount*100))),
+       el('small',(x.status==='confirmed'?'Confirmado':'En revisión')+' · '+date(x.confirmed_at||x.receipt_received_at)));
+     if(x.receipt_received_at)card.append(window.downloadReceipt(r.id,x));
+     legacy.push(card)
+    }
+   }
+   for(const x of e.detail.rejections)legacy.push(box(el('b','Justificante de cuota rechazado'),el('p',x.reason)));
+   if(tab===2&&state)render(root.querySelector('.green')?.textContent)
+ });
+ id('refreshEnrollments').addEventListener('click',e=>{if(e.isTrusted)reload()});
+ window.addEventListener('hashchange',()=>{if(state){tab=location.hash==='#inscripciones'?1:location.hash==='#historial'?2:0;render()}});
+}
+if(mode==='hub')id('hubRefresh').addEventListener('click',()=>reload());
+})();

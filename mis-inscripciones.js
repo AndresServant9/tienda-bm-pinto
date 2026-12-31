@@ -104,11 +104,16 @@ function enrollment(row, rejections) {
       : '';
     const line = node('li', [label, euro.format(payment.amount), states[payment.status], history].filter(Boolean).join(' · '));
     line.dataset.paymentState = payment.status;
+    if(payment.original_amount!=null)line.append(node('p','Cuota original '+euro.format(payment.original_amount)+' · Abonado '+euro.format(payment.paid_part)+' · En revisión '+euro.format(payment.held_part)));
     if (payment.status === 'pending') {
       const rejection = rejections.find(entry => entry.registration_id === row.id &&
         entry.schedule === payment.schedule && entry.installment === payment.installment);
       if (rejection) line.append(node('p', 'Justificante rechazado. Motivo: ' + rejection.reason));
-      line.append(receiptForm(row.id, payment, {name:namedPlayers.map(p=>p.name).join(' + '),installment:account.mode==='single'?'single':paymentNumber}));
+      if(get('pagos271')&&(paymentNumber>1||payment.schedule==='agreement')){
+        const pay=node('a','Seleccionar para pagar');
+        pay.href='/mis-inscripciones?pago='+encodeURIComponent('q:'+row.id+':'+payment.schedule+':'+payment.installment);
+        line.append(' ',pay);
+      }else line.append(receiptForm(row.id, payment, {name:namedPlayers.map(p=>p.name).join(' + '),installment:account.mode==='single'?'single':paymentNumber}));
     }
     if (payment.receipt_received_at) line.append(' ', downloadReceipt(row.id, payment));
     const event=window.ClubCalendar?.eventFor(row.id,payment,paymentNumber);
@@ -231,6 +236,7 @@ async function loadEnrollments(session) {
       'Al solicitar el alta se comprobará el descuento de socio según los responsables y las cuotas pagadas.';
     enrollments.replaceChildren(...rows.map(row => enrollment(row, rejections)));
     applyPaymentFilter();
+    get('pagos271')?.dispatchEvent(new CustomEvent('payment-history',{detail:{rows,rejections}}));
   }
   await membershipTask;
   return rows;

@@ -347,7 +347,9 @@ function render() {
           line.className = 'payment-row';
           line.append(item('span', (payment.due_on ? 'Pago ' + (++visibleInstallment) + ' · ' + payment.due_on.split('-').reverse().join('/') : 'Ingreso sin vencimiento · ' + date.format(new Date(payment.confirmed_at))) + ' · ' +
             money.format(payment.amount) + ' · ' + statuses[payment.status]));
-          if (payment.status === 'pending' || payment.status === 'in_review') {
+          if(payment.original_amount!=null){
+            line.append(item('span','Pagos agrupados · Abonado '+money.format(payment.paid_part)+' · En revisión '+money.format(payment.held_part)));
+          }else if (payment.status === 'pending' || payment.status === 'in_review') {
             const button = item('button', 'Confirmar ingreso');
             button.type = 'button';
             button.addEventListener('click', async () => {
@@ -369,7 +371,7 @@ function render() {
             });
             line.append(' ', button);
           }
-          if (payment.status === 'in_review' || payment.receipt_received_at) {
+          if (payment.receipt_received_at) {
             const download = item('button', 'Descargar justificante');
             (window.marcarArchivo || (button => button))(download,'Inscripciones',[row.id,payment.schedule,payment.installment].join(':'));
             download.type = 'button';

@@ -25,10 +25,12 @@ try {
     const row={id:'demo',categories:['Alevín'],payments:{mode,player_names:[person,'Leo'],total:200,confirmed:0,in_review:0,pending:200,installments}};
     return w.enrollment(row,[]);
   }
-  const due={amount:100,status:'pending',due_on:'2027-01-20'};
+  const due={amount:100,status:'pending',due_on:'2027-01-20',schedule:'standard',installment:1};
   const skip={amount:0,status:'not_applicable'};
-  const descriptions=card('split',[due,skip,due,due]).querySelectorAll('.transfer-details');
-  assert.equal(descriptions.length,3);
+  const split=card('split',[due,skip,{...due,installment:3}]);
+  const descriptions=split.querySelectorAll('.transfer-details');
+  assert.equal(split.querySelector('a[href*="pago="]').search,'?pago=q%3Ademo%3Astandard%3A3');
+  assert.equal(descriptions.length,1);
   descriptions.forEach((box,i)=>assert.equal(box.querySelector('dd:last-child').textContent,'CUOTA '+(i+1)+' ANGELA SAENZ + LEO'));
   assert.equal(card('single',[due]).querySelector('dd:last-child').textContent,'CUOTA UNICA ANGELA SAENZ + LEO');
   console.log('PASS 271 cuotas, socios, actividades, pagos conjuntos y nombres sin correo');

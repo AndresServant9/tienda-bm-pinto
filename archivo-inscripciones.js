@@ -18,7 +18,7 @@
   const list=document.createElement('div'),pagination=document.createElement('nav');pagination.className='pagination';pagination.setAttribute('aria-label','Páginas del formulario anterior');
   const previous=document.createElement('button'),next=document.createElement('button'),information=document.createElement('p');
   previous.type=next.type='button';previous.textContent='Anterior';next.textContent='Siguiente';previous.className=next.className='secondary';
-  pagination.append(previous,information,next);section.append(title,help,controls,status,pagination,list);(family||panel).append(section);
+  pagination.append(previous,information,next);section.append(title,help,controls,status,pagination,list);(document.getElementById("enrollment271")||family||panel).append(section);
   const text=(tag,value)=>{const e=document.createElement(tag);e.textContent=value||'';return e;};
   const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   function render(){
