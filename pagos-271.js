@@ -42,26 +42,45 @@ function selectDebts(dues,who){
  if(!dues.length)return box(el('h3','No hay pagos pendientes.'));
  const balance=group('metric',el('span','Total pendiente'),el('strong',money(total)),el('span','Próximo vencimiento · '+date(dues[0].due)));
  const area=box(el('h2','¿Qué quieres pagar?'));
- const auto=number(0,total);auto.className='mini';auto.value='';auto.placeholder='0,00';
+ const auto=number(0,total);auto.className='mini';auto.value='';auto.placeholder='Opcional';
  const msg=el('div');msg.setAttribute('role','status');
  const controls=[],selected=el('strong'),remaining=el('small');
  function pick(){return controls.filter(c=>c.on.checked).map(c=>({key:c.d.k,cents:cents(c.x)}))}
- function update(){
- const list=pick(),n=sum(list),ok=list.length&&list.every(t=>t.cents>0);
- selected.textContent='Seleccionado · '+money(ok?n:0);
- remaining.textContent=ok?'Tras la validación quedarán '+money(total-n)+' pendientes.':'Selecciona pagos e indica importes válidos.';
- next.disabled=!ok;msg.textContent='';
+ function update(sync=true){
+ const list=pick(),n=sum(list),ok=list.length>0&&list.every(t=>t.cents>0);
+ if(sync)auto.value=ok?(n/100).toFixed(2):'';
+ const target=auto.value===''&&!auto.validity.badInput?0:cents(auto);
+ const invalid=!Number.isFinite(target);
+ const pending=target>0&&(!ok||target!==n);
+ const split=pending?distribute(dues,target):null;
+ const blocked=invalid||pending;
+ selected.textContent=ok?'Seleccionado · '+money(n):'Sin reparto válido';
+ let warning='';
+ if(invalid)warning='Introduce un importe entre 0 y '+money(total)+' con un máximo de dos decimales.';
+ else if(split?.left)warning='Quedarían '+money(split.left)+' sin repartir. El siguiente pago exige el importe completo. Ajusta la cantidad o reparte a mano.';
+ else if(pending)warning='Falta repartir '+money(target)+'. Repartir por vencimiento sustituirá la selección actual.';
+ else if(list.length&&!ok)warning='Revisa cada importe marcado. Debe ser mayor que cero y no superar el saldo de esa línea.';
+ msg.textContent=warning;msg.hidden=!warning;msg.className='hint';
+ remaining.textContent=warning||(ok?'Tras la validación quedarán '+money(total-n)+' pendientes.':'Selecciona una deuda o indica cuánto quieres repartir.');
+ remaining.className=warning?'hint':'';
+ apply.hidden=!pending||!!split.left;
+ apply.textContent=pending?'Repartir '+money(target)+' por vencimiento':'';
+ distributeButton.disabled=!(target>0)||!!split?.left;
+ next.disabled=!ok||blocked;
+ next.hidden=!apply.hidden;
  }
  function assign(list){
  for(const {on,x,d} of controls){const line=list.find(t=>t.key===d.k);on.checked=!!line;x.disabled=!line||!d.partial;x.value=((line?.cents??d.cents)/100).toFixed(2)}
  update()
  }
- auto.oninput=()=>{next.disabled=true;msg.textContent='Pulsa Repartir por vencimiento para aplicar el importe.'};
- const distributeButton=action('Repartir por vencimiento',()=>{
- const n=cents(auto);if(!(n>0))throw Error('Indica un importe entre 0,01 € y '+money(total));
- const {out,left}=distribute(dues,n);assign(out);
- if(left){msg.textContent='Quedan '+money(left)+' sin asignar. El siguiente pago exige el importe completo. Ajusta la selección.';next.disabled=true}
- });
+ auto.oninput=()=>update(false);
+ function distributeNow(){
+ const n=cents(auto);if(!(n>0))return;
+ const {out,left}=distribute(dues,n);
+ if(!left)assign(out);
+ }
+ const distributeButton=action('Repartir por vencimiento',distributeNow);
+ const apply=action('Aplicar reparto',distributeNow,true);
  area.append(row(field('Importe a repartir (€)',auto),distributeButton),msg);
  for(const d of dues){
  const on=el('input');on.type='checkbox';
@@ -95,7 +114,8 @@ function selectDebts(dues,who){
  const review=box(el('h2','Una transferencia · '+money(sum(items))),breakdown(items),bank,field('Justificante único · PDF, JPG o PNG',receipt),row(action('Volver a editar',()=>{review.replaceWith(area);balance.hidden=false}),send));
  area.replaceWith(review);balance.hidden=true;review.scrollIntoView?.({block:'start'})
  },true);
- area.append(group('foot271',row(selected,action('Seleccionar todo',()=>{auto.value='';assign(dues.map(d=>({key:d.k,cents:d.cents})))})),remaining,next));
+ remaining.setAttribute('aria-live','polite');
+ area.append(group('foot271',row(selected,action('Seleccionar todo',()=>assign(dues.map(d=>({key:d.k,cents:d.cents}))))),remaining,apply,next));
  assign(dues.filter(d=>d.k===preselect).map(d=>({key:d.k,cents:d.cents})));
  return group('',balance,area)
 }

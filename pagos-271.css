@@ -6,7 +6,7 @@
 .p271 nav{justify-content:flex-start;gap:5px;margin-bottom:16px}
 .p271 button,.p271 a.go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:white;color:var(--accent);border:1px solid #d6cbce;border-radius:9px;padding:8px 13px;font:600 14px/1.35 "Segoe UI",sans-serif;text-decoration:none}
 .p271 button.main271,.p271 a.go,.p271 button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
-.p271 button:disabled{opacity:.55}
+.p271 button:disabled{opacity:.55;cursor:not-allowed}
 .p271 .metric{background:#202024;color:white;border-radius:14px;padding:18px}
 .p271 .metric strong{display:block;font-size:26px}
 .p271 h2,.p271 h3,.p271 p{margin:6px 0 12px}
