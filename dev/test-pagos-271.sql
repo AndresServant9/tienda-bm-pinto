@@ -1,4 +1,35 @@
 -- Docker con demo cargada. Todos los cambios de datos se revierten al finalizar.
+-- Un cambio de etiqueta (p. ej. al vincular a los hijos) no modifica los importes del justificante.
+begin;
+do $$
+declare
+ f jsonb; a jsonb; p jsonb; reparto jsonb; distinto jsonb;
+ torneo text:='a:00000271-0000-4000-8000-000000000002';
+ loteria text:='a:00000271-0000-4000-8000-000000000003';
+begin
+ select jsonb_build_object('sub',id,'email',email,'role','authenticated') into strict f from auth.users where email='familia@example.test';
+ select jsonb_build_object('sub',id,'email',email,'role','authenticated') into strict a from auth.users where email='admin@example.test';
+ update bm_pinto.pagos_271 set status='reversed' where actor=(f->>'sub')::uuid and status in('review','confirmed');
+ perform set_config('request.jwt.claims',f::text,true);
+ reparto:=jsonb_build_array(jsonb_build_object('key',loteria,'cents',5000),jsonb_build_object('key',torneo,'cents',3000));
+ distinto:=jsonb_build_array(jsonb_build_object('key',loteria,'cents',4000),jsonb_build_object('key',torneo,'cents',4000));
+ p:=public.bm_pinto_pagos_271('draft',jsonb_build_object('lines',reparto));
+ perform public.bm_pinto_pagos_271('submit',p||'{"file":"JVBERi0xLjQ="}'::jsonb);
+ perform set_config('request.jwt.claims',a::text,true);
+ update bm_pinto.activities_200 set title='Lotería actualizada' where id=substr(loteria,3)::uuid;
+ begin
+  perform public.bm_pinto_pagos_271('reject',p||'{"reason":" "}'::jsonb);
+  raise exception 'Rechazo sin motivo';
+ exception when raise_exception then if sqlerrm<>'Indica el motivo' then raise;end if;end;
+ begin
+  perform public.bm_pinto_pagos_271('approve',p||jsonb_build_object('lines',distinto,'received',8000,'reason',''));
+  raise exception 'Cambio de reparto sin motivo con el mismo total';
+ exception when raise_exception then if sqlerrm<>'Indica el motivo del ajuste' then raise;end if;end;
+ perform public.bm_pinto_pagos_271('approve',p||jsonb_build_object('lines',reparto,'received',8000,'reason',''));
+ assert exists(select from bm_pinto.pagos_271 where id=(p->>'id')::bigint and status='confirmed' and lines=original and reason='');
+ raise notice 'OK confirmación directa tras renombrar, motivo obligatorio al redistribuir o rechazar';
+end$$;
+rollback;
 begin;
 do $$begin
  if not exists(select from auth.users where email='familia@example.test') then raise exception 'Solo demo';end if;

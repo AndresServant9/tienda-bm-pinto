@@ -349,7 +349,13 @@ begin
  items:=bm_pinto.check_lines_271(p.actor,data->'lines');
  if exists(select from jsonb_array_elements(items) i where not exists(select from jsonb_array_elements(p.original) j where j->>'key'=i->>'key')) then raise exception 'Concepto ajeno';end if;
  if (select sum((x->>'cents')::bigint) from jsonb_array_elements(items)x)<>(data->>'received')::bigint or data->>'received' is null then raise exception 'No cuadra el importe';end if;
- if items<>p.original and coalesce(why,'')='' then raise exception 'Indica el motivo del ajuste';end if;
+ -- Cada clave es única tras check_lines_271. Los nombres, las fechas y el orden no cambian el reparto.
+ if (select jsonb_object_agg(i->>'key',i->'cents') from jsonb_array_elements(items) i)
+    = (select jsonb_object_agg(j->>'key',j->'cents') from jsonb_array_elements(p.original) j) then
+  items:=p.original; -- Conserva el desglose que acompañaba al justificante.
+ elsif coalesce(why,'')='' then
+  raise exception 'Indica el motivo del ajuste';
+ end if;
  update bm_pinto.pagos_271 set status='confirmed',reviewer=me,reviewed=now(),reason=why,lines=items where id=p.id;
  end if;
  else raise exception 'Operación no disponible';end if;
