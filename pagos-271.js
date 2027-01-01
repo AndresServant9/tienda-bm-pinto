@@ -26,7 +26,7 @@ function action(text,fn,primary=false){
  return b
 }
 function details(label,...kids){const x=el('details');x.append(el('summary',label),...kids);return x}
-function breakdown(lines){return group('',...lines.map(x=>row(el('span',x.label),el('b',money(x.cents)))))}
+function breakdown(lines){return group('breakdown271',...lines.map(x=>row(el('span',x.label),el('b',money(x.cents)))))}
 function distribute(dues,value){
  const out=[];
  for(const d of dues){
@@ -147,36 +147,54 @@ function adjustment(p){
   refund.disabled=!valid||n>=original||controls.some(({x,before})=>cents(x)>before);
   difference.textContent=!valid?'Revisa los importes':'Aplicado antes · '+money(original)+' · Después · '+money(n)+(n<original?' · Diferencia · '+money(original-n):'');
  }
- form.append(difference,field('Motivo obligatorio',reason),row(correct,refund),reverse);
+ form.append(difference,field('Comentario del club para la familia (obligatorio)',reason),row(correct,refund),reverse);
  form.oninput=refresh;refresh();
  return details('Corregir, devolver o revertir',form);
 }
+function clubComment(text,previous=false){
+ const note=el('p','','club-comment271');
+ note.append(el('strong',previous?'Comentario anterior del club':'Comentario del club'),el('span',text));
+ return note;
+}
 function changes(p){
  const list=details('Historial de cambios ('+p.changes.length+')');
- for(const c of p.changes){
+ for(const [index,c] of p.changes.entries()){
   const name={correct:'Corrección',refund:'Devolución registrada',reverse:'Reversión'}[c.operation];
-  list.append(el('strong',name+' · '+new Date(c.date).toLocaleString('es-ES')),
-   el('p',[c.staff,c.reason].filter(Boolean).join(' · ')),
-   el('small',['Antes · '+money(sum(c.before)),c.previousStaff,c.previousDate&&new Date(c.previousDate).toLocaleString('es-ES'),c.previousReason].filter(Boolean).join(' · ')),
-   breakdown(c.before),el('small','Después · '+money(sum(c.after))),breakdown(c.after));
+  const entry=group('change271',el('strong',name+' · '+new Date(c.date).toLocaleString('es-ES')));
+  if(c.staff)entry.append(el('small',c.staff));
+  if(c.reason&&(index>0||c.reason!==p.reason))entry.append(clubComment(c.reason));
+  entry.append(el('small',['Antes · '+money(sum(c.before)),c.previousStaff,c.previousDate&&new Date(c.previousDate).toLocaleString('es-ES')].filter(Boolean).join(' · ')));
+  if(c.previousReason&&c.previousReason!==p.changes[index+1]?.reason)entry.append(clubComment(c.previousReason,true));
+  if(c.after.length||index>0)entry.append(breakdown(c.before));
+  if(c.after.length)entry.append(el('small','Después · '+money(sum(c.after))),breakdown(c.after));
+  list.append(entry);
  }
  return list;
 }
 function payment(p,staff){
- const status={review:'En revisión',confirmed:'Confirmado',rejected:'Rechazado',reversed:p.changes?.[0]?.operation==='refund'?'Devuelto íntegramente':'Revertido'}[p.status];
+ const status={review:'En revisión',confirmed:'Confirmado',rejected:'Rechazado',reversed:p.changes?.[0]?.operation==='refund'?'Devuelto íntegramente':'Confirmación anulada'}[p.status];
  const card=box(row(el('b',ref(p.id)+' · '+money(sum(p.lines))),el('span',status,'badge271')),
  el('small',[p.email,date(p.submitted),p.method==='cash'?'Efectivo':'Transferencia'].filter(Boolean).join(' · ')),breakdown(p.lines));
  if(JSON.stringify(p.lines)!==JSON.stringify(p.original))card.append(details('Reparto inicial · '+money(sum(p.original)),breakdown(p.original)));
- if(p.reason)card.append(el('p',p.reason,'hint'));
- if(p.reviewed)card.append(el('small',[p.reviewer,new Date(p.reviewed).toLocaleString('es-ES')].filter(Boolean).join(' · ')));
+ if(p.status==='reversed'){
+  const amount=money(sum(p.lines));
+  const description=p.changes?.[0]?.operation==='refund'
+   ?'El club ha registrado la devolución de '+amount+'. Este importe ya no cuenta como pagado.'
+   :'Al anular la confirmación, los '+amount+' volvieron a quedar pendientes.'+
+    (staff?' La reversión no devuelve dinero en el banco.':' Si ya pagaste, consulta con el club antes de volver a pagar.');
+  card.append(el('p',description,'hint'));
+ }
+ if(p.reason)card.append(clubComment(p.reason));
+ if(p.reviewed&&!p.changes?.length)card.append(el('small',[p.reviewer,new Date(p.reviewed).toLocaleString('es-ES')].filter(Boolean).join(' · ')));
  if(p.changes?.length)card.append(changes(p));
- if(p.status==='reversed')card.append(el('p','Importe aplicado · 0,00 €. El desglose anterior se conserva como referencia.','hint'));
+ const actions=group('row271 proof-actions271');
  if(p.archived)card.append(el('p','Justificante archivado. Solicítalo al club.'));
- else if(p.method!=='cash')card.append(action('Descargar justificante',async v=>{
+ else if(p.method!=='cash')actions.append(action('Descargar justificante',async v=>{
  const f=await rpc('download',{id:p.id});if(v!==version)return;
  const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.file),c=>c.charCodeAt(0))],{type:f.mime}));
  const a=el('a');a.href=url;a.download=ref(p.id)+'.'+({'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg'}[f.mime]);a.click();setTimeout(()=>URL.revokeObjectURL(url),20000)
  }));
+ if(actions.childElementCount)card.append(actions);
  if(staff&&p.status==='confirmed'&&!p.archived)card.append(adjustment(p));
  if(!staff||p.status!=='review')return card;
  const received=number(sum(p.lines)),reason=el('textarea'),controls=[],difference=el('b');
@@ -194,14 +212,27 @@ function payment(p,staff){
  if(!reason.value.trim())throw Error('Indica el motivo del rechazo.');
  await rpc('reject',{id:p.id,reason:reason.value});if(v===version)await reload('Rechazado. El saldo vuelve a estar disponible.')
  });
+ const edit=details('Corregir reparto o rechazar',form);
  const ok=action('Confirmar ingreso',async v=>{
- const lines=read();if(controls.some(({l,x})=>cents(x)!==l.cents)&&!reason.value.trim())throw Error('Indica el motivo de la corrección.');
+ const lines=read();
+ const changed=controls.some(({l,x})=>cents(x)!==l.cents);
+ if(!edit.open&&(changed||reason.value.trim())){
+  edit.open=true;
+  throw Error('Revisa los cambios antes de confirmar el ingreso.');
+ }
+ if(changed&&!reason.value.trim()){reason.focus();throw Error('Indica el motivo de la corrección.');}
  if(!confirm('¿Confirmar '+money(sum(lines))+' recibidos para '+ref(p.id)+'?'))return;
  await rpc('approve',{id:p.id,lines,received:cents(received),reason:reason.value});
  if(v===version)await reload('Ingreso confirmado · '+ref(p.id))
  },true);
- form.append(difference,field('Motivo de corrección o rechazo',reason),row(reject,ok));form.oninput=refresh;refresh();
- card.append(details('Revisar y validar',form));return card
+ form.append(difference,field('Comentario del club para la familia',reason),row(reject));form.oninput=refresh;refresh();
+ actions.append(ok);
+ edit.ontoggle=()=>{
+  if(edit.open)form.lastElementChild.append(ok);
+  else actions.append(ok);
+ };
+ if(!actions.parentNode)card.append(actions);
+ card.append(edit);return card
 }
 function updateTask(count){
  if(mode!=='admin')return;
@@ -230,20 +261,38 @@ function render(message){
  if(mode==='admin'){
  const lookup=el('input');lookup.type='email';const result=el('div');
  const search=action('Consultar saldos',async v=>{
- result.replaceChildren();const info=await rpc('lookup',{email:lookup.value});if(version===v)result.append(selectDebts(info.debts,info.who))
+ const email=lookup.value.trim();
+ result.replaceChildren();
+ if(!email||!lookup.checkValidity())throw Error('Escribe un correo válido.');
+ const info=await rpc('lookup',{email});
+ if(version===v&&cashDialog.open&&lookup.value.trim()===email)result.append(selectDebts(info.debts,info.who))
  });
- lookup.oninput=()=>result.replaceChildren();
+ const cashDialog=el('dialog','','cash-dialog271');
+ cashDialog.setAttribute('aria-label','Registrar efectivo');
+ const close=action('Cerrar',()=>cashDialog.close());
+ cashDialog.append(row(el('h3','Registrar efectivo'),close),
+  el('p','Busca a la familia y selecciona qué ha pagado en efectivo.'),
+  field('Correo de la cuenta familiar',lookup),row(search),result);
+ const clearLookup=()=>{
+  result.replaceChildren();
+  cashDialog.querySelector('.error271')?.remove();
+ };
+ lookup.oninput=clearLookup;
+ lookup.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search.click()}};
+ cashDialog.onclose=()=>{lookup.value='';clearLookup()};
+ const cashButton=action('Registrar efectivo',()=>{cashDialog.showModal();lookup.focus()});
+ cashButton.setAttribute('aria-haspopup','dialog');
  const pending=payments.filter(p=>p.status==='review');
  updateTask(pending.length);
  const pane=details('Gestionar pagos agrupados',
- action('Actualizar pagos',()=>reload()),details('Registrar efectivo',field('Correo de la cuenta familiar',lookup),search,result),
- el('h3','Pendientes de revisión · '+pending.length),
+ group('row271 payment-tools271',action('Actualizar pagos',()=>reload()),cashButton),
+ el('h3','Transferencias pendientes de revisión · '+pending.length),
  ...(pending.length?pending.map(p=>payment(p,true)):[el('p','No hay pagos pendientes de revisión.')]),
  details('Historial de pagos',...payments.filter(p=>p.status!=='review').map(p=>payment(p,true))));
  pane.dataset.payments='';pane.classList.add('box');
  pane.open=!!message||location.hash==='#pagos'||root.dataset.open==='yes';
  pane.ontoggle=()=>{if(pane.isConnected)root.dataset.open=pane.open?'yes':'no'};
- root.append(pane)
+ root.append(pane,cashDialog)
  }else{
  const nav=el('nav');nav.setAttribute('aria-label','Inscripciones y pagos');
  names.forEach((name,i)=>{const b=action(name,()=>{tab=i;render()});b.setAttribute('aria-pressed',String(i===tab));nav.append(b)});

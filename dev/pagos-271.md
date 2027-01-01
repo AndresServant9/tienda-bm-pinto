@@ -12,7 +12,7 @@ La web local sirve las páginas desde D:/Pinto-Pruebas/app en 127.0.0.1:3000. Su
 
 1. Abrir /mis-inscripciones con familia@example.test y comprobar el saldo inicial de 280 €. Seleccionar 160 €, 20 € y 20 € o repartir 200 € por vencimiento para cubrir 160 € y 40 €.
 2. Continuar, revisar concepto e importe y adjuntar un PDF ficticio de D:/Pinto-Pruebas. Comprobar que el historial guarda una transferencia y los saldos en revisión no se ofrecen otra vez.
-3. En una ventana privada, entrar en /panel#pagos como admin@example.test. Descargar el documento y abrir Revisar y validar. Se puede corregir el reparto con motivo o rechazarlo. El importe recibido y la suma deben coincidir. Las partidas con cero se liberan.
+3. En una ventana privada, entrar en /panel#pagos como admin@example.test. Descargar el documento y cotejarlo con el banco. Si todo coincide, pulsar Confirmar ingreso directamente. Para hacer cambios, abrir Corregir reparto o rechazar y escribir un comentario para la familia. El importe recibido y la suma deben coincidir. Las partidas con cero se liberan.
 4. Actualizar la pantalla familiar. Un pago confirmado de 200 € deja 80 € pendientes. Si se rechaza el primer justificante, vuelven a quedar 280 €. Para efectivo, usar Registrar efectivo en Gestión y consultar el correo de la cuenta.
 5. En Actividades, crear o editar una actividad y comprobar la opción de pagos parciales. Se aplica sobre el saldo total restante de la actividad. Para varias fechas se muestra el primer vencimiento sin cubrir.
 
