@@ -119,18 +119,65 @@ function selectDebts(dues,who){
  assign(dues.filter(d=>d.k===preselect).map(d=>({key:d.k,cents:d.cents})));
  return group('',balance,area)
 }
+function adjustment(p){
+ const reason=el('textarea'),controls=[],difference=el('b'),form=group('foot271');
+ reason.maxLength=500;
+ const original=sum(p.lines);
+ form.append(el('p','Indica cuánto debe quedar aplicado a cada concepto. Una reversión deshace el registro completo. Registra una devolución solo si ya entregaste el dinero. Esta pantalla no mueve dinero en el banco.','hint'));
+ for(const l of p.original){
+  const before=p.lines.find(x=>x.key===l.key)?.cents||0;
+  const x=number(before);controls.push({l,x,before});
+  form.append(field(l.label+' · saldo pagado tras el cambio (€)',x));
+ }
+ const read=()=>controls.map(({l,x})=>({key:l.key,cents:cents(x)})).filter(l=>l.cents!==0);
+ const submit=op=>async v=>{
+  if(!reason.value.trim())throw Error('Indica el motivo del cambio.');
+  const lines=op==='reverse'?[]:read(),received=sum(lines);
+  const title=op==='reverse'?'Revertir '+money(original):op==='refund'?'Registrar la devolución de '+money(original-received):'Corregir el reparto y dejar '+money(received)+' aplicados';
+  if(!confirm('¿'+title+' en '+ref(p.id)+'? Se recalcularán los saldos.'))return;
+  await rpc(op,{id:p.id,revision:p.revision,received,lines,reason:reason.value});
+  if(v===version)await reload(ref(p.id)+' · Cambio registrado. Saldos actualizados.');
+ };
+ const correct=action('Guardar corrección',submit('correct'),true);
+ const refund=action('Registrar devolución',submit('refund'));
+ const reverse=action('Revertir pago',submit('reverse'));
+ function refresh(){
+  const n=sum(read()),valid=Number.isSafeInteger(n);
+  correct.disabled=!valid||n<=0||!controls.some(({x,before})=>cents(x)!==before);
+  refund.disabled=!valid||n>=original||controls.some(({x,before})=>cents(x)>before);
+  difference.textContent=!valid?'Revisa los importes':'Aplicado antes · '+money(original)+' · Después · '+money(n)+(n<original?' · Diferencia · '+money(original-n):'');
+ }
+ form.append(difference,field('Motivo obligatorio',reason),row(correct,refund),reverse);
+ form.oninput=refresh;refresh();
+ return details('Corregir, devolver o revertir',form);
+}
+function changes(p){
+ const list=details('Historial de cambios ('+p.changes.length+')');
+ for(const c of p.changes){
+  const name={correct:'Corrección',refund:'Devolución registrada',reverse:'Reversión'}[c.operation];
+  list.append(el('strong',name+' · '+new Date(c.date).toLocaleString('es-ES')),
+   el('p',[c.staff,c.reason].filter(Boolean).join(' · ')),
+   el('small',['Antes · '+money(sum(c.before)),c.previousStaff,c.previousDate&&new Date(c.previousDate).toLocaleString('es-ES'),c.previousReason].filter(Boolean).join(' · ')),
+   breakdown(c.before),el('small','Después · '+money(sum(c.after))),breakdown(c.after));
+ }
+ return list;
+}
 function payment(p,staff){
- const status={review:'En revisión',confirmed:'Confirmado',rejected:'Rechazado'}[p.status];
+ const status={review:'En revisión',confirmed:'Confirmado',rejected:'Rechazado',reversed:p.changes?.[0]?.operation==='refund'?'Devuelto íntegramente':'Revertido'}[p.status];
  const card=box(row(el('b',ref(p.id)+' · '+money(sum(p.lines))),el('span',status,'badge271')),
  el('small',[p.email,date(p.submitted),p.method==='cash'?'Efectivo':'Transferencia'].filter(Boolean).join(' · ')),breakdown(p.lines));
  if(JSON.stringify(p.lines)!==JSON.stringify(p.original))card.append(details('Reparto inicial · '+money(sum(p.original)),breakdown(p.original)));
  if(p.reason)card.append(el('p',p.reason,'hint'));
  if(p.reviewed)card.append(el('small',[p.reviewer,new Date(p.reviewed).toLocaleString('es-ES')].filter(Boolean).join(' · ')));
- if(p.method!=='cash')card.append(action('Descargar justificante',async v=>{
+ if(p.changes?.length)card.append(changes(p));
+ if(p.status==='reversed')card.append(el('p','Importe aplicado · 0,00 €. El desglose anterior se conserva como referencia.','hint'));
+ if(p.archived)card.append(el('p','Justificante archivado. Solicítalo al club.'));
+ else if(p.method!=='cash')card.append(action('Descargar justificante',async v=>{
  const f=await rpc('download',{id:p.id});if(v!==version)return;
  const url=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.file),c=>c.charCodeAt(0))],{type:f.mime}));
  const a=el('a');a.href=url;a.download=ref(p.id)+'.'+({'application/pdf':'pdf','image/png':'png','image/jpeg':'jpg'}[f.mime]);a.click();setTimeout(()=>URL.revokeObjectURL(url),20000)
  }));
+ if(staff&&p.status==='confirmed'&&!p.archived)card.append(adjustment(p));
  if(!staff||p.status!=='review')return card;
  const received=number(sum(p.lines)),reason=el('textarea'),controls=[],difference=el('b');
  received.min='0.01';reason.maxLength=500;
@@ -159,6 +206,7 @@ function payment(p,staff){
 function render(message){
  root.replaceChildren();
  const {debts,payments,cash}=state;
+ if(mode!=='hub')for(const c of state.credits||[])root.append(el('p','Saldo a favor · '+c.label+' · '+money(c.cents)+' · Pendiente de revisión del club.','hint'));
  if(mode==='hub'){
  const pending=payments.filter(p=>p.status==='review');
  root.append(box(row(group('',el('h3','Pagos pendientes · '+money(sum(debts))),el('small',debts.length?'Próximo vencimiento · '+date(debts[0].due):'Al día'),el('small','En revisión · '+money(pending.reduce((n,p)=>n+sum(p.lines),0)))),link('Ver y pagar','/mis-inscripciones'))));return

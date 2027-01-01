@@ -51,13 +51,14 @@
       try { await readPrivate(data.photo,'base64',token); }
       catch { data.photo.base64 = ''; } // A failed photo must not hide the rest of the dossier.
     } else if (data?.object_path && (path === '/rest/v1/rpc/bm_pinto_download_registration_test_receipt' ||
+        (path === '/rest/v1/rpc/bm_pinto_pagos_271' && body?.op==='download') ||
         (path === '/rest/v1/rpc/bm_pinto_review_membership_test' && !body?.p_approve))) {
       await readPrivate(data,'file',token);
     }
     return data;
   }
   async function readPrivate(item,field,token) {
-    if (!token || !/^(cuota|socio|foto)\/[a-f0-9-]{36}$/.test(item.object_path)) throw Error('Archivo no disponible');
+    if (!token || !/^(cuota|socio|foto|pago)\/[a-f0-9-]{36}$/.test(item.object_path)) throw Error('Archivo no disponible');
     const r = await fetch(base+'/storage/v1/object/authenticated/bm-pinto-privados/'+item.object_path,{
       headers:{apikey:key,Authorization:'Bearer '+token},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(45000)
     });

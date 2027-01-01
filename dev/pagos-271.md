@@ -4,7 +4,7 @@ Rama de desarrollo. Usar solo datos ficticios. El SQL está en dev y exige una c
 
 ## Entorno
 
-En el Docker de Pinto-Pruebas, aplicar pagos-271.sql y después pagos-demo-271.sql con psql y ON_ERROR_STOP. El primero conserva dos funciones base de la versión local. Revisar esas versiones antes de trasladar cualquier cambio a otra base. El segundo solo crea la familia de ensayo con sus cargos si la inscripción de ejemplo todavía no existe. Ejecutar test-pagos-271.sql con los tres saldos iniciales intactos. Las pruebas revierten las operaciones, aunque la secuencia de referencias avanza.
+En el Docker de Pinto-Pruebas, aplicar pagos-271.sql y después pagos-demo-271.sql con psql y ON_ERROR_STOP. El primero conserva dos funciones base de la versión local. Revisar esas versiones antes de trasladar cualquier cambio a otra base. El segundo solo crea la familia de ensayo con sus cargos si la inscripción de ejemplo todavía no existe. Ejecutar test-pagos-271.sql y test-pagos-275.sql con ON_ERROR_STOP. Ambas pruebas aíslan el pago previo de la familia dentro de su transacción. Las pruebas revierten las operaciones, aunque la secuencia de referencias avanza.
 
 La web local sirve las páginas desde D:/Pinto-Pruebas/app en 127.0.0.1:3000. Su versión de archivo-temporada.js utiliza la función local bm_archivo_estados_local. El servidor sustituye el IBAN y la conexión a Supabase. Si no aparece la banda de pruebas, detener el ensayo.
 
@@ -16,9 +16,18 @@ La web local sirve las páginas desde D:/Pinto-Pruebas/app en 127.0.0.1:3000. Su
 4. Actualizar la pantalla familiar. Un pago confirmado de 200 € deja 80 € pendientes. Si se rechaza el primer justificante, vuelven a quedar 280 €. Para efectivo, usar Registrar efectivo en Gestión y consultar el correo de la cuenta.
 5. En Actividades, crear o editar una actividad y comprobar la opción de pagos parciales. Se aplica sobre el saldo total restante de la actividad. Para varias fechas se muestra el primer vencimiento sin cubrir.
 
+## Justificantes y archivo local
+
+Ejecutar dev/activar-almacen-275.ps1 tras arrancar Storage en Pinto-Pruebas. Repetir si se reinicia el contenedor. El proceso recoge subidas pendientes al arrancar y después recibe avisos de PostgreSQL. Conserva los bytes temporales hasta verificar la descarga privada por SHA-256. Si falla el traslado, reintenta al minuto.
+
+En archivo/local.py de Pinto-Pruebas, después de configurar a.ROOT, registrar el tipo con `a.TYPES['Pagos agrupados']=('bm-pinto-privados','pago/')`. En archivo.fuentes se usa la última temporada de las partidas originales. Para ensayar el listado, simular el cierre y la entrada en archivo.documentos dentro de una transacción y revertirla. No eliminar objetos ni cambiar el programa de copias oficial.
+
+## Corregir un ingreso confirmado
+
+En Gestión, abrir el pago y escribir los importes que deben quedar aplicados a las partidas originales. Indicar el motivo. Una devolución reduce lo aplicado. Revertir reabre la deuda completa. Ninguna acción ordena transferencias. Se conservan el reparto inicial, las revisiones, su autor y la fecha. Si otra persona ya ha cambiado el registro, actualizar antes de continuar. Los pagos archivados quedan bloqueados.
+
+Las cuotas siguen vinculadas a la cuenta titular de la inscripción. Dos cuentas familiares autorizadas pueden abonar actividades compartidas y consultar el saldo resultante. Cada justificante es privado para su remitente y gestión.
+
 ## Antes de publicar
 
-- Sustituir la copia de prueba del justificante en bytea por almacenamiento privado integrado con el archivo por temporadas y su copia de seguridad.
-- Revisar la migración contra el esquema actualizado. Ensayar descuentos posteriores, bajas, reembolsos, cambios de plan con pagos parciales, pagos a demanda y permisos de familiares con cuentas independientes.
-- Las cuotas se mantienen por inscripción, con sus titulares originales. Las actividades respetan las cuentas vinculadas. Los nuevos justificantes agrupados se descargan desde el historial o desde Gestión.
-- Los planes con movimientos agrupados quedan protegidos de cambios que invaliden el reparto. Para cambiar un pago confirmado hará falta definir la reversión contable. Las correcciones del ensayo se realizan antes de confirmar.
+Adaptar el proceso local a la infraestructura de producción y verificar una copia y restauración completa con archivos privados. Revisar la migración contra el esquema de destino. No desplegar directamente estos scripts de ensayo.

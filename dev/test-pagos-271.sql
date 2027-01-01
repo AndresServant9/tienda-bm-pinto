@@ -1,5 +1,9 @@
 -- Docker con demo cargada. Todos los cambios de datos se revierten al finalizar.
 begin;
+do $$begin
+ if not exists(select from auth.users where email='familia@example.test') then raise exception 'Solo demo';end if;
+ update bm_pinto.pagos_271 set status='reversed' where actor=(select id from auth.users where email='familia@example.test') and status in('review','confirmed');
+end$$;
 do $$
 declare u uuid; m uuid; f jsonb; a jsonb; b jsonb; lines jsonb; res jsonb; plan jsonb;
  r uuid:='00000271-0000-4000-8000-000000000001'; q text:='q:'||r||':standard:3';
@@ -40,6 +44,10 @@ begin
 end$$;
 rollback;
 begin;
+do $$begin
+ if not exists(select from auth.users where email='familia@example.test') then raise exception 'Solo demo';end if;
+ update bm_pinto.pagos_271 set status='reversed' where actor=(select id from auth.users where email='familia@example.test') and status in('review','confirmed');
+end$$;
 do $$declare u uuid; r uuid:='00000271-0000-4000-8000-000000000001';plan jsonb;begin
  select id into u from auth.users where email='familia@example.test';
  perform set_config('request.jwt.claims',(select jsonb_build_object('sub',id,'email',email,'role','authenticated')::text from auth.users where email='admin@example.test'),true);
@@ -52,6 +60,10 @@ end$$;
 rollback;
 
 begin;
+do $$begin
+ if not exists(select from auth.users where email='familia@example.test') then raise exception 'Solo demo';end if;
+ update bm_pinto.pagos_271 set status='reversed' where actor=(select id from auth.users where email='familia@example.test') and status in('review','confirmed');
+end$$;
 do $$declare u uuid; r uuid:='00000271-0000-4000-8000-000000000001';plan jsonb;begin
  select id into u from auth.users where email='familia@example.test';
  perform set_config('request.jwt.claims',(select jsonb_build_object('sub',id,'email',email,'role','authenticated')::text from auth.users where email='admin@example.test'),true);
