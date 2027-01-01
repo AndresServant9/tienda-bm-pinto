@@ -28,6 +28,6 @@ En Gestión, abrir el pago y escribir los importes que deben quedar aplicados a 
 
 El titular conserva su inscripción. También pueden pagar las cuotas pendientes las cuentas confirmadas en la familia de todos los menores incluidos en la cuota. Un contacto sin cuenta autorizada o una invitación pendiente no dan acceso. El saldo es común y se comprueba de nuevo al enviar el justificante. Cada justificante es privado para su remitente y gestión.
 
-## Antes de publicar
+## Ensayo de publicación
 
-Adaptar el proceso local a la infraestructura de producción y verificar una copia y restauración completa con archivos privados. Revisar la migración contra el esquema de destino. No desplegar directamente estos scripts de ensayo.
+Las cinco migraciones preparadas están en `supabase/migrations`. El procedimiento de [ensayo y recuperación](ensayo-pagos/README.md) utiliza Docker aislado y la cola de archivos privados 244/245. Los scripts de esta demo y el proceso local de Storage no se despliegan.

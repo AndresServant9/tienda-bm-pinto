@@ -1,0 +1,14 @@
+create role anon;
+create role authenticated;
+create role service_role bypassrls;
+create role authenticator login noinherit;
+create role supabase_storage_admin login noinherit createrole;
+grant anon,authenticated,service_role to authenticator,supabase_storage_admin;
+grant create on database lab to supabase_storage_admin;
+create schema storage authorization supabase_storage_admin;
+create schema extensions;
+create extension pgcrypto with schema extensions;
+create schema auth;
+create function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
+grant usage on schema auth,extensions to supabase_storage_admin,anon,authenticated,service_role;
+alter role supabase_storage_admin set search_path=storage,public,extensions;

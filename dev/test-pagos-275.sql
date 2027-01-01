@@ -20,7 +20,7 @@ begin
   assert bm_pinto.payment_read_275(path);
   perform set_config('request.jwt.claims',g::text,true);
   assert not bm_pinto.payment_read_275(path);
-  block:=false;begin perform public.bm_pinto_pagos_271('download',jsonb_build_object('id',first_id));exception when no_data_found then block:=true;end;assert block;
+  block:=false;begin perform public.bm_pinto_pagos_271('download',jsonb_build_object('id',first_id));exception when insufficient_privilege then block:=true;end;assert block;
  end if;
  perform set_config('request.jwt.claims',a::text,true);
  lines:=jsonb_build_array(jsonb_build_object('key',q,'cents',6000),jsonb_build_object('key',t,'cents',2000));

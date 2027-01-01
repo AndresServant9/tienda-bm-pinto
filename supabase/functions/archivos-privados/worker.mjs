@@ -23,7 +23,7 @@ export function worker(base,key) {
     const signal=AbortSignal.timeout(action==='move'?Math.min(18000,Math.max(1,deadline-Date.now())):45000)
     const item=await rpc({},signal)
     if(!item.path)break
-    if(!/^(cuota|socio|foto)\/[a-f0-9-]{36}$/.test(item.path))return fail(409)
+    if(!/^(cuota|socio|foto|pago)\/[a-f0-9-]{36}$/.test(item.path))return fail(409)
     const path='bm-pinto-privados/'+item.path
     const download=()=>fetch(storage+'authenticated/'+path,{headers,signal,cache:'no-store',redirect:'error'})
     if(action.startsWith('backup/')){

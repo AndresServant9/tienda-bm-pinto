@@ -1,0 +1,12 @@
+begin;
+grant usage on schema auth,storage to authenticated,anon;
+grant select on storage.objects to authenticated;
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',u.id,'email',u.email)::text,true) is not null from auth.users u join bm_pinto.club_admins a on a.user_id=u.id where email_confirmed_at is not null limit 1;
+set local role authenticated;
+select public.bm_pinto_pagos_271('admin') is not null,public.bm_pinto_admin_registration_page_189() is not null,public.bm_pinto_admin_member_page_189() is not null,public.bm_pinto_club_reviews_278() is not null;
+select public.bm_pinto_player_data_205('{"season":"2026/2027","state":"all"}',array['images','transport','outings'])->>'total';
+reset role;
+select set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',u.id,'email',u.email)::text,true) is not null from auth.users u where u.email_confirmed_at is not null and exists(select from bm_pinto.orders o where lower(trim(o.email))=lower(trim(u.email))) and not exists(select from bm_pinto.club_admins a where a.user_id=u.id) limit 1;
+set local role authenticated;
+select public.bm_pinto_pagos_271('home') is not null, public.bm_pinto_my_club_summary_196() is not null, (select count(*)>0 from public.bm_pinto_my_orders());
+rollback;

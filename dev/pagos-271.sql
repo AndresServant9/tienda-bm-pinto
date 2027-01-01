@@ -275,7 +275,8 @@ begin
  join bm_pinto.activities_200 a on a.id=p2.activity_id where pay.status in('confirmed','review','rejected','awaiting_receipt') and bm_pinto.activity_scope_visible_200(p2.scope_key)),'[]'));
  end if;
  if op='download' then
- select * into strict p from bm_pinto.pagos_271 where id=(data->>'id')::bigint and (actor=me or staff) and file_key is not null;
+ select * into p from bm_pinto.pagos_271 where id=(data->>'id')::bigint and (actor=me or staff) and file_key is not null and status<>'draft';
+ if not found then raise exception 'Justificante no disponible' using errcode='42501';end if;
  if p.file is null then return jsonb_build_object('object_path','pago/'||p.file_key,'mime',p.mime);end if;
  return jsonb_build_object('file',encode(p.file,'base64'),'mime',p.mime);
  end if;
