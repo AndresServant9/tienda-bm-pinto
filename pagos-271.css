@@ -27,3 +27,27 @@
 .p271 label{display:block;margin:4px 0}
 .p271 .badge271{color:var(--accent);font-weight:bold;font-size:13px;letter-spacing:.04em}
 @media(max-width:540px){.p271 .box{padding:13px}.p271 .debt{grid-template-columns:1fr 95px;gap:6px}.p271 .pick{gap:6px;font-size:14px}.p271 nav button{flex:1;padding:7px}.p271 .row271 button{flex-grow:1}.p271 .debt small{font-size:12px}.p271 input{padding:7px}}
+
+#enrollments .quota-card{border:1px solid #e6e1de;margin:16px 0;padding:clamp(14px,3vw,24px);overflow-wrap:anywhere}
+.quota-card h2{margin:0 0 16px}
+.quota-card h2 a{color:#27252a;font-size:1.2rem;text-decoration:none}
+.quota-card h2 a:hover{text-decoration:underline}
+.quota-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.quota-summary div{display:grid;gap:4px;align-content:center;background:#f6f4f1;padding:12px;border-radius:10px}
+.quota-summary span{font-size:.86rem}
+.quota-summary strong{font-size:1.08rem;font-variant-numeric:tabular-nums}
+.quota-summary .quota-outstanding{color:#920725;background:#fff0f2}
+.quota-outstanding strong{font-size:1.35rem}
+.quota-lines{padding:0;list-style:none;margin:12px 0}
+.quota-lines li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:14px 0;border-bottom:1px solid #e9e4e0;margin:0}
+.quota-lines li[hidden],.quota-pay[hidden]{display:none}
+.quota-lines li>div:nth-child(2){text-align:right}
+.quota-lines small{display:block;color:#605c58;font-size:.88rem;margin-top:3px}
+.quota-lines [data-payment-state=confirmed]>div:nth-child(2) small{color:#186443}
+.quota-lines [data-payment-state=pending]>div:nth-child(2) :is(strong,small){color:#960c25;font-weight:700}
+.quota-lines li>:not(div){grid-column:1/-1;min-width:0}
+.quota-lines button{justify-self:start}
+.quota-lines form{padding:0}
+.quota-card a.quota-pay{display:flex;align-items:center;justify-content:center;min-height:42px;width:fit-content;margin-left:auto;padding:0 22px;background:#9e062d;color:white;border-radius:9px;font-weight:700;text-decoration:none}
+.quota-card a.quota-pay[hidden]{display:none}
+@media(max-width:640px){.quota-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.quota-summary div{padding:10px}.quota-outstanding strong{font-size:1.15rem}}

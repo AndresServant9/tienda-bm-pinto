@@ -1,1 +1,13 @@
-.club-calendar{margin:14px 0;padding:14px;border:1px solid #dfd9d2;border-radius:10px;background:#faf9f6}.club-calendar summary{cursor:pointer;font-weight:650;color:#a60832}.club-calendar a,.club-calendar button{display:inline-block;margin:5px 10px 8px 0}.club-calendar a{font-weight:650;color:#a60832}.club-calendar small{display:block;color:#68635c;line-height:1.5}.club-calendar p{font-size:.95rem;line-height:1.5}@media print{.club-calendar{display:none}}
+button.calendar-trigger,.quota-dialog button,.quota-dialog a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border:1px solid #d5c6c7;border-radius:9px;color:#960c25;background:white;font:inherit;font-size:.925rem;font-weight:650;cursor:pointer;text-decoration:none}
+button.calendar-trigger{margin-block:10px}
+.quota-dialog{width:min(420px,92vw);max-height:88dvh;box-sizing:border-box;padding:22px;border:none;border-radius:16px;color:#232327;background:white;overflow:auto}
+.quota-dialog::backdrop{background:#18151999}
+.quota-dialog h2{margin:0 0 12px;font-size:1.2rem}
+.quota-dialog a,.quota-dialog button{width:100%;margin:5px 0;box-sizing:border-box}
+.quota-dialog [hidden]{display:none!important}
+.quota-dialog small,.quota-dialog strong{display:block;overflow-wrap:anywhere}
+.quota-dialog small{color:#554e4e;margin:6px 0;line-height:1.4}
+.quota-dialog label{display:flex;align-items:center;gap:12px;padding:10px;background:#f7f5f2;border-radius:8px;margin:6px 0}
+.quota-dialog input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#960c25}
+.quota-dialog button:disabled{opacity:.5}
+@media print{.calendar-trigger,.quota-dialog{display:none!important}}

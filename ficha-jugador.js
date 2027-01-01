@@ -130,8 +130,8 @@
     line.append(node('p',payment.due_on?'Vencimiento · '+dates(payment.due_on):'Sin vencimiento'));
     if(payment.confirmed_at)line.append(node('p','Confirmado el '+dates(payment.confirmed_at),'player-empty'));
     else if(payment.receipt_received_at)line.append(node('p','Justificante recibido el '+dates(payment.receipt_received_at),'player-empty'));
-    if(payment.receipt_received_at)line.append(receiptButton(r.registration_id,payment));const event=window.ClubCalendar?.eventFor(r.registration_id,payment,index+1);if(event)line.append(window.ClubCalendar.controls([event]));list.append(line);
-   }article.append(list);const events=window.ClubCalendar?.eventsFor([r]);if(events?.length>1)article.append(window.ClubCalendar.controls(events));
+    if(payment.receipt_received_at)line.append(receiptButton(r.registration_id,payment));list.append(line);
+   }article.append(list);const events=window.ClubCalendar?.eventsFor([r]);if(events?.length)article.append(window.ClubCalendar.controls(events));
    if(p.mode==='demand'&&Number(p.pending)>0)article.append(node('p','Saldo pendiente sin vencimiento: '+euro.format(p.pending),'player-note'));box.append(article);
   }
   if(old.receiptLink){try{const url=new URL(old.receiptLink);if(url.protocol==='https:'&&['drive.google.com','docs.google.com'].includes(url.hostname)){const link=node('a','Abrir justificante del formulario anterior');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';const actions=node('div',undefined,'player-actions');actions.append(link);box.append(actions,node('p','Este justificante no confirma por sí solo el ingreso.','player-empty'));}}catch{}}

@@ -4,7 +4,7 @@ Rama de desarrollo. Usar solo datos ficticios. El SQL está en dev y exige una c
 
 ## Entorno
 
-En el Docker de Pinto-Pruebas, aplicar pagos-271.sql y después pagos-demo-271.sql con psql y ON_ERROR_STOP. El primero conserva dos funciones base de la versión local. Revisar esas versiones antes de trasladar cualquier cambio a otra base. El segundo solo crea la familia de ensayo con sus cargos si la inscripción de ejemplo todavía no existe. Ejecutar test-pagos-271.sql y test-pagos-275.sql con ON_ERROR_STOP. Ambas pruebas aíslan el pago previo de la familia dentro de su transacción. Las pruebas revierten las operaciones, aunque la secuencia de referencias avanza.
+En el Docker de Pinto-Pruebas, aplicar pagos-271.sql y después pagos-demo-271.sql con psql y ON_ERROR_STOP. El primero conserva dos funciones base de la versión local. Revisar esas versiones antes de trasladar cualquier cambio a otra base. El segundo solo crea la familia de ensayo con sus cargos si la inscripción de ejemplo todavía no existe. Para el resumen familiar, aplicar resumen-familia-276.sql y después familia-demo-276.sql en Docker. Este último separa la prueba antigua de archivo y enlaza la cuota con Lucas y el torneo con Vera. Ejecutar test-pagos-271.sql y test-pagos-275.sql con ON_ERROR_STOP. Ambas pruebas aíslan el pago previo de la familia dentro de su transacción. Las pruebas revierten las operaciones, aunque la secuencia de referencias avanza.
 
 La web local sirve las páginas desde D:/Pinto-Pruebas/app en 127.0.0.1:3000. Su versión de archivo-temporada.js utiliza la función local bm_archivo_estados_local. El servidor sustituye el IBAN y la conexión a Supabase. Si no aparece la banda de pruebas, detener el ensayo.
 

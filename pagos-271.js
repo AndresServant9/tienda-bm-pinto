@@ -12,7 +12,7 @@ const link=(text,url)=>{const x=el('a',text,'go');x.href=url;return x};
 const field=(name,input)=>{const l=el('label',name);l.append(input);return l};
 const number=(n,max)=>{const x=el('input');x.type='number';x.min='0';x.step='0.01';if(max!=null)x.max=String(max/100);x.value=(n/100).toFixed(2);return x};
 const cents=x=>x.validity.valid&&Number.isFinite(x.valueAsNumber)?Math.round(x.valueAsNumber*100):NaN;
-let legacy=[],version=0,user=null,state,tab=location.hash==='#historial'?2:location.hash==='#inscripciones'?1:0;
+let legacy=[],version=0,user=null,state,tab=location.hash==='#historial'?2:location.hash==='#inscripciones'||location.hash==='#membershipRequests'?1:0;
 const preselect=new URLSearchParams(location.search).get('pago');
 const names=['Pagos pendientes','Inscripciones','Historial de pagos'];
 function action(text,fn,primary=false){
@@ -214,8 +214,18 @@ function render(message){
  const {debts,payments,cash}=state;
  if(mode!=='hub')for(const c of state.credits||[])root.append(el('p','Saldo a favor · '+c.label+' · '+money(c.cents)+' · Pendiente de revisión del club.','hint'));
  if(mode==='hub'){
- const pending=payments.filter(p=>p.status==='review');
- root.append(box(row(group('',el('h3','Pagos pendientes · '+money(sum(debts))),el('small',debts.length?'Próximo vencimiento · '+date(debts[0].due):'Al día'),el('small','En revisión · '+money(pending.reduce((n,p)=>n+sum(p.lines),0)))),link('Ver y pagar','/mis-inscripciones'))));return
+ const review=payments.filter(p=>p.status==='review').reduce((n,p)=>n+sum(p.lines),0);
+ const due=debts.find(d=>d.due)?.due;
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid'}).format(new Date());
+ const detail=group('hub-balance',el('span','Pagos pendientes'),el('strong',money(sum(debts))));
+ const expired=debts.filter(d=>d.due&&d.due<today);
+ const installments=debts.filter(d=>d.k.startsWith('q:'));
+ if(installments.length&&installments.length!==debts.length)
+  detail.append(el('small','Cuotas '+money(sum(installments))+' · Actividades '+money(sum(debts)-sum(installments))));
+ if(expired.length)detail.append(el('small','Vencido · '+money(sum(expired))));
+ else if(due)detail.append(el('small','Próximo vencimiento · '+date(due)));
+ if(review)detail.append(el('small','En revisión · '+money(review)));
+ root.append(box(row(detail,debts.length?link('Ver y pagar','/mis-inscripciones'):link('Ver historial','/mis-inscripciones#historial'))));return
  }
  if(mode==='admin'){
  const lookup=el('input');lookup.type='email';const result=el('div');
@@ -288,7 +298,7 @@ if(mode==='family'){
    if(tab===2&&state)render(root.querySelector('.green')?.textContent)
  });
  id('refreshEnrollments').addEventListener('click',e=>{if(e.isTrusted)reload()});
- window.addEventListener('hashchange',()=>{if(state){tab=location.hash==='#inscripciones'?1:location.hash==='#historial'?2:0;render()}});
+ window.addEventListener('hashchange',()=>{if(state){tab=location.hash==='#inscripciones'||location.hash==='#membershipRequests'?1:location.hash==='#historial'?2:0;render()}});
 }
 if(mode==='hub')id('hubRefresh').addEventListener('click',()=>reload());
 })();

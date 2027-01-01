@@ -74,7 +74,8 @@ begin
  raise notice 'OK pago a demanda y restauración del plan';
  insert into bm_pinto.families(name) values('Prueba local 275') returning id into fam;
  insert into bm_pinto.family_players(family_id,full_name,birth,identity_key,profile) values(fam,'Demo 275','2013-04-02','demo-275','{}') returning id into player;
- insert into bm_pinto.family_registration_players values(r,0,player);
+ insert into bm_pinto.family_registration_players values(r,0,player)
+ on conflict (registration_id,player_index) do update set player_id=excluded.player_id;
  begin
   lines:=jsonb_build_array(jsonb_build_object('key',q,'cents',16000));
   perform set_config('request.jwt.claims',f::text,true);

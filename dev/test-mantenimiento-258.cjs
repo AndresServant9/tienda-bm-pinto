@@ -10,9 +10,10 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{JSDOM}=require
  const read=async()=>{await w.ClubHealth.refresh();return d.getElementById('healthReport').textContent};
  assert.match(await read(),/Sin incidencias/);
  m.local=null;assert.match(await read(),/primer control/);
- m.local={...local,checked_at:'2026-12-26',load_ok:false,backup_ok:false};m.security=1;m.teams=5;
+ m.local={...local,checked_at:'2026-12-22T10:00:00Z'};assert.match(await read(),/Sin incidencias/);
+ m.local={...local,checked_at:'2026-12-21',load_ok:false,backup_ok:false};m.security=1;m.teams=5;
  const report=await read();
- for(const re of [/36 horas/,/última copia/,/Revisa Docker/,/Protección de tablas · 1/,/sin entrenador · 5/])assert.match(report,re);
+ for(const re of [/7 días y 12 horas/,/última copia/,/Revisa Docker/,/Protección de tablas · 1/,/sin entrenador · 5/])assert.match(report,re);
  m.local={...local,p95_ms:2500};m.latest='258';assert.match(await read(),/posteriores a la copia/);assert.match(await read(),/2 segundos/);
  w.ClubAuth.authorized=async()=>{throw {code:'42501'}};assert.equal(await read(),'');dom.window.close();
  console.log('OK estados, caducidad, carga, permisos, alertas y limpieza');

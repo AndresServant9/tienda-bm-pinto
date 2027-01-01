@@ -74,60 +74,61 @@ function enrollment(row, rejections) {
   if(namedPlayers.length)namedPlayers.forEach(({name,index},position)=>{if(position)heading.append(document.createTextNode(' · '));const link=node('a',name);link.href='ficha-jugador.html?registration='+encodeURIComponent(row.id)+'&index='+index+'&return=mis-inscripciones.html';link.target='_blank';link.rel='noopener';heading.append(link);});
   else heading.textContent='Inscripción · '+row.categories.join(' · ');
   card.append(heading);
-  if (namedPlayers.length) card.append(node('p', row.categories.join(' · ')));
+  card.className='quota-card';
   if (row.dorsals?.length) card.append(node('p', row.dorsals.map(d => (names[d.player_index] || 'Jugador ' + (d.player_index + 1)) + ' · Dorsal ' + d.number).join(' / ')));
   if (account.agreement_pending) {
     card.append(node('p', 'Acuerdo pendiente de concretar'));
     return card;
   }
   if (account.mode === 'demand') card.append(node('p', 'Pago a demanda'));
-  const nextPayment = account.installments.reduce((next, payment) => {
-    if (payment.status !== 'pending' || !payment.due_on) return next;
-    return !next || payment.due_on < next.due_on ? payment : next;
-  }, null);
-  if (nextPayment) {
-    card.append(node('p', 'Primera cuota pendiente: ' + euro.format(nextPayment.amount)
-      + ' · Vencimiento ' + nextPayment.due_on.split('-').reverse().join('/')));
+  const nextPayment=account.installments.filter(p=>p.status==='pending'&&p.due_on&&Number(p.amount)>0)
+    .sort((a,b)=>a.due_on.localeCompare(b.due_on))[0];
+  const summary=node('div','');summary.className='quota-summary';
+  for(const [key,label] of [['pending','Pendiente'],['confirmed','Pagado'],['in_review','En revisión'],['total','Total']]){
+    const cell=node('div','');
+    if(key==='pending'&&Number(account.pending)>0)cell.className='quota-outstanding';
+    cell.append(node('span',label),node('strong',account[key]==null?'—':euro.format(account[key])));
+    summary.append(cell);
   }
-  card.append(node('p', [
-    'Total ' + euro.format(account.total), 'Confirmado ' + euro.format(account.confirmed),
-    'En revisión ' + euro.format(account.in_review), 'Pendiente ' + euro.format(account.pending),
-  ].join(' · ')));
-  const list = node('ul', '');
-  let paymentNumber = 0;
-  for (const payment of account.installments) {
-    if (payment.status === 'not_applicable' && Number(payment.amount) === 0) continue;
-    paymentNumber += 1;
-    const label = payment.due_on ? 'Pago ' + paymentNumber + ' · Vencimiento ' + payment.due_on.split('-').reverse().join('/') : 'Ingreso sin vencimiento';
-    const history = payment.confirmed_at ? 'Confirmado el ' + historyDate.format(new Date(payment.confirmed_at))
-      : payment.receipt_received_at ? 'Justificante recibido el ' + historyDate.format(new Date(payment.receipt_received_at))
-      : '';
-    const line = node('li', [label, euro.format(payment.amount), states[payment.status], history].filter(Boolean).join(' · '));
-    line.dataset.paymentState = payment.status;
-    if(payment.original_amount!=null)line.append(node('p','Cuota original '+euro.format(payment.original_amount)+' · Abonado '+euro.format(payment.paid_part)+' · En revisión '+euro.format(payment.held_part)));
-    if (payment.status === 'pending') {
-      const rejection = rejections.find(entry => entry.registration_id === row.id &&
-        entry.schedule === payment.schedule && entry.installment === payment.installment);
-      if (rejection) line.append(node('p', 'Justificante rechazado. Motivo: ' + rejection.reason));
+  card.append(summary);
+  const list=node('ul','');list.className='quota-lines';
+  let paymentNumber=0,firstDue=null;
+  for(const payment of account.installments){
+    if(payment.status==='not_applicable'&&Number(payment.amount)===0)continue;
+    paymentNumber++;
+    const line=node('li',''),info=node('div',''),amount=node('div','');
+    line.dataset.paymentState=payment.status;
+    const date=payment.due_on?payment.due_on.split('-').reverse().join('/'):'';
+    const history=payment.confirmed_at?'Confirmado el '+historyDate.format(new Date(payment.confirmed_at))
+      :payment.receipt_received_at?'Justificante recibido el '+historyDate.format(new Date(payment.receipt_received_at))
+      :date?'Vencimiento · '+date:'Sin vencimiento';
+    info.append(node('strong','Cuota '+paymentNumber),node('small',history));
+    amount.append(node('strong',euro.format(payment.amount)),node('small',states[payment.status]));
+    line.append(info,amount);
+    if(payment.original_amount!=null&&payment.status==='pending')
+      line.append(node('small','De '+euro.format(payment.original_amount)+' · Pagado '+euro.format(payment.paid_part)+' · En revisión '+euro.format(payment.held_part)));
+    if(payment.status==='pending'){
+      const rejection=rejections.find(x=>x.registration_id===row.id&&x.schedule===payment.schedule&&x.installment===payment.installment);
+      if(rejection)line.append(node('p','Justificante rechazado. '+rejection.reason));
       if(get('pagos271')&&(paymentNumber>1||payment.schedule==='agreement')){
-        const pay=node('a','Seleccionar para pagar');
-        pay.href='/mis-inscripciones?pago='+encodeURIComponent('q:'+row.id+':'+payment.schedule+':'+payment.installment);
-        line.append(' ',pay);
-      }else line.append(receiptForm(row.id, payment, {name:namedPlayers.map(p=>p.name).join(' + '),installment:account.mode==='single'?'single':paymentNumber}));
+        if(!firstDue||payment===nextPayment)firstDue='q:'+row.id+':'+payment.schedule+':'+payment.installment;
+      }else line.append(receiptForm(row.id,payment,{name:namedPlayers.map(p=>p.name).join(' + '),installment:account.mode==='single'?'single':paymentNumber}));
     }
-    if (payment.receipt_received_at) line.append(' ', downloadReceipt(row.id, payment));
-    const event=window.ClubCalendar?.eventFor(row.id,payment,paymentNumber);
-    if(event)line.append(window.ClubCalendar.controls([event]));
+    if(payment.receipt_received_at)line.append(downloadReceipt(row.id,payment));
     list.append(line);
   }
-  if (account.mode === 'demand' && Number(account.pending) > 0) {
-    const balance = node('li', 'Saldo sin vencimiento · ' + euro.format(account.pending) + ' · Pendiente');
-    balance.dataset.paymentState = 'pending';
-    list.append(balance);
+  if(account.mode==='demand'&&Number(account.pending)>0){
+    const balance=node('li','Saldo sin vencimiento · '+euro.format(account.pending));
+    balance.dataset.paymentState='pending';list.append(balance);
+    if(get('pagos271'))firstDue='q:'+row.id+':demand:0';
   }
   card.append(list);
-  const events=window.ClubCalendar?.eventsFor([row]);
-  if(events?.length>1)card.append(window.ClubCalendar.controls(events));
+  if(firstDue){
+    const pay=node('a','Pagar');pay.className='quota-pay';
+    pay.href='/mis-inscripciones?pago='+encodeURIComponent(firstDue);
+    pay.setAttribute('aria-label','Pagar cuota de '+(namedPlayers.map(p=>p.name).join(' y ')||'esta inscripción'));
+    card.append(pay);
+  }
   return card;
 }
 
@@ -234,6 +235,8 @@ async function loadEnrollments(session) {
     membership.hidden = !discount || Number(discount.discount) <= 0;
     membership.textContent = membership.hidden ? '' :
       'Al solicitar el alta se comprobará el descuento de socio según los responsables y las cuotas pagadas.';
+    const calendar=get('enrollmentCalendar'),events=window.ClubCalendar?.eventsFor(rows);
+    if(calendar)calendar.replaceChildren(...(events?.length?[window.ClubCalendar.controls(events)]:[]));
     enrollments.replaceChildren(...rows.map(row => enrollment(row, rejections)));
     applyPaymentFilter();
     get('pagos271')?.dispatchEvent(new CustomEvent('payment-history',{detail:{rows,rejections}}));
@@ -244,6 +247,7 @@ async function loadEnrollments(session) {
 
 function applyPaymentFilter() {
   const selected = paymentFilter.value;
+  if(get('enrollmentCalendar'))get('enrollmentCalendar').hidden=Boolean(selected&&selected!=='pending');
   let matches = 0;
   for (const card of enrollments.children) {
     const payments = [...card.querySelectorAll('[data-payment-state]')];
@@ -251,6 +255,8 @@ function applyPaymentFilter() {
       payment.hidden = Boolean(selected && payment.dataset.paymentState !== selected);
       if (!payment.hidden) matches++;
     }
+    const pay=card.querySelector('.quota-pay');
+    if(pay)pay.hidden=Boolean(selected&&selected!=='pending');
     card.hidden = Boolean(selected && !payments.some(payment => !payment.hidden));
   }
   get('familyFilterEmpty').hidden = !selected || matches > 0;
@@ -282,6 +288,7 @@ async function applyFamilySession(session) {
   if(session?.user.id && session.user.id === familyUserId){token=next;return;}
   familyUserId=session?.user.id || null;
   token = next;
+  get('enrollmentCalendar')?.replaceChildren();
   enrollments.replaceChildren(); get('membershipRequests').replaceChildren(); get('ownMembership')?.replaceChildren();
   get('membershipRequestsStatus').textContent = ''; get('membershipDiscount').hidden = true;
   paymentFilter.value = ''; get('familyFilterEmpty').hidden = true;

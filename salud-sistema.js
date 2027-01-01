@@ -40,12 +40,12 @@
       if(problem)alerts.push(title+' · '+problem);
       panel.append(line(title,detail,problem?'Revisar':ok,problem?'yellow':'green'));
     }
-    const age=hours(local?.checked_at);
-    check('Control automático',when(local?.checked_at),!local?'Falta recibir el primer control del ordenador.':age>36?'Más de 36 horas sin informe. Comprueba el ordenador y Codex.':'');
+    const age=hours(local?.checked_at),weeklyLimit=7*24+12;
+    check('Control automático',when(local?.checked_at),!local?'Falta recibir el primer control del ordenador.':age>weeklyLimit?'Más de 7 días y 12 horas sin informe. Comprueba el ordenador y Codex.':'');
     if(local){
       check('Copia de D:',when(local.snapshot_at),!local.backup_ok?'La última copia falta o no supera la verificación.':
-        hours(local.snapshot_at)>36?'La última copia supera las 36 horas.':m.latest&&local.migration_version!==m.latest?'Hay cambios posteriores a la copia.':'','Verificada');
-      check('Doble restauración local',when(local.restored_at),hours(local.restored_at)>36?'Falta una restauración reciente.':'');
+        hours(local.snapshot_at)>weeklyLimit?'La última copia supera las 7 días y 12 horas.':m.latest&&local.migration_version!==m.latest?'Hay cambios posteriores a la copia.':'','Verificada');
+      check('Doble restauración local',when(local.restored_at),hours(local.restored_at)>weeklyLimit?'Falta una restauración reciente.':'');
       check('Modelo de datos','Se actualiza al cambiar la estructura.',!local.diagram_ok?'No se pudo actualizar el diagrama.':'');
       check('Prueba de carga',when(local.load_at)+(local.p95_ms!=null?' · 95 % en '+decimal.format(local.p95_ms/1000)+' s o menos':''),
         local.load_ok===false?'No se completó el ensayo. Revisa Docker.':!local.load_ok||hours(local.load_at)>35*24?'Sin ensayo válido en los últimos 35 días.':

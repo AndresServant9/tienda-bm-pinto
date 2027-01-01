@@ -11,15 +11,67 @@
   try{events.push(...await rpc('bm_pinto_player_activity',{p_player_id:data.player.id}));}catch{unavailable=true;}if(!isCurrent())return;loading.remove();
   const list=document.createElement('ol');list.className='club-timeline';for(const e of events.filter(e=>e.at&&!Number.isNaN(+new Date(e.at))).sort((a,b)=>new Date(b.at)-new Date(a.at))){const li=document.createElement('li');li.append(node('strong',e.action),node('p',date(e.at)+' · '+(e.actor||'Club')));list.append(li);}target.append(list);if(!list.children.length)target.append(node('p','Todavía no hay movimientos registrados para esta ficha.'));if(unavailable)target.append(node('p','El historial ampliado no está disponible. Se muestran los movimientos que constan en las cuotas y solicitudes.'));else target.append(node('p','Los movimientos anteriores pueden no incluir quién los realizó. El historial detallado se registra desde su activación.'));
  }
- function noticesFor(data){const items=[],today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),until=new Date(today+'T12:00:00Z');until.setUTCDate(until.getUTCDate()+7);const end=until.toISOString().slice(0,10);
-  for(const r of data.registrations||[])for(const p of r.payments?.installments||[]){const key='payment:'+String(r.id||r.registration_id)+':'+p.schedule+':'+p.installment;if(p.status==='pending'&&Number(p.amount)>0&&p.due_on>=today&&p.due_on<=end)items.push({key:key+':due:'+p.due_on,text:'Tienes una cuota próxima: '+p.amount+' € · '+p.due_on.split('-').reverse().join('/'),href:'mis-inscripciones.html'});if(p.status==='confirmed'&&p.confirmed_at)items.push({key:key+':paid:'+p.confirmed_at,text:'Pago confirmado por el club: '+p.amount+' €.',href:'mis-inscripciones.html'});}
-  for(const r of data.rejections||[])items.push({key:'rejection:'+r.registration_id+':'+r.schedule+':'+r.installment+':'+(r.rejected_at||String(r.reason).split('').reduce((n,c)=>Math.imul(n^c.charCodeAt(0),16777619),2166136261).toString(16)),text:'Justificante rechazado. '+r.reason,href:'mis-inscripciones.html'});
-  for(const m of data.members||[]){if(m.rejected_at)items.push({key:'member:'+m.id+':rejected',text:'Tu solicitud de socio necesita revisión. Contacta con el club.',href:'mis-inscripciones.html#membershipRequests'});else if(m.approved_at)items.push({key:'member:'+m.id+':approved',text:'El club ha validado tu solicitud de socio.',href:'#hubMembers'});}
-  return items;
+ function noticesFor(data){
+  const items=[],cutoff=Date.now()-30*86400000;
+  const recent=value=>Number.isFinite(Date.parse(value))&&Date.parse(value)>=cutoff;
+  const add=(key,text,href,at)=>items.push({key,text,href,at:Date.parse(at)||0});
+  for(const r of data.registrations||[])for(const p of r.payments?.installments||[]){
+   const who=(r.payments.player_names||[]).filter(n=>typeof n==='string'&&!n.includes('@')).join(' y ');
+   const key='payment:'+String(r.id||r.registration_id)+':'+p.schedule+':'+p.installment;
+   if(p.status==='confirmed'&&recent(p.confirmed_at))
+    add(key+':paid:'+p.confirmed_at,'Cuota confirmada'+(who?' · '+who:'')+' · '+p.amount+' €','mis-inscripciones.html#historial',p.confirmed_at);
+  }
+  for(const r of data.rejections||[]){
+   const row=data.registrations?.find(x=>(x.id||x.registration_id)===r.registration_id);
+   if(!row?.payments?.installments?.some(p=>p.status==='pending'&&p.schedule===r.schedule&&p.installment===r.installment))continue;
+   if(r.rejected_at&&!recent(r.rejected_at))continue;
+   add('rejection:'+r.registration_id+':'+r.schedule+':'+r.installment+':'+(r.rejected_at||'pending'),'Justificante rechazado. '+r.reason,'mis-inscripciones.html#inscripciones',r.rejected_at);
+  }
+  for(const m of data.members||[]){
+   if(m.rejected_at){if(recent(m.rejected_at))add('member:'+m.id+':rejected','Tu solicitud de socio necesita revisión. Contacta con el club.','mis-inscripciones.html#membershipRequests',m.rejected_at);}
+   else if(recent(m.approved_at))add('member:'+m.id+':approved','El club ha validado tu solicitud de socio.','#hubMembers',m.approved_at);
+  }
+  return items.sort((a,b)=>b.at-a.at);
  }
  async function notices(target,data,isCurrent){
-  const items=noticesFor(data);let reads=[],available=true;try{reads=await rpc('bm_pinto_notice_reads');}catch{available=false;}if(!isCurrent())return;target.replaceChildren();if(!items.length){target.append(node('p','No hay avisos nuevos en las gestiones consultadas.'));return;}
-  for(const item of items){const article=document.createElement('article'),a=node('a',item.text);a.href=item.href;const read=reads.includes(item.key),button=node('button',read?'Marcar como no leído':'Marcar como leído');button.type='button';button.disabled=!available;article.className=read?'notice-read':'notice-unread';article.append(node('small',read?'Leído':'Sin leer'),a,button);button.onclick=async()=>{button.disabled=true;try{await rpc('bm_pinto_notice_reads',{p_key:item.key,p_read:!read});if(isCurrent())await notices(target,data,isCurrent);}catch{button.textContent='No se pudo actualizar. Reintenta.';button.disabled=false;}};target.append(article);}if(!available)target.append(node('p','El guardado de avisos leídos aún no está disponible.'));
+  const items=noticesFor(data);
+  let reads=[],available=true;
+  if(items.length)try{reads=await rpc('bm_pinto_notice_reads');}catch{available=false;}
+  if(!isCurrent())return;
+  let visible=items.filter(item=>!reads.includes(item.key)),page=0;
+  function paint(){
+   if(!isCurrent())return;
+   target.replaceChildren();
+   const card=target.closest('#noticeCard');
+   if(card)card.hidden=!visible.length&&!card.querySelector('#hubActions a');
+   page=Math.min(page,Math.max(0,Math.ceil(visible.length/3)-1));
+   for(const item of visible.slice(page*3,page*3+3)){
+    const article=document.createElement('article'),a=node('a',item.text);
+    a.href=item.href;article.append(a);
+    if(available){
+     const close=node('button','×');close.type='button';close.title='Descartar aviso';
+     close.setAttribute('aria-label','Descartar aviso · '+item.text);
+     close.onclick=async()=>{
+      close.disabled=true;
+      try{
+       await rpc('bm_pinto_notice_reads',{p_key:item.key,p_read:true});
+       visible=visible.filter(x=>x.key!==item.key);paint();
+      }catch{close.textContent='Reintentar';close.disabled=false;}
+     };
+     article.append(close);
+    }
+    target.append(article);
+   }
+   if(visible.length>3){
+    const nav=document.createElement('div'),prev=node('button','Anterior'),next=node('button','Siguiente');
+    prev.type=next.type='button';prev.disabled=page===0;next.disabled=(page+1)*3>=visible.length;
+    prev.onclick=()=>{page--;paint()};next.onclick=()=>{page++;paint()};
+    nav.append(prev,node('small',(page*3+1)+'–'+Math.min(visible.length,(page+1)*3)+' de '+visible.length),next);
+    target.append(nav);
+   }
+   if(!available)target.append(node('small','No se ha podido consultar el estado de los avisos.'));
+  }
+  paint();
  }
  window.ClubGestiones={downloadCard,timeline,notices,noticesFor};
 })();
