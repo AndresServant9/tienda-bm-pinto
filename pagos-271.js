@@ -21,7 +21,7 @@ function action(text,fn,primary=false){
  try{await fn(v)}catch(e){if(v===version){
  let msg=b.parentNode?.querySelector('.error271');
  if(!msg){msg=el('div','','error271 hint');msg.setAttribute('role','alert');b.after(msg)}
- msg.textContent=e.code==='23505'?'Ya has enviado ese justificante. Consulta el historial.':e.code==='P0001'?e.serverMessage:e.code==='P0002'?'Cuenta o pago no encontrado.':e.message||'Actualiza el estado y vuelve a intentarlo.';
+ msg.textContent=e.code==='23505'?'No se ha podido guardar el pago. Actualiza el historial antes de volver a intentarlo.':e.code==='P0001'?e.serverMessage:e.code==='P0002'?'Cuenta o pago no encontrado.':e.message||'Actualiza el estado y vuelve a intentarlo.';
  }}finally{b.disabled=false}};
  return b
 }
@@ -203,6 +203,12 @@ function payment(p,staff){
  form.append(difference,field('Motivo de corrección o rechazo',reason),row(reject,ok));form.oninput=refresh;refresh();
  card.append(details('Revisar y validar',form));return card
 }
+function updateTask(count){
+ if(mode!=='admin')return;
+ if(count==null)delete root.dataset.pending;else root.dataset.pending=String(count);
+ const badge=id('paymentTask271')?.querySelector('strong');
+ if(badge)badge.textContent=count==null?'Consultar':String(count);
+}
 function render(message){
  root.replaceChildren();
  const {debts,payments,cash}=state;
@@ -217,10 +223,17 @@ function render(message){
  result.replaceChildren();const info=await rpc('lookup',{email:lookup.value});if(version===v)result.append(selectDebts(info.debts,info.who))
  });
  lookup.oninput=()=>result.replaceChildren();
- const pane=details('Pagos agrupados · '+payments.filter(p=>p.status==='review').length+' en revisión',
+ const pending=payments.filter(p=>p.status==='review');
+ updateTask(pending.length);
+ const pane=details('Gestionar pagos agrupados',
  action('Actualizar pagos',()=>reload()),details('Registrar efectivo',field('Correo de la cuenta familiar',lookup),search,result),
- ...payments.map(p=>payment(p,true)));
- pane.open=!!message||location.hash==='#pagos';root.append(pane)
+ el('h3','Pendientes de revisión · '+pending.length),
+ ...(pending.length?pending.map(p=>payment(p,true)):[el('p','No hay pagos pendientes de revisión.')]),
+ details('Historial de pagos',...payments.filter(p=>p.status!=='review').map(p=>payment(p,true))));
+ pane.dataset.payments='';pane.classList.add('box');
+ pane.open=!!message||location.hash==='#pagos'||root.dataset.open==='yes';
+ pane.ontoggle=()=>{if(pane.isConnected)root.dataset.open=pane.open?'yes':'no'};
+ root.append(pane)
  }else{
  const nav=el('nav');nav.setAttribute('aria-label','Inscripciones y pagos');
  names.forEach((name,i)=>{const b=action(name,()=>{tab=i;render()});b.setAttribute('aria-pressed',String(i===tab));nav.append(b)});
@@ -249,11 +262,11 @@ async function reload(message=''){
    root.scrollIntoView?.({block:'start'});
    if(typeof window.load==='function')window.load().catch(()=>{});
  }
- }catch(e){if(v===version)root.replaceChildren(el('p','No se han podido consultar los pagos.','hint'),action('Reintentar',()=>reload()))}
+ }catch(e){if(v===version){updateTask(null);root.replaceChildren(el('p','No se han podido consultar los pagos.','hint'),action('Reintentar',()=>reload()))}}
 }
 function change(session){
  const u=session?.user?.id||null;if(u===user)return;
- user=u;version++;state=null;legacy=[];root.replaceChildren();if(u)reload()
+ user=u;version++;state=null;legacy=[];updateTask(null);delete root.dataset.open;root.replaceChildren();if(u)reload()
 }
 auth.subscribe(change);auth.getSession().then(change);
 if(mode==='family'){

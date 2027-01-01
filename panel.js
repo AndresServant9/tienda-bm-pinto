@@ -541,7 +541,7 @@ function render() {
     const flags = row.paymentFlags;
     const note = flags?.in_review > 0 ? 'Justificante por revisar' :
       flags?.agreement_pending ? 'Acuerdo pendiente' :
-      flags?.pending > 0 ? 'Pendiente · ' + formatAmount(flags.pending) :
+      flags?.pending > 0 ? 'Pendiente · ' + money.format(flags.pending) :
       flags?.total > 0 && flags.confirmed >= flags.total ? 'Liquidado' : 'Ver detalle';
     const status = item('small',date.format(new Date(row.received_at)) + ' · ' + note);
     if (flags?.in_review > 0) status.className = 'review';
@@ -573,6 +573,16 @@ function renderTaskOverview(){
  function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count==null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);}
  const registrationTask=(state='',due='',account='')=>{selectPanel('registrationsPane');clearRegistrationFilters();get('paymentState').value=state;get('dueFilter').value=due;get('accountFilter').value=account;get('registrationList').open=true;resetPageAndRender();get('registrationList').scrollIntoView({block:'start',behavior:'smooth'});};
  const memberTask=state=>{memberDirectory.requests();get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;selectPanel('membersPane');if(memberLoaded)void loadMembers();};
+ const payments=get('pagos271');
+ if(payments){
+  task(payments.dataset?.pending,'Pagos agrupados en revisión',()=>{
+   const pane=payments.querySelector('details[data-payments]');
+   if(pane)pane.open=true;
+   (pane?.querySelector('summary')||payments.querySelector('button'))?.focus({preventScroll:true});
+   payments.scrollIntoView({block:'start',behavior:'smooth'});
+  });
+  target.lastElementChild.id='paymentTask271';
+ }
  task(registrationMeta?.tasks.review,'Inscripciones con justificantes en revisión',()=>registrationTask('in_review'));
  task(registrationMeta?.tasks.overdue,'Inscripciones con cuotas vencidas',()=>registrationTask('','overdue'));
  task(memberMeta?.counts.pending,'Socios por validar',()=>memberTask('pending'));
@@ -1305,7 +1315,11 @@ async function applyPanelSession(session) {
   if(!management){get('status').textContent='Tu cuenta no tiene permisos de gestión del club.';return;}
   token=session.access_token;
   try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;configurePanelCampaigns(config);await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';if(admin&&location.hash==='#salud')selectPanel('healthPane');else if(admin&&location.hash==='#roles')selectPanel('coachesPane');void loadMembers(); }
-  catch { if(current===accessRevision)get('status').textContent='No se pudo cargar el panel. Pulsa Actualizar o vuelve a abrirlo.'; }
+  catch { if(current===accessRevision){
+    const retry=item('button','Reintentar');retry.type='button';
+    retry.onclick=()=>{panelUserId=null;window.ClubAuth.getSession().then(applyPanelSession)};
+    get('status').replaceChildren('No se pudo cargar el panel. ',retry);
+  } }
 }
 window.ClubAuth.subscribe(applyPanelSession);
 window.ClubAuth.getSession().then(applyPanelSession).catch(error=>{get('status').textContent=error.message;});

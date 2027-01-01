@@ -242,7 +242,7 @@ revoke all on function bm_pinto.debts_271(uuid),bm_pinto.check_lines_271(uuid,js
 create or replace function public.bm_pinto_pagos_271(op text, data jsonb default '{}') returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare me uuid:=bm_pinto.activity_actor_200(); staff boolean:=coalesce(public.bm_pinto_can_manage_club_204(),false);
- p bm_pinto.pagos_271; who uuid:=me; items jsonb; raw bytea; typ text; why text:=left(trim(data->>'reason'),500);
+ p bm_pinto.pagos_271; duplicate_payment record; who uuid:=me; items jsonb; raw bytea; typ text; why text:=left(trim(data->>'reason'),500);
 begin
  if op is null or data is null or jsonb_typeof(data)<>'object' then raise exception 'Petición incorrecta';end if;
  if op in ('admin','approve','reject','cash','reverse','correct','refund','lookup') and not staff then raise exception 'Sin permiso' using errcode='42501';end if;
@@ -329,6 +329,15 @@ begin
  when substring(raw,1,3)=decode('ffd8ff','hex') then 'image/jpeg'
  when substring(raw,1,8)=decode('89504e470d0a1a0a','hex') then 'image/png' end;
  if typ is null or octet_length(raw)>5242880 then raise exception 'Justificante incorrecto';end if;
+ select prev.id,prev.status,(select sum((i->>'cents')::bigint) from jsonb_array_elements(prev.lines) i) as amount
+ into duplicate_payment from bm_pinto.pagos_271 prev
+ where prev.actor=me and prev.digest=sha256(raw) and prev.status in ('review','confirmed');
+ if found then
+  raise exception 'Este justificante ya figura en el pago P-% de % € (%). Si es otra transferencia, adjunta su justificante.',
+   lpad(duplicate_payment.id::text,greatest(5,length(duplicate_payment.id::text)),'0'),
+   replace(round(duplicate_payment.amount/100,2)::text,'.',','),
+   case duplicate_payment.status when 'review' then 'en revisión' else 'confirmado' end;
+ end if;
  update bm_pinto.pagos_271 set status='review',submitted=now(),file=raw,mime=typ,digest=sha256(raw) where id=p.id;
  elsif op in ('approve','reject') and p.status='review' then
  if op='reject' then

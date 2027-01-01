@@ -44,6 +44,26 @@ begin
  assert (select count(*) from bm_pinto.payment_changes_275 where payment=(p->>'id')::bigint)=3;
  assert (select cents from bm_pinto.debts_271(u) where k=q)=16000;
  raise notice 'OK permisos, reparto, caja, motivo, conflicto, devolución, reversión e historial';
+ begin
+  perform set_config('request.jwt.claims',f::text,true);
+  p:=public.bm_pinto_pagos_271('draft',jsonb_build_object('lines',lines));
+  perform public.bm_pinto_pagos_271('submit',p||'{"file":"JVBERi0xLjU="}');
+  draft_owner:=public.bm_pinto_pagos_271('draft',jsonb_build_object('lines',lines));
+  block:=false;
+  begin
+   perform public.bm_pinto_pagos_271('submit',draft_owner||'{"file":"JVBERi0xLjU="}');
+  exception when raise_exception then
+   block:=position('P-'||lpad(p->>'id',5,'0') in sqlerrm)>0 and position('50,00' in sqlerrm)>0;
+  end;
+  assert block;
+  perform set_config('request.jwt.claims',a::text,true);
+  perform public.bm_pinto_pagos_271('approve',p||jsonb_build_object('lines',lines,'received',5000));
+  perform public.bm_pinto_pagos_271('reverse',p||'{"revision":0,"reason":"Ensayo","received":0}');
+  perform set_config('request.jwt.claims',f::text,true);
+  perform public.bm_pinto_pagos_271('submit',draft_owner||'{"file":"JVBERi0xLjU="}');
+  raise exception using errcode='Z0275';
+ exception when sqlstate 'Z0275' then raise notice 'OK duplicado identificado y justificante reutilizable tras reversión';
+ end;
  insert into bm_pinto.registration_test_agreements(registration_id,on_demand,demand_balance) values(r,true,160);
  x:='q:'||r||':demand:0';
  assert (select cents from bm_pinto.debts_271(u) where k=x)=16000;
