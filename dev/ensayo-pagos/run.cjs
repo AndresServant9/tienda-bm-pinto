@@ -20,7 +20,7 @@ function backup(name){
  return buf;
 }
 const sqlDump=backup('restauracion-local.sql.gz');
-const sql=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>/^20270102000[1-5]00_.*\.sql$/.test(f)).sort();
+const sql=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>/^(?:20270101232653|20270101232748|20270101232751|20270101232754|20270101232757)_.*\.sql$/.test(f)).sort();
 assert.equal(sql.length,5);
 const migrations=sql.map(f=>read('../../supabase/migrations/'+f)).join('\n');
 assert.doesNotMatch(migrations,/@example\.test|pinto_local_move|pagos_local_|insert into bm_pinto.batches/i);
