@@ -175,10 +175,31 @@ create or replace trigger protect271 before insert or update on bm_pinto.registr
 create or replace trigger protect271 before update or delete on bm_pinto.registration_test_agreement_payments for each row execute function bm_pinto.protect_271();
 create or replace trigger protect271 before insert or update or delete on bm_pinto.registration_test_agreements for each row execute function bm_pinto.protect_271();
 
+-- La cuenta autorizada puede abonar la inscripción completa solo si todos
+-- los menores de la cuota pertenecen a su familia. No basta compartir correo.
+create or replace function bm_pinto.payable_registration_275(who uuid, reg uuid, players jsonb)
+returns boolean language sql stable set search_path='' as $$
+ select exists(select from bm_pinto.registration_test_owners o where o.registration_id=reg and o.user_id=who)
+ or exists(
+  select from bm_pinto.family_accounts a where a.user_id=who
+  and jsonb_array_length(players)>0
+  and not exists(
+   select from generate_series(0,jsonb_array_length(players)-1) i
+   where not exists(
+    select from bm_pinto.family_registration_players l
+    join bm_pinto.family_players p on p.id=l.player_id
+    where l.registration_id=reg and l.player_index=i and p.family_id=a.family_id
+    and p.birth>(now() at time zone 'Europe/Madrid')::date - interval '18 years'
+   )
+  )
+ )
+$$;
+revoke all on function bm_pinto.payable_registration_275(uuid,uuid,jsonb) from public,anon,authenticated;
+
 create or replace function bm_pinto.debts_271(who uuid) returns table(k text,label text,due date,cents bigint,partial boolean)
 language sql stable set search_path='' as $$
  with plans as (select r.id,r.summary,bm_pinto.registration_membership_payment_plan(r.id) plan
- from bm_pinto.registration_tests r join bm_pinto.registration_test_owners o on o.registration_id=r.id where o.user_id=who),
+ from bm_pinto.registration_tests r where bm_pinto.payable_registration_275(who,r.id,r.summary->'players')),
  q as (select id,summary,plan,x,row_number() over(partition by id order by pos) n
  from plans,jsonb_array_elements(plan->'installments') with ordinality it(x,pos) where x->>'status'<>'not_applicable'),
  acts as (select p.id,a.title,a.allow_partial,bm_pinto.activity_transfer_name_202(p.id) person,bm_pinto.activity_balance_200(p.id) b,coalesce((select sum(x.amount_cents) from bm_pinto.activity_allocations_200 x join bm_pinto.activity_payments_200 pay on pay.id=x.payment_id where x.party_id=p.id and pay.status='awaiting_receipt' and pay.kind='payment'),0) reserved
@@ -204,7 +225,10 @@ create or replace function bm_pinto.check_lines_271(who uuid,items jsonb) return
 declare result jsonb;
 begin
  if jsonb_typeof(items) is distinct from 'array' or jsonb_array_length(items) not between 1 and 100 then raise exception 'Selección no válida';end if;
- perform 1 from bm_pinto.registration_tests r join bm_pinto.registration_test_owners o on r.id=o.registration_id where o.user_id=who order by r.id for update of r;
+ perform 1 from bm_pinto.family_accounts where user_id=who for share;
+ perform 1 from bm_pinto.registration_tests r
+ where exists(select from jsonb_array_elements(items) i where i->>'key' like 'q:'||r.id||':%')
+ and bm_pinto.payable_registration_275(who,r.id,r.summary->'players') order by r.id for update of r;
  select jsonb_agg(jsonb_build_object('key',k,'label',label,'cents',(x->>'cents')::bigint,'partial',partial,'due',due) order by k)
  into result from bm_pinto.debts_271(who) d join jsonb_array_elements(items) x on x->>'key'=k
  where (x->>'cents')~'^[1-9][0-9]{0,9}$' and (x->>'cents')::bigint<=d.cents and (partial or (x->>'cents')::bigint=d.cents)
@@ -228,8 +252,8 @@ begin
  'credits',coalesce((select jsonb_agg(jsonb_build_object('label',label,'cents',amount)) from (
  select (select string_agg(x->>'name',' + ') from jsonb_array_elements(r.summary->'players') x) label,
  round((bm_pinto.registration_membership_payment_plan(r.id)->>'credit')::numeric*100)::bigint amount
- from bm_pinto.registration_tests r join bm_pinto.registration_test_owners o on o.registration_id=r.id
- where (op='admin' or o.user_id=me) and exists(select from bm_pinto.pagos_271 p3,jsonb_array_elements(p3.lines) l where p3.status='confirmed' and l->>'key' like 'q:'||r.id||':%')
+ from bm_pinto.registration_tests r
+ where (op='admin' or bm_pinto.payable_registration_275(me,r.id,r.summary->'players')) and exists(select from bm_pinto.pagos_271 p3,jsonb_array_elements(p3.lines) l where p3.status='confirmed' and l->>'key' like 'q:'||r.id||':%')
  union all
  select a.title||' · '||p4.label,(bm_pinto.activity_balance_200(p4.id)->>'credit_cents')::bigint from bm_pinto.activity_parties_200 p4
  join bm_pinto.activities_200 a on a.id=p4.activity_id where (op='admin' or bm_pinto.activity_scope_visible_200(p4.scope_key))

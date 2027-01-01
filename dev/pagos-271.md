@@ -26,7 +26,7 @@ En archivo/local.py de Pinto-Pruebas, después de configurar a.ROOT, registrar e
 
 En Gestión, abrir el pago y escribir los importes que deben quedar aplicados a las partidas originales. Indicar el motivo. Una devolución reduce lo aplicado. Revertir reabre la deuda completa. Ninguna acción ordena transferencias. Se conservan el reparto inicial, las revisiones, su autor y la fecha. Si otra persona ya ha cambiado el registro, actualizar antes de continuar. Los pagos archivados quedan bloqueados.
 
-Las cuotas siguen vinculadas a la cuenta titular de la inscripción. Dos cuentas familiares autorizadas pueden abonar actividades compartidas y consultar el saldo resultante. Cada justificante es privado para su remitente y gestión.
+El titular conserva su inscripción. También pueden pagar las cuotas pendientes las cuentas confirmadas en la familia de todos los menores incluidos en la cuota. Un contacto sin cuenta autorizada o una invitación pendiente no dan acceso. El saldo es común y se comprueba de nuevo al enviar el justificante. Cada justificante es privado para su remitente y gestión.
 
 ## Antes de publicar
 

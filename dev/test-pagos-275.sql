@@ -8,7 +8,7 @@ do $$
 declare u uuid; other_user uuid; a jsonb;f jsonb; g jsonb; fam uuid; player uuid; p jsonb; lines jsonb;
  r uuid:='00000271-0000-4000-8000-000000000001'; q text:='q:'||r||':standard:3';
  t text:='a:00000271-0000-4000-8000-000000000002'; l text:='a:00000271-0000-4000-8000-000000000003';
- x text; block boolean; plan jsonb; first_id bigint; path text; initial int; prior int;
+ x text; block boolean; plan jsonb; first_id bigint; path text; draft_owner jsonb;
 begin
  select id,jsonb_build_object('sub',id,'email',email,'role','authenticated') into strict u,f from auth.users where email='familia@example.test';
  select id,jsonb_build_object('sub',id,'email',email,'role','authenticated') into strict other_user,g from auth.users where email='entrenador@example.test';
@@ -55,6 +55,30 @@ begin
  insert into bm_pinto.families(name) values('Prueba local 275') returning id into fam;
  insert into bm_pinto.family_players(family_id,full_name,birth,identity_key,profile) values(fam,'Demo 275','2013-04-02','demo-275','{}') returning id into player;
  insert into bm_pinto.family_registration_players values(r,0,player);
+ begin
+  lines:=jsonb_build_array(jsonb_build_object('key',q,'cents',16000));
+  perform set_config('request.jwt.claims',f::text,true);
+  draft_owner:=public.bm_pinto_pagos_271('draft',jsonb_build_object('lines',lines));
+  perform set_config('request.jwt.claims',g::text,true);
+  assert not exists(select from bm_pinto.debts_271(other_user) where k=q);
+  insert into bm_pinto.family_accounts(user_id,family_id) values(other_user,fam) on conflict(user_id) do update set family_id=excluded.family_id;
+  assert exists(select from jsonb_array_elements(public.bm_pinto_pagos_271('home')->'debts') d where d->>'k'=q and d->>'cents'='16000');
+  assert not bm_pinto.payable_registration_275(other_user,r,'[{},{}]');
+  p:=public.bm_pinto_pagos_271('draft',jsonb_build_object('lines',lines));
+  delete from bm_pinto.family_accounts where user_id=other_user;
+  block:=false;begin perform public.bm_pinto_pagos_271('submit',p||'{"file":"JVBERi0xLjU="}');exception when raise_exception then block:=true;end;assert block;
+  insert into bm_pinto.family_accounts(user_id,family_id) values(other_user,fam);
+  perform public.bm_pinto_pagos_271('submit',p||'{"file":"JVBERi0xLjU="}');
+  perform set_config('request.jwt.claims',f::text,true);
+  assert not exists(select from bm_pinto.debts_271(u) where k=q);
+  block:=false;begin perform public.bm_pinto_pagos_271('submit',draft_owner||'{"file":"JVBERi0xLjQ="}');exception when raise_exception then block:=true;end;assert block;
+  perform set_config('request.jwt.claims',a::text,true);
+  perform public.bm_pinto_pagos_271('approve',p||jsonb_build_object('lines',lines,'received',16000));
+  assert (bm_pinto.registration_membership_payment_plan(r)->>'confirmed')::numeric=360;
+  assert not exists(select from bm_pinto.debts_271(other_user) where k=q);
+  raise exception using errcode='Z0275';
+ exception when sqlstate 'Z0275' then raise notice 'OK cuota familiar compartida, revocación, protección de hermanos y doble pago';
+ end;
  p:=public.bm_pinto_pagos_271('cash',jsonb_build_object('who',u,'lines',jsonb_build_array(jsonb_build_object('key',q,'cents',16000))));
  perform public.bm_pinto_withdraw_player_214(player,null,current_date,'Ensayo local',false,0);
  assert exists(select from bm_pinto.player_withdrawals_214 where player_key='p:'||player);
