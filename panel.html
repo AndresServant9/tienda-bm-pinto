@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <link rel="stylesheet" href="pagos-271.css"><title>Gestión del club · Club Balonmano Pinto</title>
-<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=217"><script src="/archivo-temporada.js?v=247" defer></script><script src="/club-auth.js?v=259" defer></script><script src="/club-shell.js?v=274" defer></script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#a60832"><link rel="apple-touch-icon" href="/icons/icon-192.png"><link rel="stylesheet" href="/club-shell.css?v=217"><script src="/archivo-temporada.js?v=247" defer></script><script src="/club-auth.js?v=259" defer></script><script src="/club-shell.js?v=278" defer></script>
 <style>
   * { box-sizing: border-box; }
   body { font: 1rem/1.5 system-ui, sans-serif; background: #f4f2ee; color: #242424; margin: 0; }
@@ -144,7 +144,11 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
     <a href="/recuperar-cuenta">He olvidado mi contraseña</a>
   </form>
   <p id="status" role="status"></p>
-  <section id="panel" hidden><section class="surface club-task-section" aria-labelledby="clubTasksTitle"><h2 id="clubTasksTitle">Tareas del club</h2><div class="actions"><a href="revisar-datos.html">Revisar duplicados y relaciones familiares</a></div><p>Pulsa una tarjeta para revisar pagos, inscripciones o solicitudes de socios. Los registros del formulario antiguo se consultan en el archivo.</p><div id="clubTasks" class="club-tasks"></div></section><div id="pagos271" class="p271" data-mode="admin"></div>
+  <section id="panel" hidden><section class="surface club-task-section" aria-labelledby="clubTasksTitle"><h2 id="clubTasksTitle">Tareas del club</h2><p>Pulsa una tarea para ver los casos pendientes. Las inscripciones del formulario anterior están en el archivo.</p><div id="clubTasks" class="club-tasks"></div><section id="identityContent" aria-labelledby="identityTitle" hidden>
+  <div class="section-heading"><h3 id="identityTitle" tabindex="-1"></h3><div class="actions"><button class="secondary" type="button" id="identityRefresh">Actualizar</button><button class="secondary" type="button" id="identityClose">Cerrar</button></div></div>
+  <p id="identityStatus" role="status"></p><div id="identityCases"></div>
+  <button type="button" class="secondary" id="identityHistory" hidden></button>
+</section></section><div id="pagos271" class="p271" data-mode="admin"></div>
     <div class="surface panel-navigation">
       <div class="section-heading">
         <div class="panel-tabs" role="tablist" aria-label="Gestión del club">
@@ -356,7 +360,8 @@ header.club-header { display: flex; flex-wrap: wrap; align-items: center; gap: 1
 <script src="exportar-packs.js?v=c53ae8de7940" defer></script>
 <link rel="stylesheet" href="salud-sistema.css?v=246"><script src="salud-sistema.js?v=258" defer></script>
 <link rel="stylesheet" href="/club-invitaciones.css?v=260"><script src="/club-invitaciones.js?v=260" defer></script>
-<script src="temporada-club.js?v=273" defer></script><script src="panel.js?v=259" defer></script>
+<script src="temporada-club.js?v=273" defer></script><link rel="stylesheet" href="revisar-datos.css?v=278"><script src="revisar-datos.js?v=278" defer></script>
+<script src="panel.js?v=278" defer></script>
 <link rel="stylesheet" href="temporadas-admin.css?v=257"><script src="temporadas-admin.js?v=257" defer></script>
 <script src="archivo-inscripciones.js?v=160" defer></script>
 <link rel="stylesheet" href="entrenadores-admin.css?v=178"><link rel="stylesheet" href="roles-admin.css?v=228"><script src="roles-admin.js?v=228" defer></script>

@@ -570,7 +570,7 @@ async function reloadRegistration(id){const session=token;try{await load();if(to
 
 function renderTaskOverview(){
  const target=get('clubTasks');if(!target)return;target.replaceChildren();
- function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count==null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);}
+ function task(count,label,callback){const button=item('button','');button.type='button';button.className='club-task';button.append(item('strong',count==null?'Consultar':String(count)),item('span',label));button.onclick=callback;target.append(button);return button;}
  const registrationTask=(state='',due='',account='')=>{selectPanel('registrationsPane');clearRegistrationFilters();get('paymentState').value=state;get('dueFilter').value=due;get('accountFilter').value=account;get('registrationList').open=true;resetPageAndRender();get('registrationList').scrollIntoView({block:'start',behavior:'smooth'});};
  const memberTask=state=>{memberDirectory.requests();get('memberSearch').value='';get('memberKind').value='';get('memberState').value=state;memberPage=1;selectPanel('membersPane');if(memberLoaded)void loadMembers();};
  const payments=get('pagos271');
@@ -589,6 +589,7 @@ function renderTaskOverview(){
  task(memberMeta?.counts.awaiting,'Socios pendientes de justificante',()=>memberTask('awaiting'));
  task(memberMeta?.counts.card_issue,'Carnés pendientes de envío o comprobación',()=>memberTask('card_issue'));
  task(registrationMeta?.tasks.unlinked,'Inscripciones sin cuenta vinculada',()=>registrationTask('','','unlinked'));
+ window.ClubReviews?.addTasks(task);
 }
 
 get('login').addEventListener('submit', async event => {
@@ -1263,6 +1264,7 @@ get('refresh').addEventListener('click', async () => {
   }
 });
 function clearPanelSession() {
+  window.ClubReviews?.clear();
   get('tabHealth').hidden=true;
   memberDirectory.reset();
   supportsSeasonFilters=false;for(const id of ['registrationSeason','memberSeason']){get(id).replaceChildren();get(id).disabled=true;}
@@ -1314,7 +1316,7 @@ async function applyPanelSession(session) {
   get('tabHealth').hidden=!admin;
   if(!management){get('status').textContent='Tu cuenta no tiene permisos de gestión del club.';return;}
   token=session.access_token;
-  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;configurePanelCampaigns(config);await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';if(admin&&location.hash==='#salud')selectPanel('healthPane');else if(admin&&location.hash==='#roles')selectPanel('coachesPane');void loadMembers(); }
+  try { const config=await window.ClubCampaign.load();if(current!==accessRevision)return;configurePanelCampaigns(config);await load(); if(current!==accessRevision)return;get('panel').hidden=false;get('status').textContent='';window.ClubReviews?.start();if(admin&&location.hash==='#salud')selectPanel('healthPane');else if(admin&&location.hash==='#roles')selectPanel('coachesPane');void loadMembers(); }
   catch { if(current===accessRevision){
     const retry=item('button','Reintentar');retry.type='button';
     retry.onclick=()=>{panelUserId=null;window.ClubAuth.getSession().then(applyPanelSession)};
