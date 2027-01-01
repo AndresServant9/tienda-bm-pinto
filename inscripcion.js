@@ -68,9 +68,14 @@ if (typeof document !== 'undefined') {
  const pendingForm=document.querySelector('#registration');if(pendingForm){pendingForm.inert=true;pendingForm.setAttribute('aria-busy','true');pendingForm.addEventListener('submit',event=>{if(pendingForm.dataset.ready!=='true')event.preventDefault();});}
  (async()=>{
   const content=document.querySelector('#registrationContent');
+  let earlyCampaign;
   if(content){
     const access=document.querySelector('#registrationAccess');
     const auth=window.ClubAuth;
+    // Solo se adelanta la configuración pública. La sesión guardada no da acceso.
+    if(auth.current()?.access_token){
+      earlyCampaign=campaign.load({reuse:true}).then(config=>({config}),error=>({error}));
+    }
     const owner=await new Promise(resolve=>{
       let opened=false, ownerId;
       const update=session=>{
@@ -89,12 +94,18 @@ if (typeof document !== 'undefined') {
         resolve(id);
       };
       auth.subscribe(update);
-      auth.getSession().then(update).catch(()=>update(null));
+      auth.getSession().then(session=>{
+        if(!session)earlyCampaign=null;
+        update(session);
+      }).catch(()=>{earlyCampaign=null;update(null);});
     });
     if(auth.current()?.user?.id!==owner)return;
     content.replaceWith(...content.childNodes);
   }
-  const config=await campaign.load();Object.assign(season,config.registration);
+  const early=await earlyCampaign;
+  if(early?.error)throw early.error;
+  const config=early?.config ?? await campaign.load({reuse:true});
+  Object.assign(season,config.registration);
   campaign.linkPrivacy?.(document,season.privacyVersion);
   const protocolSeason=document.querySelector('#protocolSeason');if(protocolSeason)protocolSeason.textContent=season.season;
   if(season.open===false)throw Error('Las inscripciones de '+season.season+' todavía no están abiertas.');

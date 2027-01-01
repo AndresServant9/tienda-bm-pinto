@@ -17,7 +17,41 @@
    categories:rules.categories.map(c=>({...clone(c),minBirth:c.birthOffset===null?0:year-c.birthOffset}))};
  }
  function validate(data){if(data?.version!==190||!Number.isInteger(data.membershipYear)||['registrationOpen','membershipOpen'].some(key=>Object.hasOwn(data,key)&&typeof data[key]!=='boolean'))throw Error('No se pudo consultar la campaña del club.');const years=data.configuredYears||[...new Set([data.registrationYear,data.membershipYear])];if(!Array.isArray(years)||!years.length||years.some(y=>!Number.isInteger(y)||y<2000||y>2100)||!years.includes(data.registrationYear)||!years.includes(data.membershipYear))throw Error('Revisa las temporadas disponibles.');return {years:[...new Set(years)].sort((a,b)=>b-a),panelSeasonFilters:data.panelSeasonFilters===true,registration:{...season(data.registrationYear,data.registrationRules),open:data.registrationOpen!==false,opensOn:data.registrationOpensOn||null},membership:{...season(data.membershipYear,data.membershipRules),open:data.membershipOpen!==false,opensOn:data.membershipOpensOn||null}};}
- async function load(){if(pending)return pending;const task=(async()=>{const response=await fetch('https://dfwnzfznhnkcqrdcydnx.supabase.co/rest/v1/rpc/bm_pinto_campaign_settings_190',{method:'POST',headers:{apikey:'sb_publishable_U3568BhgdgCt7ysDU5l1CA_1CenKkjU','Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('No se pudo consultar la temporada. Recarga la página para reintentar.');return validate(await response.json());})();pending=task;try{return await task;}finally{if(pending===task)pending=null;}}
+ const cacheKey='bm-pinto-public-campaign-v190';
+ let revision=0;
+ if(typeof window!=='undefined')window.addEventListener('club-campaigns-changed',()=>{
+  revision++;
+  pending=null;
+  try{localStorage.removeItem(cacheKey);}catch{}
+ });
+ function recentCampaign(){
+  try{
+   if(window.performance.getEntriesByType?.('navigation')[0]?.type==='reload')return;
+   const cached=JSON.parse(localStorage.getItem(cacheKey));
+   if(!cached)return;
+   const age=Date.now()-cached.at;
+   if(age>=0 && age<30000)return validate(cached.data);
+  }catch{} // Almacenamiento bloqueado, vacío o no válido.
+ }
+ async function load({reuse=false}={}){
+  if(pending)return pending;
+  if(reuse){
+   const recent=recentCampaign();
+   if(recent)return recent;
+  }
+  const startRevision=revision;
+  const task=(async()=>{
+   const response=await fetch('https://dfwnzfznhnkcqrdcydnx.supabase.co/rest/v1/rpc/bm_pinto_campaign_settings_190',{method:'POST',headers:{apikey:'sb_publishable_U3568BhgdgCt7ysDU5l1CA_1CenKkjU','Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(12000)});if(!response.ok)throw Error('No se pudo consultar la temporada. Recarga la página para reintentar.');
+   const data=await response.json();
+   const config=validate(data);
+   if(startRevision===revision){
+    try{localStorage.setItem(cacheKey,JSON.stringify({at:Date.now(),data}));}catch{}
+   }
+   return config;
+  })();
+  pending=task;
+  try{return await task;}finally{if(pending===task)pending=null;}
+ }
  function showLoadError(note,error,fallback){
   const offline=['TypeError','TimeoutError','AbortError'].includes(error?.name);
   note.textContent=offline?'No hemos podido conectar. Comprueba tu conexión e inténtalo de nuevo.':error?.message||fallback;

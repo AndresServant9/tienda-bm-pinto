@@ -325,3 +325,14 @@ body form.club-signin:not([hidden]) + [role=status] {max-width:28rem;margin-inli
   #grid .info .price-note strong {font-size:12px;padding:3px 7px}
   #grid .info button {min-height:44px;width:100%;font-size:14px;padding:8px;margin:0}
 }
+
+#requestRecovery, #changePassword, #recoveryStatus, #recoveryStatus + .actions {
+  max-width:32rem;margin-inline:auto;
+}
+#recoveryStatus + .actions {justify-content:center}
+#requestRecovery > button, #changePassword > button, #recoveryStatus + .actions > .action {
+  box-sizing:border-box;width:100%;flex-basis:100%;min-height:44px;text-align:center;
+}
+@media (max-width:640px) {
+  body form.club-signin > button {width:100%}
+}
