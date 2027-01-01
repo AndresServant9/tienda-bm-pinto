@@ -9,7 +9,7 @@
   const compact = s => normalize(s).replace(/[^A-Z0-9]/g,'');
   const concept = (ref,name) => ('TIENDA '+ref+' '+normalize(name).replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ')).trim().slice(0,140);
   const paid = o => o.payment_status === 'confirmed';
-  const status = o => paid(o) ? 'Confirmado' : o.payment_status === 'receipt_received' ? 'Por comprobar' : 'Pendiente';
+  const status = o => paid(o) ? 'Pago confirmado' : o.payment_status === 'receipt_received' ? 'Justificante recibido' : 'Pendiente de justificante';
   const date = o => o.created_at ? new Date(o.created_at).toLocaleDateString('es-ES',{timeZone:'Europe/Madrid'}) : '';
   let orders = [], filtered = [], page = 0;
   const size = 25;
@@ -78,8 +78,20 @@
     try {
       if ('confirm' in button.dataset && !o.archived && !paid(o)) {
         if (!confirm('¿Has comprobado en el banco el ingreso de '+money(o.total_cents/100)+' de '+o.recipient+' para '+(o.transfer_reference || o.reference)+'?')) return;
+        button.textContent = 'Confirmando…';
         await cloudRpc('bm_pinto_confirm_test_payment',{order_id:o.id});
-        if (panel===cloudPanel) await refreshCloudPanel();
+        if (panel===cloudPanel) {
+          await refreshCloudPanel();
+          if (cloudPanel && orders.some(item=>item.id===o.id && paid(item))) {
+            message.textContent = 'Pago confirmado · '+(o.transfer_reference || o.reference)+' · '+money(o.total_cents/100);
+            if (!filtered.some(item=>item.id===o.id)) message.textContent += ' El pedido ya no coincide con los filtros.';
+            message.scrollIntoView({block:'nearest'});
+          } else if (cloudPanel===panel) {
+            button.replaceWith('Ingreso guardado. Actualiza la lista.');
+            message.textContent = 'Ingreso guardado. Actualiza la lista para ver el cambio.';
+            message.scrollIntoView({block:'nearest'});
+          }
+        }
       } else if ('files' in button.dataset) {
         const paths = await cloudRpc('bm_pinto_store_receipts_270',{p_order:o.id});
         if (panel!==cloudPanel) return;
@@ -88,7 +100,21 @@
       } else if ('file' in button.dataset) {
         await viewPrivate('bm-pinto-justificantes',o.receipts[Number(button.dataset.file)].object_path);
       }
-    } catch (error) { if (panel===cloudPanel) message.textContent = error.message; }
+    } catch (error) {
+      if (panel===cloudPanel) {
+        message.textContent = error.message;
+        if ('confirm' in button.dataset) {
+          button.textContent = 'Confirmar ingreso';
+          const cell = button.closest('td');
+          const warning = cell.querySelector('[role="alert"]') || document.createElement('small');
+          warning.setAttribute('role','alert');
+          warning.textContent = error.message === 'No hay lote abierto'
+            ? 'Falta un lote abierto. Avisa al administrador antes de reintentar.'
+            : 'No se pudo confirmar. '+error.message;
+          cell.append(warning);
+        }
+      }
+    }
     finally { button.disabled=false; }
   };
 

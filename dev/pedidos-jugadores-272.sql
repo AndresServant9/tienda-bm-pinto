@@ -4,6 +4,12 @@ do $$begin
  if not exists(select from auth.users where email='familia@example.test') then raise exception 'Se requiere la demo local'; end if;
 end$$;
 
+-- El entorno de demostración puede arrancar sin lote de tienda.
+insert into bm_pinto.batches(is_test)
+select bm_pinto.checkout_is_test()
+where not exists(select from bm_pinto.batches where status='open' and is_test=bm_pinto.checkout_is_test())
+on conflict do nothing;
+
 -- Mismo criterio de titularidad que bm_pinto_my_orders, también para compras de invitado.
 create or replace function public.bm_pinto_can_attach_order_272(p_path text)
 returns boolean language sql stable security definer set search_path='' as $$
